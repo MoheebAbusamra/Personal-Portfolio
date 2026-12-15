@@ -9,7 +9,7 @@ metric:
   label: passing tests across a 37 endpoint API
 stack: [React, Express, Supabase, PostgreSQL, AWS Lambda, Gemini]
 year: 2026
-team: Team of 3, with Judy Tarek and Ahmed Ellebishy
+team: Team of 3
 links:
   repo: https://github.com/MoheebAbusamra/OfficeOurs
   live: https://officeours.vercel.app

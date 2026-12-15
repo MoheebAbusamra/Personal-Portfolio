@@ -9,7 +9,7 @@ metric:
   label: RMSE of the final model, with R² of 0.83
 stack: [Python, scikit-learn, pandas, MLflow]
 year: 2026
-team: Team project
+team: Team of 2
 links:
   repo: https://github.com/MoheebAbusamra/MachineLearning-RegressionProject-DeliveryTimePrediction
 accent: '#C2410C'
