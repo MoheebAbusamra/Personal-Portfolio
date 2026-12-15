@@ -16,7 +16,8 @@ interface Props {
 const { items = nav } = Astro.props;
 
 // Case studies live under /work, so they light up Work.
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+// the static build names pages /work.html, the dev server /work
+const path = Astro.url.pathname.replace(/(\.html|\/)$/, '') || '/';
 const isCurrent = (href: string) => href.startsWith('/') && (path === href || path.startsWith(`${href}/`));
 ---
 
