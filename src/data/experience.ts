@@ -1,4 +1,7 @@
-/** Work history, newest first. Wording follows the current resume. */
+/**
+ * Work history, newest first. The BADEA work is internal, so its wording stays
+ * general: no workflows, features or business processes.
+ */
 export interface Role {
   when: string;
   title: string;
@@ -15,9 +18,8 @@ export const experience: readonly Role[] = [
     org: 'Arab Bank for Economic Development in Africa (BADEA)',
     where: 'Riyadh, Saudi Arabia',
     points: [
-      'Built an internal Request Portal on Oracle APEX with role-based access, notifications and approval workflows per request type.',
-      'Added an AI assistant that answers questions and submits or updates requests only after the user confirms.',
-      'Delivered a separate Loan Request Portal that runs the loan approval workflow end to end.',
+      'Built an internal request portal on Oracle APEX, with an AI assistant built in.',
+      'Worked on both the interface and the back end.',
     ],
   },
   {
