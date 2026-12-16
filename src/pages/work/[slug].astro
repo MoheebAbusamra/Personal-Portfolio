@@ -12,6 +12,7 @@ import OpenBookMotif from '@/components/case/OpenBookMotif.astro';
 import NaelMotif from '@/components/case/NaelMotif.astro';
 import PpoMotif from '@/components/case/PpoMotif.astro';
 import CensusEvidence from '@/components/case/CensusEvidence.astro';
+import DeliveryEvidence from '@/components/case/DeliveryEvidence.astro';
 
 const MOTIFS = {
   'census-income': CensusMotif,
@@ -26,6 +27,7 @@ const MOTIFS = {
 /** Charts under the write-up, for the projects whose report has the numbers. */
 const EVIDENCE: Record<string, typeof CensusEvidence | undefined> = {
   'census-income': CensusEvidence,
+  'delivery-time': DeliveryEvidence,
 };
 
 export async function getStaticPaths() {
