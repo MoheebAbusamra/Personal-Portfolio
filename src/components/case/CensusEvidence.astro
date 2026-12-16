@@ -1,0 +1,187 @@
+---
+/**
+ * Census Income: what each model's mistakes cost on the test set, and how the
+ * decision moves when a missed high earner costs more or less. Every number is
+ * from the project report (tables 7 and 9). Nothing is interpolated.
+ */
+import BarList from './BarList.astro';
+
+const costs = [
+  { label: 'SVM', value: 5468, hit: true },
+  { label: 'Stacking', value: 5475 },
+  { label: 'AdaBoost', value: 5567 },
+  { label: 'Random Forest', value: 5618 },
+  { label: 'Logistic Regression', value: 5648 },
+  { label: 'Bagging', value: 5767 },
+  { label: 'Decision Tree', value: 6015 },
+  { label: 'Contact nobody', value: 12375, base: true },
+  { label: 'Contact everyone', value: 26303, base: true },
+];
+
+const ratios = [
+  { miss: 1, contacted: '1,474', found: 42, right: 70, best: 'AdaBoost' },
+  { miss: 2, contacted: '2,252', found: 55, right: 61, best: 'AdaBoost' },
+  { miss: 3, contacted: '2,945', found: 63, right: 53, best: 'Stacking' },
+  { miss: 5, contacted: '4,181', found: 75, right: 44, best: 'SVM' },
+  { miss: 10, contacted: '6,509', found: 86, right: 33, best: 'Stacking' },
+];
+const chosen = 5;
+---
+
+<div class="ev">
+  <BarList
+    title="What the mistakes cost"
+    note="Test set of 28,778 people. A missed high earner costs 5, a wasted contact costs 1. Lower is better."
+    rows={costs}
+  />
+
+  <div class="ratio">
+    <fieldset>
+      <legend>
+        <strong>What if a miss costs more?</strong>
+        <span>Pick how many wasted contacts one missed high earner is worth.</span>
+      </legend>
+      <div class="ratio__opts">
+        {ratios.map((r) => (
+          <label>
+            <input type="radio" name="ratio" value={r.miss} checked={r.miss === chosen} />
+            <span>{r.miss} to 1</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+    {ratios.map((r) => (
+      <dl class="ratio__out" data-for={r.miss}>
+        <div>
+          <dt>People the SVM contacts</dt>
+          <dd>{r.contacted}</dd>
+        </div>
+        <div>
+          <dt>High earners found</dt>
+          <dd>{r.found}%</dd>
+        </div>
+        <div>
+          <dt>Contacts that are high earners</dt>
+          <dd>{r.right}%</dd>
+        </div>
+        <div>
+          <dt>Cheapest model at this ratio</dt>
+          <dd>{r.best}</dd>
+        </div>
+      </dl>
+    ))}
+  </div>
+</div>
+
+<style>
+  .ev {
+    display: grid;
+    gap: var(--space-xl);
+  }
+
+  fieldset {
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    display: grid;
+    gap: 4px;
+    padding: 0;
+  }
+
+  legend strong {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    line-height: 1.2;
+  }
+
+  legend span {
+    color: var(--ink-muted);
+    font-size: var(--step--1);
+  }
+
+  .ratio__opts {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: var(--space-m);
+    border: 1px solid var(--ink);
+    width: fit-content;
+  }
+
+  .ratio__opts label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .ratio__opts label + label {
+    border-left: 1px solid var(--ink);
+  }
+
+  .ratio__opts input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .ratio__opts span {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 clamp(4px, 1.8vw, 18px);
+    font-family: var(--font-label);
+    font-size: var(--step--1);
+    white-space: nowrap;
+  }
+
+  .ratio__opts input:checked + span {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .ratio__opts input:focus-visible + span {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  .ratio__out {
+    display: none;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    margin-top: var(--space-m);
+    border: 1px solid var(--ink);
+    background: var(--bg-raised);
+  }
+
+  .ratio:has(input[value='1']:checked) [data-for='1'],
+  .ratio:has(input[value='2']:checked) [data-for='2'],
+  .ratio:has(input[value='3']:checked) [data-for='3'],
+  .ratio:has(input[value='5']:checked) [data-for='5'],
+  .ratio:has(input[value='10']:checked) [data-for='10'] {
+    display: grid;
+  }
+
+  .ratio__out > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 12px 14px;
+    box-shadow: 0 0 0 0.5px var(--line-soft);
+  }
+
+  dt {
+    font-size: var(--step--1);
+    line-height: 1.3;
+    color: var(--ink-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--step-2);
+    line-height: 1.1;
+  }
+</style>

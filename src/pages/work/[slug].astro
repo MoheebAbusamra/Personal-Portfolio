@@ -11,6 +11,7 @@ import OfficeOursMotif from '@/components/case/OfficeOursMotif.astro';
 import OpenBookMotif from '@/components/case/OpenBookMotif.astro';
 import NaelMotif from '@/components/case/NaelMotif.astro';
 import PpoMotif from '@/components/case/PpoMotif.astro';
+import CensusEvidence from '@/components/case/CensusEvidence.astro';
 
 const MOTIFS = {
   'census-income': CensusMotif,
@@ -21,6 +22,11 @@ const MOTIFS = {
   'ppo-mujoco': PpoMotif,
   'factory-fleet': FleetMotif,
 } as const;
+
+/** Charts under the write-up, for the projects whose report has the numbers. */
+const EVIDENCE: Record<string, typeof CensusEvidence | undefined> = {
+  'census-income': CensusEvidence,
+};
 
 export async function getStaticPaths() {
   const projects = (await getCollection('projects')).sort((a, b) =>
@@ -46,6 +52,7 @@ const { Content } = await render(project);
 const pairInfo = PAIRS[pair];
 const theme = CASE_THEMES[project.id];
 const Motif = MOTIFS[project.id as keyof typeof MOTIFS];
+const Evidence = EVIDENCE[project.id];
 ---
 
 <Base title={title} description={summary} theme={theme && { id: project.id, style: themeStyle(theme) }}>
@@ -106,6 +113,11 @@ const Motif = MOTIFS[project.id as keyof typeof MOTIFS];
       </aside>
       <div class="prose">
         <Content />
+        {Evidence && (
+          <section class="case__evidence" aria-label="The numbers">
+            <Evidence />
+          </section>
+        )}
       </div>
     </div>
 
@@ -271,7 +283,7 @@ const Motif = MOTIFS[project.id as keyof typeof MOTIFS];
     max-width: 68ch;
   }
 
-  .prose :global(h2) {
+  .prose > :global(h2) {
     margin-top: var(--space-xl);
     font-size: var(--step-2);
   }
@@ -280,11 +292,17 @@ const Motif = MOTIFS[project.id as keyof typeof MOTIFS];
     margin-top: 0;
   }
 
-  .prose :global(p) {
+  .prose > :global(p) {
     margin-top: var(--space-s);
     color: var(--ink-muted);
     font-size: var(--step-1);
     line-height: 1.6;
+  }
+
+  .case__evidence {
+    margin-top: var(--space-xl);
+    padding-top: var(--space-xl);
+    border-top: 1px solid var(--line-soft);
   }
 
   .case__next {

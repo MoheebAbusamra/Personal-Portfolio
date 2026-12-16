@@ -1,0 +1,111 @@
+---
+/** A ranked bar list on one shared scale from zero. One hue, with the row that matters in full colour. */
+interface Row {
+  label: string;
+  value: number;
+  /** The model the case study is about. */
+  hit?: boolean;
+  /** A baseline, not a model. */
+  base?: boolean;
+}
+interface Props {
+  title: string;
+  note: string;
+  rows: Row[];
+  digits?: number;
+}
+const { title, note, rows, digits = 0 } = Astro.props;
+const max = Math.max(...rows.map((r) => r.value));
+const format = (n: number) =>
+  n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+---
+
+<figure class="bars">
+  <figcaption>
+    <strong>{title}</strong>
+    <span>{note}</span>
+  </figcaption>
+  <ul role="list">
+    {rows.map((row) => (
+      <li class:list={{ 'is-hit': row.hit, 'is-base': row.base }}>
+        <span class="bars__label">{row.label}</span>
+        <span class="bars__track" aria-hidden="true">
+          <span class="bars__fill" style={`width: ${((row.value / max) * 100).toFixed(2)}%`} />
+        </span>
+        <span class="bars__value">{format(row.value)}</span>
+      </li>
+    ))}
+  </ul>
+</figure>
+
+<style>
+  .bars figcaption {
+    display: grid;
+    gap: 4px;
+    margin-bottom: var(--space-m);
+  }
+
+  .bars strong {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    line-height: 1.2;
+  }
+
+  .bars figcaption span {
+    color: var(--ink-muted);
+    font-size: var(--step--1);
+  }
+
+  .bars ul {
+    display: grid;
+    gap: 10px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bars li {
+    display: grid;
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) 4rem;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--step--1);
+    color: var(--ink-muted);
+  }
+
+  .bars__fill {
+    display: block;
+    height: 14px;
+    border-radius: 0 min(4px, var(--case-radius)) min(4px, var(--case-radius)) 0;
+    background: color-mix(in srgb, var(--accent) 38%, var(--bg-raised));
+  }
+
+  .bars__value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .is-hit,
+  .is-hit .bars__value {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .is-hit .bars__fill {
+    background: var(--accent);
+  }
+
+  .is-base .bars__fill {
+    background: color-mix(in srgb, var(--ink) 26%, var(--bg-raised));
+  }
+
+  @media (max-width: 560px) {
+    .bars li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px var(--space-xs);
+    }
+
+    .bars__track {
+      grid-area: 2 / 1 / auto / -1;
+    }
+  }
+</style>
