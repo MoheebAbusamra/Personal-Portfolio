@@ -1,137 +1,658 @@
 ---
+/**
+ * Experience as travel passes. A timeline on top shows how work and study
+ * overlap, and each bar jumps to its pass. A pass has a route line between its
+ * two dates and a tear-off stub. The unfinished one is still on its way.
+ * Blueprint mode draws the same passes as outlined sheets.
+ */
 import SectionHead from './SectionHead.astro';
+import Dual from '@/components/ui/Dual.astro';
+import Icon from '@/components/ui/Icon.astro';
 import { experience } from '@/data/experience';
-import { profile } from '@/data/site';
+
+const FIRST_YEAR = 2023;
+const YEARS = [2023, 2024, 2025, 2026, 2027];
+const months = YEARS.length * 12;
+/** Months from the left edge of the timeline to the start of 'YYYY-MM'. */
+const offset = (ym: string) => {
+  const [y = FIRST_YEAR, m = 1] = ym.split('-').map(Number);
+  return (y - FIRST_YEAR) * 12 + m - 1;
+};
+const pct = (n: number) => `${((n / months) * 100).toFixed(2)}%`;
+const lanes = [...experience].reverse().map((stop) => {
+  const start = offset(stop.span.start);
+  const end = stop.span.end ? offset(stop.span.end) + 1 : months;
+  return { ...stop, left: pct(start), width: pct(end - start), open: !stop.span.end };
+});
+
+const ICONS = {
+  plane:
+    'M21 12c0-1-.8-1.7-1.8-1.7h-4.7L9.5 3H7.3l2.4 7.3H5.4L3.700 8H2l1.200 4L2 16h1.700l1.700-2.300h4.300L7.300 21h2.200l5-7.300h4.700c1 0 1.800-.7 1.800-1.700Z',
+  globe:
+    'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.900 6h-3a15 15 0 0 0-1.400-3.500A8 8 0 0 1 18.900 8ZM12 4c.8 1.200 1.500 2.500 1.900 4h-3.800c.4-1.500 1.100-2.800 1.900-4ZM4.300 14a8 8 0 0 1 0-4h3.400a16 16 0 0 0 0 4H4.300Zm.8 2h3c.3 1.200.8 2.400 1.400 3.500A8 8 0 0 1 5.100 16Zm3-8h-3a8 8 0 0 1 4.400-3.500C8.900 5.600 8.400 6.800 8.100 8ZM12 20c-.8-1.200-1.500-2.500-1.900-4h3.800c-.4 1.500-1.100 2.800-1.900 4Zm2.300-6H9.700a14 14 0 0 1 0-4h4.600a14 14 0 0 1 0 4Zm.2 5.500c.6-1.100 1.100-2.300 1.400-3.500h3a8 8 0 0 1-4.400 3.500Zm1.800-5.500a16 16 0 0 0 0-4h3.400a8 8 0 0 1 0 4h-3.400Z',
+  cap: 'M12 3 1 9l11 6 9-4.900V17h2V9L12 3ZM5 13.200v4L12 21l7-3.800v-4L12 17l-7-3.800Z',
+} as const;
+
+/** A decorative barcode. The bar widths come from the letters, so each pass has its own. */
+const barcode = (text: string) => {
+  let x = 0;
+  const bars: { x: number; w: number }[] = [];
+  for (const ch of text.replace(/\W/g, '').slice(0, 18)) {
+    const code = ch.charCodeAt(0);
+    const w = 1 + (code % 3);
+    bars.push({ x, w });
+    x += w + 1 + ((code >> 2) % 3);
+  }
+  return { bars, width: x };
+};
 ---
 
-<section class="xp" aria-labelledby="xp-title" id="experience">
+<section class="xp" aria-labelledby="xp-title" id="experience" data-xp>
   <div class="wrap">
     <SectionHead id="xp-title" index="02" title="Experience" titleBlueprint="Changelog" />
 
-    <ol class="xp__list" role="list">
-      {experience.map((role) => (
-        <li class="xp__item">
-          <p class="xp__when">{role.when}</p>
-          <div class="xp__body">
-            <h3 class="xp__title">{role.title}</h3>
-            <p class="xp__org">
-              {role.link ? (
-                <a href={role.link} rel="noopener" target="_blank">
-                  {role.org}
-                </a>
-              ) : (
-                role.org
+    <nav class="tl" aria-label="Timeline">
+      <ol class="tl__lanes" role="list">
+        {lanes.map((lane, i) => (
+          <li class="tl__lane" style={`--l: ${lane.left}; --w: ${lane.width}; --i: ${i}`}>
+            <a
+              class:list={['tl__bar', `tl__bar--${lane.id}`, { 'is-open': lane.open }]}
+              href={`#${lane.id}`}
+              aria-label={`${lane.short}, ${lane.when}`}
+            >
+              <span class="tl__fill" />
+              <span class="tl__name">{lane.short}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      <div class="tl__years" aria-hidden="true">
+        {YEARS.map((y) => (
+          <span>{y}</span>
+        ))}
+      </div>
+      <span
+        class="tl__today"
+        data-first-year={FIRST_YEAR}
+        data-years={YEARS.length}
+        aria-hidden="true"
+        hidden
+      >
+        <span>Today</span>
+      </span>
+    </nav>
+
+    <ol class="passes" role="list">
+      {experience.map((stop, i) => {
+        const code = barcode(stop.org);
+        return (
+          <li class={`pass pass--${stop.id}`} id={stop.id} data-pass style={`--stop: ${stop.progress}`}>
+            <article class="pass__main">
+              <p class="pass__kind">
+                <Dual clean={stop.kind} bp={`rev 0${experience.length - i} / ${stop.kind}`} />
+              </p>
+              <h2 class="pass__title">{stop.title}</h2>
+              <p class="pass__org">{stop.org}</p>
+
+              <div class="route">
+                <p class="visually-hidden">{stop.when}</p>
+                <p class="route__end" aria-hidden="true">
+                  <b>{stop.from.big}</b>
+                  <span>{stop.from.small}</span>
+                </p>
+                <div class="route__line" aria-hidden="true">
+                  <span class="route__done" />
+                  <span class="route__runner">
+                    <svg viewBox="0 0 24 24" width="24" height="24">
+                      <path d={ICONS[stop.icon]} />
+                    </svg>
+                  </span>
+                </div>
+                <p class="route__end route__end--to" aria-hidden="true">
+                  <b>{stop.to.big}</b>
+                  <span>{stop.to.small}</span>
+                </p>
+              </div>
+
+              <div class="pass__body">
+                <ul class="pass__points" role="list">
+                  {stop.points.map((point) => (
+                    <li>{point}</li>
+                  ))}
+                </ul>
+                <ul
+                  class="pass__tools"
+                  role="list"
+                  aria-label={stop.id === 'degree' ? 'Courses' : 'Built with'}
+                >
+                  {stop.tools.map((tool) => (
+                    <li>{tool}</li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+
+            <aside class="pass__stub" aria-label={`${stop.short}, details`}>
+              <dl>
+                <div>
+                  <dt>{stop.stub.label}</dt>
+                  <dd class="pass__big">{stop.stub.value}</dd>
+                </div>
+                <div>
+                  <dt>Where</dt>
+                  <dd>{stop.place}</dd>
+                </div>
+              </dl>
+              {stop.links.length > 0 && (
+                <p class="pass__links">
+                  {stop.links.map((link) => {
+                    const external = link.href.startsWith('http');
+                    return (
+                      <a
+                        href={link.href}
+                        target={external ? '_blank' : undefined}
+                        rel={external ? 'noopener' : undefined}
+                      >
+                        {link.label}
+                        {external && <Icon name="arrow" size={16} />}
+                      </a>
+                    );
+                  })}
+                </p>
               )}
-              <span class="xp__where">{role.where}</span>
-            </p>
-            <ul class="xp__points" role="list">
-              {role.points.map((point) => (
-                <li>{point}</li>
-              ))}
-            </ul>
-          </div>
-        </li>
-      ))}
-      <li class="xp__item">
-        <p class="xp__when">Since Sep 2023</p>
-        <div class="xp__body">
-          <h3 class="xp__title">{profile.education.degree}</h3>
-          <p class="xp__org">
-            {profile.education.school}
-            <span class="xp__where">GPA {profile.education.gpa}</span>
-          </p>
-        </div>
-      </li>
+              <svg
+                class="pass__code"
+                viewBox={`0 0 ${code.width} 24`}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {code.bars.map((bar) => (
+                  <rect x={bar.x} width={bar.w} height="24" />
+                ))}
+              </svg>
+            </aside>
+          </li>
+        );
+      })}
     </ol>
   </div>
 </section>
+
+<script>
+  import { initExperience } from './experience';
+  document.addEventListener('astro:page-load', initExperience);
+</script>
 
 <style>
   .xp {
     padding-block: var(--space-3xl);
   }
 
-  .xp__list {
-    max-width: 880px;
-    margin-inline: auto;
-    padding: 0;
-    list-style: none;
+  /* ---------- timeline ---------- */
+  .tl {
+    position: relative;
+    max-width: 1040px;
+    margin: 0 auto var(--space-2xl);
+    padding-top: 1.75rem;
   }
 
-  .xp__item {
+  .tl__lanes {
     display: grid;
-    gap: var(--space-2xs) var(--space-l);
-    padding-block: var(--space-l);
+    gap: 6px;
+    padding: 0 0 var(--space-xs);
+    list-style: none;
+    background: repeating-linear-gradient(90deg, var(--line-soft) 0 1px, transparent 1px calc(20% - 0.2px));
+  }
+
+  .tl__lane {
+    height: 44px;
+  }
+
+  .tl__bar {
+    position: relative;
+    display: block;
+    height: 100%;
+    margin-left: var(--l);
+    width: var(--w);
+    color: var(--ink);
+    font-size: var(--step--1);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .tl__fill {
+    position: absolute;
+    inset: 6px 0;
+    border-radius: 6px;
+    background: var(--ink);
+    transform-origin: left;
+    transition:
+      transform 0.9s var(--ease-out) calc(var(--i) * 0.14s),
+      inset 0.2s var(--ease-out);
+  }
+
+  .tl__bar:hover .tl__fill {
+    inset: 3px 0;
+  }
+
+  .tl__bar--nael-yafi-studio .tl__fill {
+    background: #3d5a94;
+  }
+
+  .tl__bar--degree .tl__fill {
+    background: linear-gradient(90deg, var(--sand) 72%, transparent);
+  }
+
+  /* short bars carry their name on the left, the long one inside */
+  .tl__name {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 10px);
+    translate: 0 -50%;
+    white-space: nowrap;
+  }
+
+  .is-open .tl__name {
+    right: auto;
+    left: 12px;
+  }
+
+  .tl__years {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
     border-top: 1px solid var(--line-soft);
-  }
-
-  .xp__item:last-child {
-    border-bottom: 1px solid var(--line-soft);
-  }
-
-  .xp__when {
+    padding-top: 6px;
     font-family: var(--font-mono);
     font-size: var(--step--1);
     color: var(--ink-muted);
   }
 
-  .xp__title {
-    font-size: var(--step-1);
+  .tl__today {
+    position: absolute;
+    top: 0;
+    bottom: 1.75rem;
+    left: var(--now);
+    width: 2px;
+    background: var(--accent);
+    pointer-events: none;
+  }
+
+  .tl__today span {
+    position: absolute;
+    top: 0;
+    left: 8px;
+    font-size: 12px;
     font-weight: 700;
+    line-height: 1;
+    color: var(--accent-ink);
   }
 
-  .xp__org {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-s);
-    margin-top: 4px;
-  }
-
-  .xp__where {
-    color: var(--ink-muted);
-  }
-
-  .xp__points {
+  /* ---------- passes ---------- */
+  .passes {
     display: grid;
-    gap: var(--space-2xs);
-    margin-top: var(--space-s);
+    gap: var(--space-l);
+    max-width: 1040px;
+    margin-inline: auto;
     padding: 0;
     list-style: none;
+  }
+
+  .pass {
+    --notch: 13px;
+    --stub-bg: #0f1d3a;
+    --stub-ink: #e6f0fa;
+    --stub-muted: #a9bdd8;
+    --stub-big: #e8d9b5;
+    display: grid;
+    filter: drop-shadow(0 22px 24px rgb(15 29 58 / 0.18));
+    scroll-margin-top: 7rem;
+  }
+
+  .pass--nael-yafi-studio {
+    --stub-bg: #1c2f6b;
+  }
+
+  .pass--degree {
+    --stub-bg: #e8d9b5;
+    --stub-ink: #0f1d3a;
+    --stub-muted: #4b4a45;
+    --stub-big: #0f1d3a;
+  }
+
+  .pass__main,
+  .pass__stub {
+    padding: var(--space-l);
+    border-radius: var(--radius-l);
+  }
+
+  .pass__main {
+    display: grid;
+    align-content: start;
+    background: var(--bg-raised);
+    mask:
+      radial-gradient(circle var(--notch) at 0 100%, transparent 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 100%, transparent 98%, #000) right / 51% 100% no-repeat;
+  }
+
+  .pass__stub {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-m);
+    background: var(--stub-bg);
+    color: var(--stub-ink);
+    border-top: 2px dashed color-mix(in srgb, var(--stub-ink) 40%, transparent);
+    mask:
+      radial-gradient(circle var(--notch) at 0 0, transparent 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 0, transparent 98%, #000) right / 51% 100% no-repeat;
+    transition: translate 0.45s var(--ease-out);
+  }
+
+  .pass__kind {
+    font-family: var(--font-label);
+    font-size: var(--step--1);
     color: var(--ink-muted);
   }
 
-  .xp__points li {
+  .pass__title {
+    margin-top: 4px;
+    font-size: var(--step-3);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .pass__org {
+    margin-top: 6px;
+    font-size: var(--step-1);
+  }
+
+  /* ---------- route ---------- */
+  .route {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-s);
+    margin-block: var(--space-m);
+    padding-block: var(--space-s);
+    border-block: 1px solid var(--line-soft);
+  }
+
+  .route__end {
+    display: grid;
+    line-height: 1.2;
+  }
+
+  .route__end--to {
+    text-align: right;
+  }
+
+  .route__end b {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .route__end span {
+    font-size: var(--step--1);
+    color: var(--ink-muted);
+  }
+
+  .route__line {
+    --run: calc(var(--stop) * 100%);
     position: relative;
-    padding-left: 1.25rem;
+    height: 28px;
+    background: repeating-linear-gradient(90deg, var(--ink-faint) 0 5px, transparent 5px 11px) center / 100%
+      2px no-repeat;
   }
 
-  .xp__points li::before {
-    content: '';
+  .route__done {
     position: absolute;
+    top: calc(50% - 1.5px);
     left: 0;
-    top: 0.7em;
-    width: 0.5rem;
-    height: 1px;
+    width: var(--run);
+    height: 3px;
+    border-radius: 2px;
     background: var(--accent);
+    transition: width 1.4s var(--ease-in-out) 0.25s;
   }
 
-  @media (min-width: 720px) {
-    .xp__item {
-      grid-template-columns: 10rem minmax(0, 1fr);
+  .route__runner {
+    position: absolute;
+    top: 0;
+    left: var(--run);
+    width: 28px;
+    padding-inline: 2px;
+    translate: calc(var(--stop) * -100%) 0;
+    background: var(--bg-raised);
+    transition:
+      left 1.4s var(--ease-in-out) 0.25s,
+      translate 1.4s var(--ease-in-out) 0.25s;
+  }
+
+  .route__runner svg {
+    max-width: none;
+    width: 24px;
+    height: 28px;
+    fill: var(--accent);
+  }
+
+  /* ---------- body ---------- */
+  .pass__body {
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  .pass__points {
+    display: grid;
+    gap: var(--space-2xs);
+    max-width: 58ch;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pass__tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pass__tools li {
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-sunk);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  /* ---------- stub ---------- */
+  .pass__stub dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s) var(--space-xl);
+  }
+
+  .pass__stub dt {
+    font-size: var(--step--1);
+    color: var(--stub-muted);
+  }
+
+  .pass__stub dd {
+    margin: 0;
+  }
+
+  .pass__big {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-2);
+    line-height: 1.15;
+    color: var(--stub-big);
+  }
+
+  .pass__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-m);
+  }
+
+  .pass__links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-weight: 600;
+    color: var(--stub-ink);
+  }
+
+  .pass__links a:hover {
+    color: var(--stub-big);
+  }
+
+  .pass__links a:focus-visible {
+    outline-color: var(--stub-big);
+  }
+
+  .pass__code {
+    width: 100%;
+    max-width: 220px;
+    height: 36px;
+    margin-top: auto;
+    fill: var(--stub-ink);
+    opacity: 0.85;
+  }
+
+  @media (min-width: 820px) {
+    .pass {
+      grid-template-columns: minmax(0, 1fr) 17rem;
+    }
+
+    .pass__main {
+      padding: var(--space-l) var(--space-xl);
+      mask:
+        radial-gradient(circle var(--notch) at 100% 0, transparent 98%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle var(--notch) at 100% 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+    }
+
+    .pass__stub {
+      border-top: 0;
+      border-left: 2px dashed color-mix(in srgb, var(--stub-ink) 40%, transparent);
+      mask:
+        radial-gradient(circle var(--notch) at 0 0, transparent 98%, #000) top / 100% 51% no-repeat,
+        radial-gradient(circle var(--notch) at 0 100%, transparent 98%, #000) bottom / 100% 51% no-repeat;
+    }
+
+    .pass__stub dl {
+      display: grid;
+    }
+
+    .pass__code {
+      max-width: none;
     }
   }
 
-  :root[data-mode='blueprint'] .xp__when {
+  /* the stub starts to tear off under the pointer */
+  @media (hover: hover) and (min-width: 820px) {
+    .pass:hover .pass__stub {
+      translate: 8px 0;
+    }
+  }
+
+  /* ---------- arrival, only when the script has armed it ---------- */
+  .xp[data-armed] .tl:not([data-in]) .tl__fill {
+    transform: scaleX(0);
+  }
+
+  .xp[data-armed] .pass {
+    transition:
+      opacity 0.6s var(--ease-out),
+      translate 0.7s var(--ease-out);
+  }
+
+  .xp[data-armed] .pass:not([data-in]) {
+    opacity: 0;
+    translate: 0 36px;
+  }
+
+  .xp[data-armed] .pass:not([data-in]) .route__done {
+    width: 0;
+  }
+
+  .xp[data-armed] .pass:not([data-in]) .route__runner {
+    left: 0;
+    translate: 0 0;
+  }
+
+  /* ---------- blueprint ---------- */
+  :root[data-mode='blueprint'] .tl__fill {
+    border-radius: 0;
+    background: rgb(92 200 255 / 0.18);
+    box-shadow: inset 0 0 0 1px var(--cyan);
+  }
+
+  :root[data-mode='blueprint'] .tl__bar--degree .tl__fill {
+    background: linear-gradient(90deg, rgb(92 200 255 / 0.18) 72%, transparent);
+    box-shadow: none;
+    border: 1px solid var(--cyan);
+    border-right: 0;
+    border-image: linear-gradient(90deg, var(--cyan) 72%, transparent) 1;
+  }
+
+  :root[data-mode='blueprint'] .pass {
+    --stub-bg: transparent;
+    --stub-ink: var(--ink);
+    --stub-muted: var(--ink-muted);
+    --stub-big: var(--cyan);
+    filter: none;
+    background: rgb(11 27 54 / 0.75);
+    box-shadow: inset 0 0 0 1px var(--cyan);
+  }
+
+  :root[data-mode='blueprint'] .pass__main,
+  :root[data-mode='blueprint'] .pass__stub {
+    border-radius: 0;
+    background: transparent;
+    mask: none;
+    translate: none;
+  }
+
+  :root[data-mode='blueprint'] .pass__stub {
+    border-color: var(--cyan);
+  }
+
+  :root[data-mode='blueprint'] .pass__kind {
     color: var(--cyan);
   }
 
-  :root[data-mode='blueprint'] .xp__title {
-    font-size: var(--step-2);
-    text-transform: uppercase;
+  :root[data-mode='blueprint'] .pass__title,
+  :root[data-mode='blueprint'] .route__end b,
+  :root[data-mode='blueprint'] .pass__big {
+    font-weight: 700;
     letter-spacing: 0.02em;
+    text-transform: uppercase;
   }
 
-  :root[data-mode='blueprint'] .xp__points {
+  :root[data-mode='blueprint'] .pass__org {
+    font-size: var(--step-0);
+  }
+
+  :root[data-mode='blueprint'] .pass__points {
     font-size: var(--step--1);
+  }
+
+  :root[data-mode='blueprint'] .route__runner {
+    background: #0b1b36;
+  }
+
+  :root[data-mode='blueprint'] .pass__tools li {
+    border-radius: 0;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--line-soft);
+  }
+
+  :root[data-mode='blueprint'] .pass__code {
+    fill: var(--cyan);
+    opacity: 0.6;
   }
 </style>
