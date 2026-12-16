@@ -4,8 +4,8 @@ import react from '@astrojs/react';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 
-// PLACEHOLDER: swap for the real domain once Moheeb picks one.
-const SITE = 'https://moheeb.pages.dev';
+// The live address. Change it here and in public/robots.txt if the site moves to its own domain.
+const SITE = 'https://moheebabusamra.abusamramoheeb.workers.dev';
 
 export default defineConfig({
   site: SITE,

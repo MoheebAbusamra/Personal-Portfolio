@@ -60,7 +60,7 @@ const Evidence = EVIDENCE[project.id];
 <Base title={title} description={summary} theme={theme && { id: project.id, style: themeStyle(theme) }}>
   <article class="case" style={`--p: ${theme?.accent ?? accent}`}>
     <header class="case__head wrap">
-      <a class="case__back" href={`/#${pair}`}>
+      <a class="case__back" href={`/work#${pair}`}>
         <Dual clean={`Back to ${pairInfo.title.toLowerCase()}`} bp="cd .." />
       </a>
       <p class="label">

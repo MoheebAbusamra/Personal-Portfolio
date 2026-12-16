@@ -2,8 +2,8 @@
 
 One site, two modes.
 
-- **Clean** for recruiters and anyone reading. White paper, graphite ink, one orange accent. Static HTML, almost no JavaScript.
-- **Blueprint** for engineers. The same pages drawn as a navy technical sheet with a cyan grid.
+- **Clean** for recruiters and anyone reading. Baby blue pages, navy ink, sand highlights. Static HTML, almost no JavaScript.
+- **Blueprint** for engineers. The same pages drawn as a navy technical sheet with a cyan grid and sand highlights.
 - **Game mode** (`/play`, in progress) is a React Three Fiber world where you drive a robot through three project zones.
 
 The switch between clean and blueprint turns the page over as an 8x8 chessboard.
@@ -73,7 +73,7 @@ No em dashes. No semicolons in written copy. No filler. `npm run check:copy` enf
 
 Search the code for `PLACEHOLDER`:
 
-- Real domain (`astro.config.mjs` and `public/robots.txt`)
+- The site address, if it moves from workers.dev to its own domain (`astro.config.mjs` and `public/robots.txt`)
 - LinkedIn URL (`profile.linkedin` in `src/data/site.ts`), once the account is back
 
 The public resume at `public/Moheeb-Abusamra-Resume.pdf` has the phone number removed on purpose. Keep it that way when replacing it.
