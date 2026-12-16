@@ -3,8 +3,8 @@ import { profile } from './site';
 /**
  * Work and study, newest first. Each entry is one pass on the Experience page.
  *
- * The BADEA work is internal, so its wording stays general: no workflows,
- * features or business processes.
+ * The BADEA work is internal, so its wording stays general. The portals can be
+ * named, but not how their workflows or business rules work.
  */
 export interface Stop {
   id: string;
@@ -46,6 +46,7 @@ export const experience: readonly Stop[] = [
     place: 'Riyadh, Saudi Arabia',
     points: [
       'Built an internal request portal on Oracle APEX, with an AI assistant built in.',
+      'Delivered a separate loan request portal.',
       'Worked on both the interface and the back end.',
     ],
     tools: ['Oracle APEX', 'PL/SQL', 'SQL', 'HTML', 'CSS'],
