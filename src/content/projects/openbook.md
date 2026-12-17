@@ -7,6 +7,9 @@ summary: Book thirty minutes with someone who has done it. Payment is held until
 metric:
   value: '6'
   label: booking states, with expiry and automatic refunds
+card:
+  line: Thirty minutes with someone who has done it.
+  unit: booking states
 stack: [SvelteKit 2, Svelte 5, Node.js]
 year: 2026
 links:

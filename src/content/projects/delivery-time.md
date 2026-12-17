@@ -7,6 +7,9 @@ summary: Predicts how many minutes a food order takes, from 45,593 real deliveri
 metric:
   value: '3.86 min'
   label: RMSE of the final model, with R² of 0.83
+card:
+  line: Predicts how long a food order takes to arrive.
+  unit: model error, RMSE
 stack: [Python, scikit-learn, pandas, mlxtend, MLflow]
 year: 2026
 team: Team of 2

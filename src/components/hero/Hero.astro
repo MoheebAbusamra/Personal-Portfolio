@@ -1,18 +1,17 @@
 ---
 /**
  * The hero: the Personal Card in the centre, the three tracks pointing at it on
- * leader lines like labels on a drawing. No title on the left.
+ * leader lines like labels on a drawing. No title on the left. Each track turns
+ * the card over to its projects (personal-card.ts).
  */
+import { cardProjects } from './card-projects';
 import PersonalCard from './PersonalCard.astro';
 import Dual from '@/components/ui/Dual.astro';
 import { profile, tracks } from '@/data/site';
 import './hero.css';
 
-const targets: Record<(typeof tracks)[number]['id'], string> = {
-  ai: '/work#robots',
-  data: '/work#tables',
-  fullstack: '/work#products',
-};
+const projects = await cardProjects();
+const countFor = (id: string) => projects.filter((p) => p.data.track === id).length;
 ---
 
 <section class="hero" aria-labelledby="hero-title" data-hero>
@@ -27,14 +26,26 @@ const targets: Record<(typeof tracks)[number]['id'], string> = {
   </div>
 
   {tracks.map((track) => (
-    <a class={`hero__callout hero__callout--${track.id}`} href={targets[track.id]} data-callout={track.id}>
+    <button
+      class={`hero__callout hero__callout--${track.id}`}
+      type="button"
+      aria-pressed="false"
+      aria-controls="pcard"
+      data-callout={track.id}
+    >
       <span class="hero__callout-title" data-callout-head>
         <Dual clean={track.title} bp={track.titleBlueprint} />
       </span>
       <span class="hero__callout-blurb">
         <Dual clean={track.blurb} bp={track.blurbBlueprint} />
       </span>
-    </a>
+      <span class="hero__callout-more">
+        <Dual
+          clean={`Show ${countFor(track.id)} projects`}
+          bp={`ls ./${track.id}  # ${countFor(track.id)}`}
+        />
+      </span>
+    </button>
   ))}
 
   <p class="hero__tagline">

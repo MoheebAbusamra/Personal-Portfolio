@@ -7,6 +7,9 @@ summary: Finds the 1 in 12 adults who earn over $50k, and picks the model by wha
 metric:
   value: '-56%'
   label: cost of mistakes compared with contacting nobody
+card:
+  line: Finds the 1 in 12 adults who earn over $50k.
+  unit: cost of mistakes
 stack: [Python, scikit-learn, imbalanced-learn, mlxtend, MLflow]
 year: 2026
 links:

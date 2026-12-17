@@ -7,6 +7,9 @@ summary: Office hours without the hallway queue. Book a slot, join a live queue,
 metric:
   value: '136'
   label: passing tests across a 37 endpoint API
+card:
+  line: Office hours without the hallway queue.
+  unit: passing tests
 stack: [React, Express, Supabase, PostgreSQL, AWS Lambda, Gemini]
 year: 2026
 team: Team of 3

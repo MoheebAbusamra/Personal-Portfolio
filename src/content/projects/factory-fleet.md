@@ -7,6 +7,9 @@ summary: Two robots deliver parts across a simulated factory, first with a map, 
 metric:
   value: '68%'
   label: validation success after PSO tuning, up from 30%
+card:
+  line: Two robots deliver parts through narrow factory aisles.
+  unit: success, up from 30%
 stack: [ROS 2, Gazebo, Python, C, Rust, PyQt5]
 year: 2026
 links:

@@ -5,7 +5,8 @@
  * drawing with its real measurements.
  *
  * The card stays flat. A spotlight follows the pointer across it and lights
- * the nearest edge (src/lib/spotlight.ts). Flipping crossfades the two faces.
+ * the nearest edge (src/lib/spotlight.ts). It turns over in place to show its
+ * back, or one of the projects. The arrows under it walk through all of them.
  *
  * Layers:
  *   .pcard-pose   holds the leader line anchors
@@ -15,11 +16,14 @@ import { Image } from 'astro:assets';
 import Dual from '@/components/ui/Dual.astro';
 import FlagEgypt from '@/components/ui/FlagEgypt.astro';
 import Icon from '@/components/ui/Icon.astro';
+import ProjectFace from './ProjectFace.astro';
 import { SIGNATURE } from '@/components/ui/signature';
 import portrait from '@/assets/portrait.jpg';
+import { cardProjects } from './card-projects';
 import { profile } from '@/data/site';
 import './personal-card.css';
 
+const projects = await cardProjects();
 const githubLabel = profile.github.replace(/^https:\/\//, '');
 ---
 
@@ -29,12 +33,12 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
     <span class="pcard-anchor" data-anchor="data" style="--ax: 97%; --ay: 46%"></span>
     <span class="pcard-anchor" data-anchor="fullstack" style="--ax: 9%; --ay: 96%"></span>
 
-    <div class="pcard" data-pcard-body data-flipped="false">
+    <div class="pcard" id="pcard" data-pcard-body>
       <span class="spotlight__light" aria-hidden="true"></span>
       <span class="spotlight__grain" aria-hidden="true"></span>
 
       <!-- front -->
-      <div class="pcard__face pcard__front" data-face="front">
+      <div class="pcard__face pcard__front" data-face="front" data-shown>
         <div class="pcard__photo">
           <Image
             class="pcard__img"
@@ -135,6 +139,10 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
         </div>
       </div>
 
+      {projects.map((project) => (
+        <ProjectFace project={project} />
+      ))}
+
       <span class="spotlight__border" aria-hidden="true"></span>
       <span class="spotlight__edge" aria-hidden="true"></span>
     </div>
@@ -149,9 +157,57 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
   </div>
 </div>
 
-<button class="pcard-flip" type="button" aria-pressed="false" data-pcard-flip>
-  <Dual clean="Flip the card" bp="flip --card" />
-</button>
+<div class="pcard-controls" role="group" aria-label="Card" data-pcard-controls>
+  <button
+    class="pcard-arrow"
+    type="button"
+    aria-label="Previous project"
+    aria-controls="pcard"
+    data-pcard-step="-1"
+  >
+    <Icon name="prev" size={20} />
+  </button>
+
+  <!-- both sets share one grid cell, so the hero never changes height -->
+  <div class="pcard-controls__main">
+    <div class="pcard-controls__set" data-pcard-set="person" data-shown>
+      <button class="pcard-main" type="button" aria-controls="pcard" data-pcard-flip>
+        <Dual clean="Flip the card" bp="flip --card" />
+      </button>
+    </div>
+    <div class="pcard-controls__set" data-pcard-set="project" inert>
+      <a class="pcard-main pcard-main--read" href="/work" data-pcard-read>
+        <Dual clean="Read the full case study" bp="open ./case-study" />
+      </a>
+    </div>
+  </div>
+
+  <button
+    class="pcard-arrow"
+    type="button"
+    aria-label="Next project"
+    aria-controls="pcard"
+    data-pcard-step="1"
+  >
+    <Icon name="next" size={20} />
+  </button>
+</div>
+
+<div class="pcard-foot">
+  <p class="pcard-foot__set" data-pcard-set="person" data-shown>
+    <Dual
+      clean={`${projects.length} projects behind it. Use the arrows.`}
+      bp={`ls ./projects | wc -l  # ${projects.length}`}
+    />
+  </p>
+  <p class="pcard-foot__set" data-pcard-set="project" inert>
+    <span data-pcard-count></span>
+    <button class="pcard-home" type="button" aria-controls="pcard" data-pcard-home>
+      <Dual clean="Back to my card" bp="cd ~" />
+    </button>
+  </p>
+</div>
+<p class="visually-hidden" role="status" data-pcard-status></p>
 
 <script>
   import { initPersonalCard } from './personal-card';

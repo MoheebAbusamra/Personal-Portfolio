@@ -46,6 +46,7 @@ export function initLeaderLines(): void {
       const kx = sx + (leftSide ? RUN : -RUN);
 
       const path = document.createElementNS(SVG_NS, 'path');
+      path.dataset['line'] = id ?? '';
       path.setAttribute('d', `M${sx} ${sy} H${kx} L${ax} ${ay}`);
       const dot = document.createElementNS(SVG_NS, 'circle');
       dot.setAttribute('cx', String(ax));

@@ -7,6 +7,9 @@ summary: The website of an award winning interior design studio in Canada. Rooms
 metric:
   value: '360°'
   label: panorama of a finished room, rendered with Three.js
+card:
+  line: The site of an award winning interior design studio.
+  unit: room panoramas
 stack: [Next.js, React, TypeScript, Three.js, GSAP, Framer Motion, Tailwind]
 year: 2026
 links:

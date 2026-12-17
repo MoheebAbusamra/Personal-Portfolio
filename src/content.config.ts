@@ -12,6 +12,8 @@ const projects = defineCollection({
     track: z.enum(['ai', 'data', 'fullstack']),
     summary: z.string(),
     metric: z.object({ value: z.string(), label: z.string() }),
+    /** The home page card: one line, and a few words under the metric's value. */
+    card: z.object({ line: z.string().max(60), unit: z.string().max(24) }),
     stack: z.array(z.string()).min(1),
     year: z.number().int(),
     team: z.string().optional(),

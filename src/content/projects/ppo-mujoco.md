@@ -7,6 +7,9 @@ summary: A study of how PPO settings change what a simulated robot learns, over 
 metric:
   value: '96'
   label: training runs across 4 robots and 3 seeds
+card:
+  line: How PPO settings change what a simulated robot learns.
+  unit: training runs
 stack: [Python, PyTorch, Gymnasium, MuJoCo, TensorBoard]
 year: 2026
 links:
