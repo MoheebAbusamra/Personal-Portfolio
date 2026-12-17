@@ -94,7 +94,7 @@ function Hub() {
     <group>
       <mesh position={[0, 0.02, 4]} rotation-x={-Math.PI / 2}>
         <ringGeometry args={[1.3, 1.4, 48]} />
-        <meshBasicMaterial color={COLORS.orange} />
+        <meshBasicMaterial color={COLORS.sand} />
       </mesh>
       <Text
         font={FONT_MONO}

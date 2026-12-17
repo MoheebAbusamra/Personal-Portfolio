@@ -121,7 +121,7 @@ export function Zone({
           font={FONT_MONO}
           position={[0, -0.55, 0]}
           fontSize={0.32}
-          color={open ? COLORS.cyan : COLORS.orange}
+          color={open ? COLORS.cyan : COLORS.sand}
           anchorX="center"
           anchorY="top"
         >
@@ -137,12 +137,12 @@ export function Zone({
             <mesh>
               <boxGeometry args={[segment, WALL_HEIGHT, WALL_THICKNESS]} />
               <meshStandardMaterial
-                color={w.gate ? '#2a1a1a' : COLORS.panel}
+                color={w.gate ? '#1b2433' : COLORS.panel}
                 roughness={0.7}
                 transparent={w.gate}
                 opacity={w.gate ? 0.85 : 1}
               />
-              <Edges color={w.gate ? COLORS.orange : COLORS.cyan} />
+              <Edges color={w.gate ? COLORS.sand : COLORS.cyan} />
             </mesh>
           </RigidBody>
         ),

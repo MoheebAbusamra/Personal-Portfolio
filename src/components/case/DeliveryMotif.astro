@@ -8,19 +8,19 @@ import '@fontsource-variable/nunito';
     <svg class="dt__map" viewBox="0 0 400 170">
       <defs>
         <pattern id="dt-streets" width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M0 20 H40 M20 0 V40" stroke="#f3d6c0" stroke-width="6" />
+          <path d="M0 20 H40 M20 0 V40" stroke="#d3deeb" stroke-width="6" />
         </pattern>
       </defs>
-      <rect width="400" height="170" fill="#fbe9dc" />
+      <rect width="400" height="170" fill="#eaf0f6" />
       <rect width="400" height="170" fill="url(#dt-streets)" />
       <path class="dt__route" d="M60 120 H140 V60 H260 V100 H340" />
       <circle class="dt__rider" r="9" cx="0" cy="0" />
       <g transform="translate(60 120)">
-        <circle r="13" fill="#2a1a12" />
+        <circle r="13" fill="#17212f" />
         <path d="M-5 -4 v8 M0 -5 v10 M5 -4 v8" stroke="#fff" stroke-width="2" stroke-linecap="round" />
       </g>
       <g transform="translate(340 100)">
-        <circle r="13" fill="#c2410c" />
+        <circle r="13" fill="#1d5fd1" />
         <path d="M-6 2 L0 -5 L6 2 V7 H-6 Z" fill="#fff" />
       </g>
     </svg>
@@ -49,7 +49,7 @@ import '@fontsource-variable/nunito';
     overflow: hidden;
     border-radius: 26px;
     background: #fff;
-    box-shadow: 0 30px 60px -30px rgb(194 65 12 / 0.55);
+    box-shadow: 0 30px 60px -30px rgb(29 95 209 / 0.55);
     text-align: left;
   }
 
@@ -61,7 +61,7 @@ import '@fontsource-variable/nunito';
 
   .dt__route {
     fill: none;
-    stroke: #c2410c;
+    stroke: #1d5fd1;
     stroke-width: 4;
     stroke-dasharray: 2 9;
     stroke-linecap: round;
@@ -69,7 +69,7 @@ import '@fontsource-variable/nunito';
 
   .dt__rider {
     fill: #fff;
-    stroke: #c2410c;
+    stroke: #1d5fd1;
     stroke-width: 4;
     offset-path: path('M60 120 H140 V60 H260 V100 H340');
     animation: dt-ride 6s ease-in-out infinite alternate;
@@ -94,19 +94,19 @@ import '@fontsource-variable/nunito';
   .dt__eta {
     display: grid;
     padding: 16px 22px 4px;
-    color: #6e5243;
+    color: #4d5b6e;
     font-weight: 700;
   }
 
   .dt__eta strong {
-    color: #2a1a12;
+    color: #17212f;
     font-size: 2.4rem;
     font-weight: 900;
     line-height: 1.05;
   }
 
   .dt__pm {
-    color: #c2410c;
+    color: #1d5fd1;
     font-size: 0.85rem;
   }
 
@@ -119,21 +119,21 @@ import '@fontsource-variable/nunito';
     list-style: none;
     font-size: 0.72rem;
     font-weight: 800;
-    color: #b59a8a;
+    color: #6b7a8f;
   }
 
   .dt__steps li {
     padding-top: 8px;
-    border-top: 4px solid #f3d6c0;
+    border-top: 4px solid #d3deeb;
   }
 
   .dt__steps .is-done {
-    border-color: #c2410c;
-    color: #6e5243;
+    border-color: #1d5fd1;
+    color: #4d5b6e;
   }
 
   .dt__steps .is-now {
-    border-image: linear-gradient(90deg, #c2410c 50%, #f3d6c0 50%) 1;
-    color: #2a1a12;
+    border-image: linear-gradient(90deg, #1d5fd1 50%, #d3deeb 50%) 1;
+    color: #17212f;
   }
 </style>

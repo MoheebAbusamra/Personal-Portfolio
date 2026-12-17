@@ -12,7 +12,7 @@ year: 2026
 team: Team of 2
 links:
   repo: https://github.com/MoheebAbusamra/MachineLearning-RegressionProject-DeliveryTimePrediction
-accent: '#C2410C'
+accent: '#1D5FD1'
 ---
 
 ## The problem

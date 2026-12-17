@@ -1,6 +1,6 @@
 /**
  * The player robot, built from primitives so it ships with no model download.
- * Drawn like the rest of blueprint mode: navy panels, cyan edges, an orange visor.
+ * Drawn like the rest of blueprint mode: navy panels, cyan edges, a sand visor.
  *
  * It transforms into a four-wheeled car. Every part has a robot pose and a car
  * pose, and `anim.morph` (0 robot, 1 car) blends between them:
@@ -166,13 +166,8 @@ export function RobotModel({ anim }: { anim: RefObject<RobotAnim> }) {
       {/* car parts, hidden (scale 0) while standing */}
       <group ref={chassis} position={[0, 0.36, 0]}>
         <Part size={[0.9, 0.14, 1.9]} />
-        <Part
-          size={[0.06, 0.06, 1.7]}
-          position={[-0.46, 0.1, 0]}
-          color={COLORS.orange}
-          edge={COLORS.orange}
-        />
-        <Part size={[0.06, 0.06, 1.7]} position={[0.46, 0.1, 0]} color={COLORS.orange} edge={COLORS.orange} />
+        <Part size={[0.06, 0.06, 1.7]} position={[-0.46, 0.1, 0]} color={COLORS.sand} edge={COLORS.sand} />
+        <Part size={[0.06, 0.06, 1.7]} position={[0.46, 0.1, 0]} color={COLORS.sand} edge={COLORS.sand} />
       </group>
       <group ref={wheels}>
         {WHEELS.map((w, i) => (
@@ -189,7 +184,7 @@ export function RobotModel({ anim }: { anim: RefObject<RobotAnim> }) {
                 [0, Math.PI / 3, (2 * Math.PI) / 3].map((a) => (
                   <mesh key={`${x}-${a}`} position={[x, 0, 0]} rotation={[a, 0, 0]}>
                     <boxGeometry args={[0.012, WHEEL_R * 1.7, 0.05]} />
-                    <meshBasicMaterial color={a === 0 ? COLORS.orange : COLORS.cyan} toneMapped={false} />
+                    <meshBasicMaterial color={a === 0 ? COLORS.sand : COLORS.cyan} toneMapped={false} />
                   </mesh>
                 )),
               )}
@@ -223,13 +218,13 @@ export function RobotModel({ anim }: { anim: RefObject<RobotAnim> }) {
         <Part size={[0.46, 0.18, 0.28]} position={[0, 1.0, 0]} />
         <Part size={[0.66, 0.52, 0.38]} position={[0, 1.38, 0]} />
         {/* chest plate with the accent stripe */}
-        <Part size={[0.3, 0.08, 0.02]} position={[0, 1.46, 0.2]} color={COLORS.orange} edge={COLORS.orange} />
+        <Part size={[0.3, 0.08, 0.02]} position={[0, 1.46, 0.2]} color={COLORS.sand} edge={COLORS.sand} />
 
         <group ref={head} position={[0, 1.78, 0]}>
           <Part size={[0.36, 0.3, 0.34]} position={[0, 0.06, 0]} />
           <mesh position={[0, 0.08, 0.175]}>
             <boxGeometry args={[0.28, 0.08, 0.02]} />
-            <meshBasicMaterial color={COLORS.orange} toneMapped={false} />
+            <meshBasicMaterial color={COLORS.sand} toneMapped={false} />
           </mesh>
           <Part size={[0.03, 0.16, 0.03]} position={[0.12, 0.3, -0.05]} />
         </group>
@@ -252,7 +247,7 @@ export function RobotModel({ anim }: { anim: RefObject<RobotAnim> }) {
           <Part size={[0.14, 0.42, 0.16]} position={[0, -0.72, 0.06]} color={JOINT} />
           <mesh position={[0, -0.95, 0.06]}>
             <cylinderGeometry args={[0.04, 0.04, 0.06, 12]} />
-            <meshBasicMaterial color={COLORS.orange} toneMapped={false} />
+            <meshBasicMaterial color={COLORS.sand} toneMapped={false} />
           </mesh>
         </group>
       </group>

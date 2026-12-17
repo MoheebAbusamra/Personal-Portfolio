@@ -97,10 +97,10 @@
   --ink-faint: #5d7aa3;
   --line: #5cc8ff;
   --line-soft: rgb(92 200 255 / 0.22);
-  --accent: #ff7a45;
-  --accent-ink: #ff7a45;
+  --accent: #e8d9b5; /* sand */
+  --accent-ink: #e8d9b5;
   --on-accent: #0b1b36;
-  --ring: #ff7a45;
+  --ring: #e8d9b5;
   --cyan: #5cc8ff;
 
   --card-bg: transparent;

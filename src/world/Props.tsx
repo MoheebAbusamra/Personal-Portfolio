@@ -102,12 +102,12 @@ function DeliveryProp() {
     <group rotation={[0, 0.5, 0]}>
       <Wheel position={[0, 0.25, 0.6]} radius={0.25} />
       <Wheel position={[0, 0.25, -0.55]} radius={0.25} />
-      <Box size={[0.36, 0.16, 1.1]} position={[0, 0.42, 0]} color="#c2410c" edge="#ffe6d1" />
-      <Box size={[0.3, 0.12, 0.45]} position={[0, 0.62, -0.18]} color="#2a1a12" />
-      <Box size={[0.1, 0.6, 0.1]} position={[0, 0.75, 0.55]} rotation={[-0.3, 0, 0]} color="#c2410c" />
-      <Box size={[0.6, 0.06, 0.06]} position={[0, 1.04, 0.64]} color="#2a1a12" />
+      <Box size={[0.36, 0.16, 1.1]} position={[0, 0.42, 0]} color="#1d5fd1" edge="#dbe7fb" />
+      <Box size={[0.3, 0.12, 0.45]} position={[0, 0.62, -0.18]} color="#17212f" />
+      <Box size={[0.1, 0.6, 0.1]} position={[0, 0.75, 0.55]} rotation={[-0.3, 0, 0]} color="#1d5fd1" />
+      <Box size={[0.6, 0.06, 0.06]} position={[0, 1.04, 0.64]} color="#17212f" />
       {/* the insulated food box */}
-      <Box size={[0.62, 0.56, 0.56]} position={[0, 0.98, -0.45]} color="#f97316" edge="#ffe6d1" />
+      <Box size={[0.62, 0.56, 0.56]} position={[0, 0.98, -0.45]} color="#e8d9b5" edge="#17212f" />
       <Spin speed={1.6}>
         <group position={[0, 2.05, 0]}>
           <mesh rotation={[Math.PI, 0, 0]} position={[0, -0.2, 0]}>
@@ -210,7 +210,7 @@ function PpoProp() {
       ))}
       <mesh position={[0, 0.75, 0]}>
         <sphereGeometry args={[0.28, 20, 14]} />
-        <meshStandardMaterial color="#ff8f3f" roughness={0.4} />
+        <meshStandardMaterial color="#e8d9b5" roughness={0.4} />
       </mesh>
       <group ref={legs} position={[0, 0.75, 0]}>
         {[0, 1, 2, 3].map((i) => (

@@ -81,7 +81,7 @@ export function Effects() {
     <>
       <instancedMesh ref={tracerMesh} args={[undefined, undefined, TRACER_COUNT]} frustumCulled={false}>
         <boxGeometry args={[0.07, 0.07, 1]} />
-        <meshBasicMaterial color={COLORS.orange} toneMapped={false} />
+        <meshBasicMaterial color={COLORS.sand} toneMapped={false} />
       </instancedMesh>
       <instancedMesh ref={particleMesh} args={[undefined, undefined, PARTICLE_COUNT]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />

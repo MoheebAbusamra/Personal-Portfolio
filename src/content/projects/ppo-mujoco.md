@@ -11,7 +11,7 @@ stack: [Python, PyTorch, Gymnasium, MuJoCo, TensorBoard]
 year: 2026
 links:
   repo: https://github.com/MoheebAbusamra/PPO-ReinforcementLearning-MuJoCo
-accent: '#6D28D9'
+accent: '#3D5A80'
 ---
 
 ## The problem

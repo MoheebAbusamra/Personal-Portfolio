@@ -10,7 +10,7 @@ export const COLORS = {
   cyan: '#5cc8ff',
   ink: '#dcebff',
   muted: '#8ba6cc',
-  orange: '#ff7a45',
+  sand: '#e8d9b5',
 } as const;
 
 /** A problem guarding a zone. Code bugs look like bugs, the rest like warning signs. */
