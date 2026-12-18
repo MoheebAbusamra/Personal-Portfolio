@@ -3,6 +3,7 @@ import { Edges, Grid, Text } from '@react-three/drei';
 import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
 import { Vector3 } from 'three';
 import { COLORS, ZONES } from './config';
+import { isTouch } from './device';
 import { Effects } from './Effects';
 import { FONT_MONO } from './fonts';
 import { Player, type Interactable } from './Player';
@@ -100,13 +101,15 @@ function Hub() {
         font={FONT_MONO}
         position={[0, 0.03, 7.4]}
         rotation-x={-Math.PI / 2}
-        fontSize={0.42}
+        fontSize={isTouch() ? 0.36 : 0.42}
         color={COLORS.muted}
         anchorX="center"
         textAlign="center"
         lineHeight={1.6}
       >
-        {'WASD move   SHIFT sprint   Q car\nMOUSE aim   CLICK or SPACE fire\nE open a project   ESC leave'}
+        {isTouch()
+          ? 'STICK move\nTAP to shoot\nROBOT button: car'
+          : 'WASD move   SHIFT sprint   Q car\nMOUSE aim   CLICK or SPACE fire\nE open a project   ESC leave'}
       </Text>
       {/* direction markers toward each zone */}
       {ZONES.map((zone) => {

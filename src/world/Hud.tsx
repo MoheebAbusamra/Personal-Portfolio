@@ -6,6 +6,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { ZONES } from './config';
 import { input, setJoystick } from './input';
+import { markLeavingForProject } from './save';
 import { useGame } from './store';
 import type { WorldProject } from './types';
 
@@ -16,17 +17,23 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
   const nearId = useGame((s) => s.nearProject);
   const lastUnlocked = useGame((s) => s.lastUnlocked);
   const start = useGame((s) => s.start);
+  const reset = useGame((s) => s.reset);
   const form = useGame((s) => s.form);
 
   const near = projects.find((p) => p.id === nearId) ?? null;
   const allOpen = unlocked.size === ZONES.length;
+  const total = ZONES.reduce((n, z) => n + z.targets.length, 0);
+  const solved = destroyed.size;
   const lastZone = ZONES.find((z) => z.id === lastUnlocked);
 
   // E or Enter opens the project in reach
   useEffect(() => {
     if (!near) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) window.location.assign(near.href);
+      if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
+        markLeavingForProject();
+        window.location.assign(near.href);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -45,7 +52,10 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
             return (
               <li key={zone.id} className="hud__zone" data-open={open}>
                 <span className="hud__zone-index">0{i + 1}</span>
-                {zone.name.toLowerCase()}
+                <span className="hud__zone-name">{zone.name.toLowerCase()}</span>
+                <span className="hud__zone-short" aria-hidden="true">
+                  {zone.short}
+                </span>
                 <span className="hud__zone-state">{open ? 'open' : `${cleared}/${zone.targets.length}`}</span>
               </li>
             );
@@ -71,7 +81,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
           <p className="hud__project-metric">
             <strong>{near.metric.value}</strong> {near.metric.label}
           </p>
-          <a className="hud__project-open" href={near.href} data-astro-reload>
+          <a className="hud__project-open" href={near.href} data-astro-reload onClick={markLeavingForProject}>
             Open case study <kbd>E</kbd>
           </a>
         </aside>
@@ -82,11 +92,12 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
           <div className="hud__intro-card">
             <p className="hud__intro-kicker">sheet 00 / game mode</p>
             <h1 id="hud-intro-title" className="hud__intro-title">
-              Three zones. Nine problems.
+              {solved > 0 ? 'Welcome back.' : 'Three zones. Nine problems.'}
             </h1>
             <p className="hud__intro-text">
-              Each zone holds its projects behind a wall. Shoot the bugs and problems outside it to open the
-              gate, then walk up to a project to read it. Press Q to turn into a car and drive between zones.
+              {solved > 0
+                ? `You solved ${solved} of ${total} problems and opened ${unlocked.size} of ${ZONES.length} zones. Continue from the same spot, or start over.`
+                : 'Each zone holds its projects behind a wall. Shoot the bugs and problems outside it to open the gate, then walk up to a project to read it. Your robot also turns into a car, for driving between zones.'}
             </p>
             <dl className="hud__keys">
               <div>
@@ -127,6 +138,24 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
                 </dd>
               </div>
             </dl>
+            <dl className="hud__keys hud__keys--touch">
+              <div>
+                <dt>move</dt>
+                <dd>drag the left stick</dd>
+              </div>
+              <div>
+                <dt>shoot</dt>
+                <dd>tap a problem</dd>
+              </div>
+              <div>
+                <dt>transform</dt>
+                <dd>tap the robot button</dd>
+              </div>
+              <div>
+                <dt>open</dt>
+                <dd>walk up, tap its card</dd>
+              </div>
+            </dl>
             <div className="hud__intro-actions">
               <button
                 type="button"
@@ -135,8 +164,13 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
                 onClick={start}
                 autoFocus
               >
-                {phase === 'loading' ? 'loading world' : 'Start'}
+                {phase === 'loading' ? 'loading world' : solved > 0 ? 'Continue' : 'Start'}
               </button>
+              {solved > 0 && (
+                <button type="button" className="hud__btn" disabled={phase === 'loading'} onClick={reset}>
+                  Start over
+                </button>
+              )}
               <a className="hud__btn" href="/work" data-astro-reload>
                 Skip to the work
               </a>
@@ -154,7 +188,10 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
         >
           {form === 'car' ? 'car' : 'robot'}
           <span className="hud__transform-hint">
-            {form === 'car' ? 'W S drive, A D steer, mouse looks' : 'transform'} <kbd>Q</kbd>
+            <span className="hud__keyboard-only">
+              {form === 'car' ? 'W S drive, A D steer, mouse looks' : 'transform'} <kbd>Q</kbd>
+            </span>
+            <span className="hud__touch-only">{form === 'car' ? 'stick drives' : 'transform'}</span>
           </span>
         </button>
       )}

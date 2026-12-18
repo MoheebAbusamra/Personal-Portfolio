@@ -63,6 +63,9 @@ const Evidence = EVIDENCE[project.id];
       <a class="case__back" href={`/work#${pair}`}>
         <Dual clean={`Back to ${pairInfo.title.toLowerCase()}`} bp="cd .." />
       </a>
+      <a class="case__back" href="/play" data-astro-reload data-back-to-game hidden>
+        Back to the game
+      </a>
       <p class="label">
         <Dual clean={pairInfo.title} bp={pairInfo.titleBlueprint} />
       </p>
@@ -137,6 +140,21 @@ const Evidence = EVIDENCE[project.id];
   </article>
 </Base>
 
+<script>
+  import { FROM_GAME_KEY } from '@/world/save-keys';
+
+  // Opened from inside the game: offer the way back to the same spot.
+  document.addEventListener('astro:page-load', () => {
+    const link = document.querySelector<HTMLElement>('[data-back-to-game]');
+    if (!link) return;
+    try {
+      link.hidden = sessionStorage.getItem(FROM_GAME_KEY) !== '1';
+    } catch {
+      // no storage, no link
+    }
+  });
+</script>
+
 <style>
   .case {
     padding-top: 9rem;
@@ -154,6 +172,10 @@ const Evidence = EVIDENCE[project.id];
     margin-bottom: var(--space-m);
     font-size: var(--step--1);
     color: var(--ink-muted);
+  }
+
+  .case__back[hidden] {
+    display: none;
   }
 
   .case__title {
@@ -352,6 +374,9 @@ const Evidence = EVIDENCE[project.id];
 
   .case__motif {
     width: 100%;
+    /* drawings may run past the edge, the page may not scroll sideways */
+    overflow-x: clip;
+    overflow-y: visible;
     margin-block: var(--space-l) var(--space-s);
   }
 

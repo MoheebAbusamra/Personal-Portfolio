@@ -12,6 +12,7 @@ import type { Collider, KinematicCharacterController } from '@dimforge/rapier3d-
 import { Group, MathUtils, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { CAMERA, PLAYER } from './config';
 import { input } from './input';
+import { pose } from './save';
 import { spawnBurst, spawnTracer } from './fx';
 import { useGame } from './store';
 import { RobotModel, type RobotAnim } from './RobotModel';
@@ -63,7 +64,18 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
   const model = useRef<Group>(null);
   const controller = useRef<KinematicCharacterController | null>(null);
   const anim = useRef<RobotAnim>({ speed: 0, sinceFire: 10, morph: 0, forward: 0, steer: 0 });
-  const state = useRef({ vy: 0, yaw: 0, cooldown: 0, car: false, v: 0, camYaw: Math.PI, chase: 0 });
+  const state = useRef({
+    vy: 0,
+    yaw: pose.yaw,
+    cooldown: 0,
+    car: false,
+    v: 0,
+    camYaw: pose.yaw + Math.PI,
+    chase: 0,
+  });
+  const respawns = useGame((s) => s.respawns);
+  // a saved game starts where it was left
+  const start = useMemo<[number, number, number]>(() => [pose.x, PLAYER.spawn[1], pose.z], []);
   const playing = useGame((s) => s.phase === 'playing');
 
   const tag = useMemo<BodyTag>(() => ({ kind: 'player' }), []);
@@ -80,6 +92,14 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       controller.current = null;
     };
   }, [world]);
+
+  // starting over puts the robot back on the spawn pad
+  useEffect(() => {
+    if (respawns === 0) return;
+    const [x, y, z] = PLAYER.spawn;
+    body.current?.setTranslation({ x, y, z }, true);
+    Object.assign(state.current, { vy: 0, yaw: 0, car: false, v: 0 });
+  }, [respawns]);
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 1 / 20);
@@ -137,6 +157,9 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     const next = { x: pos.x + done.x, y: pos.y + done.y, z: pos.z + done.z };
     if (next.y < -20) Object.assign(next, { x: PLAYER.spawn[0], y: PLAYER.spawn[1], z: PLAYER.spawn[2] });
     rb.setNextKinematicTranslation(next);
+    pose.x = next.x;
+    pose.z = next.z;
+    pose.yaw = s.yaw;
     const ground = Math.hypot(done.x, done.z) / dt;
     a.speed = ground;
     // a wall stops the car instead of letting the wheels spin on
@@ -250,7 +273,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       ref={body}
       type="kinematicPosition"
       colliders={false}
-      position={PLAYER.spawn}
+      position={start}
       enabledRotations={[false, false, false]}
       userData={tag}
     >

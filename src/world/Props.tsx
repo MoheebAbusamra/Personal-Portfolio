@@ -241,7 +241,7 @@ function FleetProp() {
       ].map((p, i) => (
         <Wheel key={i} position={p as V3} />
       ))}
-      <Box size={[0.7, 0.55, 0.7]} position={[0, 0.88, -0.15]} color="#b45309" edge="#fde68a" />
+      <Box size={[0.7, 0.55, 0.7]} position={[0, 0.88, -0.15]} color="#a98a5f" edge="#e8d9b5" />
       <mesh position={[0, 0.66, 0.5]}>
         <cylinderGeometry args={[0.1, 0.1, 0.12, 16]} />
         <meshStandardMaterial color="#1d1d1d" />

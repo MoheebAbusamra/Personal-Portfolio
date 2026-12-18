@@ -8,6 +8,7 @@ import { Physics } from '@react-three/rapier';
 import { CAMERA, PLAYER } from './config';
 import { Hud } from './Hud';
 import { bindKeyboard, input } from './input';
+import { pose, saveGame } from './save';
 import { Scene } from './Scene';
 import { useGame } from './store';
 import type { WorldProject } from './types';
@@ -32,6 +33,20 @@ export default function World({ projects }: { projects: WorldProject[] }) {
   const playing = useGame((s) => s.phase === 'playing');
 
   useEffect(() => bindKeyboard(exit), []);
+
+  // Remember the spot whenever the page goes away: a project, the exit, a closed tab.
+  useEffect(() => {
+    const save = () => {
+      const game = useGame.getState();
+      if (game.phase === 'playing') saveGame(game.destroyed);
+    };
+    window.addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', save);
+    return () => {
+      window.removeEventListener('pagehide', save);
+      document.removeEventListener('visibilitychange', save);
+    };
+  }, []);
 
   if (!supported) return <NoWebGL />;
 
@@ -76,9 +91,9 @@ export default function World({ projects }: { projects: WorldProject[] }) {
             near: 0.1,
             far: 200,
             position: [
-              PLAYER.spawn[0] + CAMERA.offset[0],
+              pose.x + CAMERA.offset[0],
               PLAYER.spawn[1] + CAMERA.offset[1],
-              PLAYER.spawn[2] + CAMERA.offset[2],
+              pose.z + CAMERA.offset[2],
             ],
           }}
           aria-label="Game world: a robot on a blueprint, with three project zones"

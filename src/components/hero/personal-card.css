@@ -615,6 +615,13 @@
   align-items: flex-start;
 }
 
+/* no room for it beside the card on phones */
+@media (max-width: 560px) {
+  .pcard-dim--h {
+    display: none;
+  }
+}
+
 /* label sits high so the data science leader line can pass below it */
 .pcard-dim--h span {
   margin-top: 12%;

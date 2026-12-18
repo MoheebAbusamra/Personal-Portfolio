@@ -23,6 +23,8 @@ export interface ZoneConfig {
   id: PairId;
   /** Plain name, readable before the zone opens. */
   name: string;
+  /** One word, for the progress row on phones. */
+  short: string;
   /** What is inside, in a few words. */
   about: string;
   /** Centre of the zone platform on the ground plane. */
@@ -41,6 +43,7 @@ export const ZONES: readonly ZoneConfig[] = [
   {
     id: 'tables',
     name: 'Data Science Lab',
+    short: 'data',
     about: 'models that learn from tables',
     position: [-21, -16],
     targets: [
@@ -52,6 +55,7 @@ export const ZONES: readonly ZoneConfig[] = [
   {
     id: 'products',
     name: 'Product Studio',
+    short: 'product',
     about: 'full stack products in production',
     position: [23, -18],
     // three displays need more floor than two
@@ -65,6 +69,7 @@ export const ZONES: readonly ZoneConfig[] = [
   {
     id: 'robots',
     name: 'Robotics Bay',
+    short: 'robotics',
     about: 'robots that learn to move',
     position: [0, 24],
     targets: [

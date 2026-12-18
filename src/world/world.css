@@ -330,9 +330,91 @@
   }
 }
 
-@media (max-width: 760px) {
-  .hud__zones {
+/* ---------- keyboard and touch each get their own instructions ---------- */
+
+.hud__touch-only,
+.hud__keys--touch,
+.hud__zone-short {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .hud__keyboard-only,
+  .hud__keys:not(.hud__keys--touch),
+  .hud__btn kbd,
+  .hud__project-open kbd {
     display: none;
+  }
+
+  .hud__touch-only {
+    display: inline;
+  }
+
+  .hud__keys--touch {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  /* clear of the joystick */
+  .hud__transform {
+    right: var(--space-s);
+    bottom: var(--space-l);
+    left: auto;
+    translate: none;
+    min-height: 48px;
+  }
+
+  .hud__project {
+    bottom: calc(120px + 2 * var(--space-m));
+  }
+
+  .hud__project-open {
+    min-height: 44px;
+  }
+}
+
+/* ---------- phones: the zones move to a second row, in one word each ---------- */
+
+@media (max-width: 860px) {
+  .hud__bar {
+    flex-wrap: wrap;
+    padding: var(--space-xs);
+  }
+
+  .hud__zones {
+    flex-basis: 100%;
+    order: 1;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .hud__zone {
+    padding: 0.35em 0.7em;
+  }
+
+  .hud__zone-index {
+    display: none;
+  }
+
+  .hud__zone-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .hud__zone-short {
+    display: inline;
+  }
+
+  .hud__toast {
+    top: 7rem;
+    width: calc(100% - 2 * var(--space-s));
+  }
+
+  .hud__project {
+    width: calc(100% - 2 * var(--space-s));
   }
 }
 

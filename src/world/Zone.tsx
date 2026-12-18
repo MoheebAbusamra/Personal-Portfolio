@@ -4,13 +4,14 @@
  * inside before it opens. Three floating "problems" guard the gate. Shoot them
  * all and the gate drops, opening the two project displays inside.
  */
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Billboard, Edges, Text } from '@react-three/drei';
+import { Edges, Text } from '@react-three/drei';
 import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
-import type { Group } from 'three';
+import { Vector3, type Group } from 'three';
 import { COLORS, zoneRadius, type Problem, type ZoneConfig } from './config';
 import { BugModel, IssueModel, ProjectProp } from './Props';
+import { isTouch } from './device';
 import { FONT_DISPLAY, FONT_MONO } from './fonts';
 import { targetId, useGame } from './store';
 import type { BodyTag, WorldProject } from './types';
@@ -161,6 +162,32 @@ export function Zone({
   );
 }
 
+const spot = new Vector3();
+
+/**
+ * Turns its text to the camera around the vertical axis only. drei's Billboard
+ * with locked axes mirrors the text once the camera looks the other way.
+ */
+function Upright({
+  position = [0, 0, 0],
+  children,
+}: {
+  position?: [number, number, number];
+  children: ReactNode;
+}) {
+  const ref = useRef<Group>(null);
+  useFrame(({ camera }) => {
+    if (!ref.current) return;
+    ref.current.getWorldPosition(spot);
+    ref.current.rotation.y = Math.atan2(camera.position.x - spot.x, camera.position.z - spot.z);
+  });
+  return (
+    <group ref={ref} position={position}>
+      {children}
+    </group>
+  );
+}
+
 function Target({ id, problem, position }: { id: string; problem: Problem; position: [number, number] }) {
   const destroyed = useGame((s) => s.destroyed.has(id));
   const spinner = useRef<Group>(null);
@@ -189,7 +216,7 @@ function Target({ id, problem, position }: { id: string; problem: Problem; posit
       <BallCollider args={[0.8]} />
       <group ref={spinner}>{problem.kind === 'bug' ? <BugModel /> : <IssueModel />}</group>
       {/* labels turn to the camera, so they read right from the car's chase view too */}
-      <Billboard position={[0, 1.2, 0]} lockX lockZ>
+      <Upright position={[0, 1.2, 0]}>
         <Text
           font={FONT_MONO}
           fontSize={0.36}
@@ -201,7 +228,7 @@ function Target({ id, problem, position }: { id: string; problem: Problem; posit
         >
           {problem.kind === 'bug' ? `bug: ${problem.label}` : problem.label}
         </Text>
-      </Billboard>
+      </Upright>
     </RigidBody>
   );
 }
@@ -241,7 +268,7 @@ function Pedestal({
       </RigidBody>
 
       <group ref={glow}>
-        <Billboard lockX lockZ>
+        <Upright>
           <Text
             font={FONT_DISPLAY}
             fontSize={0.42}
@@ -265,9 +292,9 @@ function Pedestal({
             outlineWidth={0.015}
             outlineColor={COLORS.ground}
           >
-            {open ? `${project.metric.value}  [E] open` : 'locked'}
+            {open ? `${project.metric.value}  ${isTouch() ? 'come close' : '[E] open'}` : 'locked'}
           </Text>
-        </Billboard>
+        </Upright>
       </group>
     </group>
   );
