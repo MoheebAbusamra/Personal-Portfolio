@@ -1,12 +1,14 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Edges, Grid, Text } from '@react-three/drei';
 import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
-import { Vector3 } from 'three';
+import { Vector3, type DirectionalLight } from 'three';
 import { COLORS, ZONES } from './config';
 import { isTouch } from './device';
 import { Effects } from './Effects';
 import { FONT_MONO } from './fonts';
 import { Player, type Interactable } from './Player';
+import { pose } from './save';
 import { useGame } from './store';
 import type { BodyTag, WorldProject } from './types';
 import { gateAngle, pedestalSpot, Zone } from './Zone';
@@ -39,7 +41,7 @@ export function Scene({ projects }: { projects: WorldProject[] }) {
       <color attach="background" args={[COLORS.ground]} />
       <fog attach="fog" args={[COLORS.ground, 30, 75]} />
       <hemisphereLight args={['#bfe6ff', COLORS.ground, 0.9]} />
-      <directionalLight position={[8, 16, 10]} intensity={1.4} />
+      <Sun />
 
       <Ground />
       <Hub />
@@ -52,6 +54,36 @@ export function Scene({ projects }: { projects: WorldProject[] }) {
       <Player interactables={interactables} />
       <Effects />
     </>
+  );
+}
+
+const SUN = new Vector3(9, 16, 7);
+
+/** The key light. It follows the player, so one small shadow map stays sharp around them. */
+function Sun() {
+  const light = useRef<DirectionalLight>(null);
+  useFrame(() => {
+    const l = light.current;
+    if (!l) return;
+    l.target.position.set(pose.x, 0, pose.z);
+    l.target.updateMatrixWorld();
+    l.position.copy(l.target.position).add(SUN);
+  });
+  return (
+    <directionalLight
+      ref={light}
+      intensity={1.55}
+      castShadow
+      shadow-mapSize={[1024, 1024]}
+      shadow-bias={-0.0006}
+      shadow-normalBias={0.03}
+      shadow-camera-left={-11}
+      shadow-camera-right={11}
+      shadow-camera-top={11}
+      shadow-camera-bottom={-11}
+      shadow-camera-near={2}
+      shadow-camera-far={40}
+    />
   );
 }
 
@@ -80,6 +112,11 @@ function Ground() {
         fadeStrength={1.5}
         infiniteGrid
       />
+      {/* catches shadows, invisible otherwise */}
+      <mesh position={[0, 0.012, 0]} rotation-x={-Math.PI / 2} receiveShadow>
+        <planeGeometry args={[BOUNDS * 2, BOUNDS * 2]} />
+        <shadowMaterial transparent opacity={0.5} />
+      </mesh>
       {/* sheet border */}
       <mesh position={[0, 0.01, 0]} rotation-x={-Math.PI / 2}>
         <ringGeometry args={[BOUNDS * Math.SQRT2 - 0.1, BOUNDS * Math.SQRT2, 4, 1, Math.PI / 4]} />

@@ -84,6 +84,7 @@ export default function World({ projects }: { projects: WorldProject[] }) {
         onContextMenu={(e) => e.preventDefault()}
       >
         <Canvas
+          shadows
           dpr={[1, 1.75]}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
           camera={{

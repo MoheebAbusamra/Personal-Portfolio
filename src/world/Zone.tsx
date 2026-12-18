@@ -75,7 +75,7 @@ export function Zone({
   return (
     <group>
       {/* platform */}
-      <mesh position={[cx, 0.02, cz]} rotation-x={-Math.PI / 2}>
+      <mesh position={[cx, 0.02, cz]} rotation-x={-Math.PI / 2} receiveShadow>
         <circleGeometry args={[radius, 48]} />
         <meshStandardMaterial color={COLORS.panel} roughness={0.9} />
       </mesh>
@@ -135,7 +135,7 @@ export function Zone({
         w.gate && open ? null : (
           <RigidBody key={i} type="fixed" position={[w.x, WALL_HEIGHT / 2, w.z]} rotation={[0, w.a, 0]}>
             <CuboidCollider args={[segment / 2, WALL_HEIGHT / 2, WALL_THICKNESS / 2]} />
-            <mesh>
+            <mesh castShadow receiveShadow>
               <boxGeometry args={[segment, WALL_HEIGHT, WALL_THICKNESS]} />
               <meshStandardMaterial
                 color={w.gate ? '#1b2433' : COLORS.panel}

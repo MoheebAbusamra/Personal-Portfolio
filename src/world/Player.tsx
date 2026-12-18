@@ -15,7 +15,7 @@ import { input } from './input';
 import { pose } from './save';
 import { spawnBurst, spawnTracer } from './fx';
 import { useGame } from './store';
-import { RobotModel, type RobotAnim } from './RobotModel';
+import { RobotModel, type RobotAnim } from './robot/RobotModel';
 import type { BodyTag } from './types';
 
 export interface Interactable {
@@ -40,7 +40,10 @@ const CAR = {
   look: 1.1,
 };
 const REACH = 3.4;
-const MUZZLE = new Vector3(0.42, PLAYER.muzzleHeight, 1.0);
+/** The end of the barrels while aiming, from the feet. The cannon is on the right arm. */
+const MUZZLE = new Vector3(-0.7, PLAYER.muzzleHeight, 1.1);
+/** From the feet to the middle of the capsule. */
+const CENTRE = PLAYER.halfHeight + PLAYER.radius;
 
 // scratch objects, reused every frame
 const move = new Vector3();
@@ -199,7 +202,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       input.fireQueued = false;
       s.cooldown = PLAYER.fireCooldown;
       anim.current.sinceFire = 0;
-      fire(next, s.yaw);
+      fire(next, s.yaw, hasAim);
     }
 
     // ---- nearest project pedestal in reach ----
@@ -227,20 +230,24 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     );
     camera.position.lerp(camTarget, 1 - Math.exp(-CAMERA.follow * (1 + c) * dt));
     const ahead = CAMERA.chase.lookAhead * c;
-    lookAt.set(next.x + Math.sin(s.yaw) * ahead, next.y + 0.6 + c * 0.4, next.z + Math.cos(s.yaw) * ahead);
+    lookAt.set(next.x + Math.sin(s.yaw) * ahead, next.y + 0.6 - c * 0.7, next.z + Math.cos(s.yaw) * ahead);
     camera.lookAt(lookAt);
   });
 
-  function fire(from: { x: number; y: number; z: number }, yaw: number) {
+  function fire(from: { x: number; y: number; z: number }, yaw: number, aimed: boolean) {
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
-    // muzzle offset rotated by yaw (feet origin: collider centre is 0.95 up)
+    // muzzle offset rotated by yaw (feet origin)
     muzzle.set(
       from.x + MUZZLE.x * cos + MUZZLE.z * sin,
-      from.y - 0.95 + MUZZLE.y,
+      from.y - CENTRE + MUZZLE.y,
       from.z - MUZZLE.x * sin + MUZZLE.z * cos,
     );
     aimDir.set(sin, 0, cos);
+    // the barrels sit beside the body, so shots turn in to meet the pointer
+    if (aimed && Math.hypot(aimPoint.x - from.x, aimPoint.z - from.z) > 2.5) {
+      aimDir.set(aimPoint.x - muzzle.x, 0, aimPoint.z - muzzle.z).normalize();
+    }
 
     const ray = new rapier.Ray(muzzle, aimDir);
     const hit = world.castRay(
@@ -278,7 +285,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       userData={tag}
     >
       <CapsuleCollider ref={collider} args={[PLAYER.halfHeight, PLAYER.radius]} />
-      <group ref={model} position={[0, -0.95, 0]}>
+      <group ref={model} position={[0, -CENTRE, 0]}>
         <RobotModel anim={anim} />
       </group>
     </RigidBody>

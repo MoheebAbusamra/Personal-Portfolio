@@ -60,6 +60,21 @@ An inline script in `<head>` applies the stored mode before first paint, so ther
 
 Create `src/content/projects/<slug>.md` with the frontmatter fields in `src/content.config.ts`. `pair` decides which zone it joins. The build fails if a field is missing or wrong.
 
+### Changing the robot
+
+The player's robot and car are one model, drawn in code with Blender's Python module.
+
+- `tools/robot/pieces.py` draws each piece of armour, `tools/robot/rig.py` says where it sits on the robot, where it goes in the car and when it moves.
+- `src/world/robot/material.ts` holds the paint, so new colours need no rebuild.
+
+```bash
+pip install bpy
+python tools/robot/build.py preview fold.png   # a picture of the fold, without the game
+python tools/robot/build.py                    # writes public/models/robot.glb and rig.json
+npx @gltf-transform/cli meshopt public/models/robot.glb public/models/robot.glb --level medium
+npm run format
+```
+
 ## Copy rules
 
 No em dashes. No semicolons in written copy. No filler. `npm run check:copy` enforces the first two and runs as part of `npm run build`.

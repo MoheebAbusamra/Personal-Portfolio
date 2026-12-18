@@ -22,3 +22,6 @@ Thumbs.db
 
 # local Cloudflare state
 .wrangler/
+
+# robot model tools
+__pycache__/

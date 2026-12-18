@@ -84,23 +84,24 @@ export const PLAYER = {
   spawn: [0, 1.2, 4] as [number, number, number],
   speed: 6.5,
   sprint: 10,
-  radius: 0.45,
-  halfHeight: 0.5,
+  /** The capsule reaches from the ground to the top of the robot's head. */
+  radius: 0.72,
+  halfHeight: 0.4,
   fireCooldown: 0.16,
   range: 45,
   /** Height of the blaster above the ground, where shots start. */
-  muzzleHeight: 1.45,
+  muzzleHeight: 1.7,
   /** Car form: faster, no blaster. */
   carSpeed: 12,
   carSprint: 17,
   /** Seconds to transform either way. */
-  transformTime: 0.7,
+  transformTime: 1.05,
 };
 
 export const CAMERA = {
   /** Robot form: fixed angle from above, so the pointer can aim on the ground. */
-  offset: [0, 12, 10.5] as [number, number, number],
+  offset: [0, 10.4, 9.4] as [number, number, number],
   follow: 5,
   /** Car form: behind and above the car, turning with it. */
-  chase: { distance: 8.5, height: 4.2, lookAhead: 4 },
+  chase: { distance: 7.8, height: 3.1, lookAhead: 0.3 },
 };
