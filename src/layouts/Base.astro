@@ -29,8 +29,9 @@ const {
 
 const pageTitle = title ? `${title} · ${profile.name}` : `${profile.name} · AI engineer`;
 // The static build names pages /work.html and /index.html. Visitors see /work and /.
-const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ''), Astro.site);
-const preview = new URL('/preview.png', Astro.site);
+const site = Astro.site ?? Astro.url.origin; // a dev server can lose the config's site while restarting
+const canonical = new URL(Astro.url.pathname.replace(/(index)?\.html$/, ''), site);
+const preview = new URL('/preview.png', site);
 const previewAlt = `${profile.name}, ${profile.role}. An ID card on a baby blue background.`;
 ---
 
