@@ -50,10 +50,18 @@ const channels = (hex: string): [number, number, number] => {
   return [n >> 16, (n >> 8) & 255, n & 255];
 };
 
-export function createRobotMaterial(gl: WebGLRenderer): {
-  material: MeshStandardMaterial;
-  dispose: () => void;
-} {
+const made = new WeakMap<WebGLRenderer, MeshStandardMaterial>();
+
+/** The one material that the robot, its rivals and the whole Robotics Bay share. */
+export function paintFor(gl: WebGLRenderer): MeshStandardMaterial {
+  const known = made.get(gl);
+  if (known) return known;
+  const material = createPaint(gl);
+  made.set(gl, material);
+  return material;
+}
+
+function createPaint(gl: WebGLRenderer): MeshStandardMaterial {
   const map = strip(([hex]) => channels(hex));
   map.colorSpace = SRGBColorSpace;
   // three reads roughness from green and metalness from blue
@@ -69,7 +77,7 @@ export function createRobotMaterial(gl: WebGLRenderer): {
   const studio = pmrem.fromScene(new RoomEnvironment(), 0.04);
   pmrem.dispose();
 
-  const material = new MeshStandardMaterial({
+  return new MeshStandardMaterial({
     map,
     roughnessMap: surface,
     metalnessMap: surface,
@@ -83,12 +91,4 @@ export function createRobotMaterial(gl: WebGLRenderer): {
     // baked creases, see occlusion() in tools/robot/build.py
     vertexColors: true,
   });
-  return {
-    material,
-    dispose: () => {
-      for (const t of [map, surface, glow]) t.dispose();
-      studio.dispose();
-      material.dispose();
-    },
-  };
 }

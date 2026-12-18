@@ -9,7 +9,7 @@
  *
  * Origin is on the ground, facing +z. The parent sets position and yaw.
  */
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useMemo, useRef, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import {
@@ -20,7 +20,7 @@ import {
   type Mesh,
   type Object3D,
 } from 'three';
-import { createRobotMaterial } from './material';
+import { paintFor } from './material';
 import { createRig, placePart, smooth, solveJoints, type Part } from './rig';
 
 export interface RobotAnim {
@@ -47,8 +47,7 @@ export function RobotModel({ anim }: { anim: RefObject<RobotAnim> }) {
   const gl = useThree((state) => state.gl);
   const { nodes } = useGLTF(MODEL, false, true);
   const rig = useMemo(createRig, []);
-  const paint = useMemo(() => createRobotMaterial(gl), [gl]);
-  useEffect(() => paint.dispose, [paint]);
+  const paint = paintFor(gl);
 
   const body = useRef<Group>(null);
   const flash = useRef<Group>(null);
@@ -158,7 +157,7 @@ export function RobotModel({ anim }: { anim: RefObject<RobotAnim> }) {
     const mesh = (
       <mesh
         geometry={source.geometry as BufferGeometry}
-        material={paint.material}
+        material={paint}
         position={source.position}
         quaternion={source.quaternion}
         scale={source.scale}
