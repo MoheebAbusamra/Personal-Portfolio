@@ -75,6 +75,21 @@ npx @gltf-transform/cli meshopt public/models/robot.glb public/models/robot.glb 
 npm run format
 ```
 
+### Changing the Robotics Bay
+
+`tools/bay` draws the hall, the three problems and the rival robot with the same tools and paint.
+
+```bash
+python tools/bay/make.py preview bay.png   # a picture of every piece
+python tools/bay/make.py                   # writes public/models/bay.glb
+npx @gltf-transform/cli meshopt public/models/bay.glb public/models/bay.glb --level medium
+```
+
+- `src/world/bay/layout.ts` says where everything stands, `course.ts` holds the race course and its walls.
+- `src/world/bay/Foes.tsx` holds the three problems, `rival.ts` the delivery robot that drives with 24 distances.
+- `src/world/combat.ts` and `src/world/Player.tsx` hold the blaster, the combo, the dash and the car.
+- `src/world/sound.ts` makes every sound in code, so there are no audio files.
+
 ## Copy rules
 
 No em dashes. No semicolons in written copy. No filler. `npm run check:copy` enforces the first two and runs as part of `npm run build`.

@@ -90,6 +90,14 @@ def pose_json(m):
     return {'p': r(at * SCALE), 'q': r((turn.x, turn.y, turn.z, turn.w)), 's': r(size)}
 
 
+def export(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.export_scene.gltf(
+        filepath=str(path), export_yup=True, export_materials='PLACEHOLDER',
+        export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False, export_apply=False,
+    )
+
+
 def write():
     meshes = build_meshes()
     tris = 0
@@ -99,12 +107,7 @@ def write():
         o.data.transform(Matrix.Scale(SCALE, 4) @ R('Z', 180))
         o.data.calc_loop_triangles()
         tris += len(o.data.loop_triangles)
-    out = ROOT / 'public/models'
-    out.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(
-        filepath=str(out / 'robot.glb'), export_yup=True, export_materials='PLACEHOLDER',
-        export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_animations=False, export_apply=False,
-    )
+    export(ROOT / 'public/models/robot.glb')
     rig = {
         'joints': [{'name': n, 'parent': p, 'rest': pose_json(m)} for n, (p, m) in JOINTS.items()],
         'aim': {n: pose_json(m) for n, m in AIM.items()},
