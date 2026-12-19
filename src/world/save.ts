@@ -14,12 +14,16 @@ export interface Pose {
   yaw: number;
 }
 
+/** Goes up when the floor plan changes, so nobody continues inside a wall. */
+const PLAN = 2;
+
 interface Save {
+  plan: number;
   destroyed: string[];
   pose: Pose;
 }
 
-export const spawnPose = (): Pose => ({ x: PLAYER.spawn[0], z: PLAYER.spawn[2], yaw: 0 });
+export const spawnPose = (): Pose => ({ x: PLAYER.spawn[0], z: PLAYER.spawn[2], yaw: PLAYER.spawnYaw });
 
 /** Where the player is now. The player writes it every frame, saving reads it. */
 export const pose: Pose = spawnPose();
@@ -34,8 +38,8 @@ export function loadGame(): Save | null {
     // ids from an older version of the world are dropped
     const destroyed = raw.destroyed.filter((id) => KNOWN.has(id));
     const p = raw.pose;
-    const ok = p && isNumber(p.x) && isNumber(p.z) && isNumber(p.yaw);
-    return { destroyed, pose: ok ? { x: p.x, z: p.z, yaw: p.yaw } : spawnPose() };
+    const ok = raw.plan === PLAN && p && isNumber(p.x) && isNumber(p.z) && isNumber(p.yaw);
+    return { plan: PLAN, destroyed, pose: ok ? { x: p.x, z: p.z, yaw: p.yaw } : spawnPose() };
   } catch {
     return null;
   }
@@ -43,7 +47,7 @@ export function loadGame(): Save | null {
 
 export function saveGame(destroyed: ReadonlySet<string>): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ destroyed: [...destroyed], pose } satisfies Save));
+    localStorage.setItem(KEY, JSON.stringify({ plan: PLAN, destroyed: [...destroyed], pose } satisfies Save));
   } catch {
     // private windows can refuse storage, the game still plays
   }

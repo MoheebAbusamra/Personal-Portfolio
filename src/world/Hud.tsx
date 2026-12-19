@@ -4,9 +4,13 @@
  * keyboard and screen reader friendly.
  */
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { openRace, useRace } from './bay/race';
+import { RaceHud } from './bay/RaceHud';
+import { useCombat } from './combat';
 import { ZONES } from './config';
 import { input, setJoystick } from './input';
 import { markLeavingForProject } from './save';
+import { sound, useMuted } from './sound';
 import { useGame } from './store';
 import type { WorldProject } from './types';
 
@@ -19,12 +23,40 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
   const start = useGame((s) => s.start);
   const reset = useGame((s) => s.reset);
   const form = useGame((s) => s.form);
+  const nearRace = useGame((s) => s.nearRace);
+  const racing = useRace((s) => s.stage !== 'off');
+  const muted = useMuted();
 
   const near = projects.find((p) => p.id === nearId) ?? null;
   const allOpen = unlocked.size === ZONES.length;
   const total = ZONES.reduce((n, z) => n + z.targets.length, 0);
   const solved = destroyed.size;
   const lastZone = ZONES.find((z) => z.id === lastUnlocked);
+
+  // sound may only start with a click, and stops with the tab
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    const wake = () => sound.start();
+    const onHide = () => sound.pause(document.hidden);
+    wake();
+    window.addEventListener('pointerdown', wake, { once: true });
+    window.addEventListener('keydown', wake, { once: true });
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pointerdown', wake);
+      window.removeEventListener('keydown', wake);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, [phase]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'KeyM' && !e.repeat) sound.toggle();
+      if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat && nearRace && !racing) openRace();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [nearRace, racing]);
 
   // E or Enter opens the project in reach
   useEffect(() => {
@@ -40,7 +72,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
   }, [near]);
 
   return (
-    <div className="hud">
+    <div className="hud" data-racing={racing}>
       <header className="hud__bar">
         <button type="button" className="hud__btn" onClick={onExit}>
           exit <kbd>esc</kbd>
@@ -61,10 +93,23 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
             );
           })}
         </ol>
-        <a className="hud__btn" href="/work" data-astro-reload>
-          skip the game
-        </a>
+        <div className="hud__bar-end">
+          <button
+            type="button"
+            className="hud__btn hud__sound"
+            aria-label={muted ? 'Turn the sound on' : 'Turn the sound off'}
+            onClick={sound.toggle}
+          >
+            <SoundIcon muted={muted} />
+            <kbd>M</kbd>
+          </button>
+          <a className="hud__btn" href="/work" data-astro-reload>
+            skip the game
+          </a>
+        </div>
       </header>
+
+      {phase === 'playing' && !racing && <Combo />}
 
       <p className="hud__toast" role="status" aria-live="polite">
         {phase === 'playing' && lastZone
@@ -74,7 +119,22 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
           : ''}
       </p>
 
-      {near && (
+      {nearRace && !racing && (
+        <aside className="hud__project">
+          <p className="hud__project-kicker">three short rounds</p>
+          <h2 className="hud__project-title">Race the delivery robot</h2>
+          <p className="hud__project-metric">
+            Same crate, same delivery point. You see everything, it does not.
+          </p>
+          <button type="button" className="hud__start" onClick={openRace}>
+            Start <kbd>E</kbd>
+          </button>
+        </aside>
+      )}
+
+      <RaceHud fleet={projects.find((p) => p.id === 'factory-fleet')} />
+
+      {near && !racing && (
         <aside className="hud__project" style={{ '--accent': near.accent } as React.CSSProperties}>
           <p className="hud__project-kicker">in reach</p>
           <h2 className="hud__project-title">{near.title}</h2>
@@ -97,7 +157,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
             <p className="hud__intro-text">
               {solved > 0
                 ? `You solved ${solved} of ${total} problems and opened ${unlocked.size} of ${ZONES.length} zones. Continue from the same spot, or start over.`
-                : 'Each zone holds its projects behind a wall. Shoot the bugs and problems outside it to open the gate, then walk up to a project to read it. Your robot also turns into a car, for driving between zones.'}
+                : 'Each zone holds its projects behind a gate, and three problems guard it. Beat them to get in, then walk up to a project to read it. Your robot also turns into a car. Nothing can end your game, so try things.'}
             </p>
             <dl className="hud__keys">
               <div>
@@ -114,10 +174,8 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
                 <dd>mouse</dd>
               </div>
               <div>
-                <dt>fire</dt>
-                <dd>
-                  click or <kbd>space</kbd>
-                </dd>
+                <dt>shoot</dt>
+                <dd>click, hold for a strong shot</dd>
               </div>
               <div>
                 <dt>open</dt>
@@ -126,13 +184,13 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
                 </dd>
               </div>
               <div>
-                <dt>transform</dt>
+                <dt>turn into a car</dt>
                 <dd>
                   <kbd>Q</kbd>
                 </dd>
               </div>
               <div>
-                <dt>sprint</dt>
+                <dt>dash, boost</dt>
                 <dd>
                   <kbd>shift</kbd>
                 </dd>
@@ -145,11 +203,15 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
               </div>
               <div>
                 <dt>shoot</dt>
-                <dd>tap a problem</dd>
+                <dd>tap a problem, hold for a strong shot</dd>
               </div>
               <div>
                 <dt>transform</dt>
                 <dd>tap the robot button</dd>
+              </div>
+              <div>
+                <dt>dash, boost</dt>
+                <dd>the dash button</dd>
               </div>
               <div>
                 <dt>open</dt>
@@ -182,6 +244,22 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
       {phase === 'playing' && (
         <button
           type="button"
+          className="hud__dash"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            input.dashQueued = true;
+            input.sprint = true;
+          }}
+          onPointerUp={() => (input.sprint = false)}
+          onPointerCancel={() => (input.sprint = false)}
+        >
+          {form === 'car' ? 'boost' : 'dash'}
+        </button>
+      )}
+
+      {phase === 'playing' && !racing && (
+        <button
+          type="button"
           className="hud__transform"
           aria-pressed={form === 'car'}
           onClick={() => (input.transformQueued = true)}
@@ -198,6 +276,58 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
 
       {phase === 'playing' && <Joystick />}
     </div>
+  );
+}
+
+/** Hits in a row, the power they build up, and one line of help. */
+function Combo() {
+  const { combo, meter, powered, scrambled, tip } = useCombat();
+  const shown = combo > 1 || meter > 0 || scrambled;
+  return (
+    <>
+      {shown && (
+        <div className="combo" data-powered={powered} data-scrambled={scrambled}>
+          <p className="combo__count">{scrambled ? 'NaN' : `x${combo}`}</p>
+          <div
+            className="combo__bar"
+            role="meter"
+            aria-label="Blaster power"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(meter * 100)}
+          >
+            <span style={{ scale: `${scrambled && !powered ? 0.5 : meter} 1` }} />
+          </div>
+          <p className="combo__label">
+            {powered ? 'blaster at full power' : scrambled ? 'undefined' : 'hits in a row fill the blaster'}
+          </p>
+        </div>
+      )}
+      <p className="hud__tip" role="status">
+        {tip}
+      </p>
+    </>
+  );
+}
+
+function SoundIcon({ muted }: { muted: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden="true"
+    >
+      <path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" strokeLinejoin="round" />
+      {muted ? (
+        <path d="M13 8l4 4m0-4l-4 4" strokeLinecap="round" />
+      ) : (
+        <path d="M13 7.5a3.6 3.6 0 010 5M15.3 5.2a7 7 0 010 9.6" strokeLinecap="round" />
+      )}
+    </svg>
   );
 }
 

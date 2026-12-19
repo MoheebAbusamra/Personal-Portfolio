@@ -5,10 +5,14 @@
 import { Suspense, useEffect, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
+import { ghost, leaveRace, run, useRace } from './bay/race';
+import { foes, useCombat } from './combat';
 import { CAMERA, PLAYER } from './config';
 import { Hud } from './Hud';
 import { bindKeyboard, input } from './input';
+import { mode, orders, player } from './play';
 import { pose, saveGame } from './save';
+import { Quality } from './Quality';
 import { Scene } from './Scene';
 import { useGame } from './store';
 import type { WorldProject } from './types';
@@ -25,14 +29,21 @@ function hasWebGL() {
 
 const exit = () => window.location.assign('/');
 
+/** Escape first leaves the race, then the game. */
+const escape = () => (useRace.getState().stage === 'off' ? exit() : leaveRace());
+
 // Dev only: lets automated checks drive the game state from the console.
-if (import.meta.env.DEV) Object.assign(window, { __game: useGame });
+if (import.meta.env.DEV) {
+  Object.assign(window, {
+    __game: { useGame, useRace, useCombat, player, orders, mode, input, foes, run, ghost },
+  });
+}
 
 export default function World({ projects }: { projects: WorldProject[] }) {
   const [supported] = useState(hasWebGL);
   const playing = useGame((s) => s.phase === 'playing');
 
-  useEffect(() => bindKeyboard(exit), []);
+  useEffect(() => bindKeyboard(escape), []);
 
   // Remember the spot whenever the page goes away: a project, the exit, a closed tab.
   useEffect(() => {
@@ -60,26 +71,28 @@ export default function World({ projects }: { projects: WorldProject[] }) {
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!playing) return;
     setPointer(e);
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    input.pointer.fade = 0;
     input.fireQueued = true;
-    // a held mouse button keeps firing, a tap fires once
-    if (e.pointerType === 'mouse') input.firing = true;
+    input.firing = true;
   };
 
-  const onUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse') input.firing = false;
-  };
+  const onUp = () => (input.firing = false);
 
   return (
     <div className="world">
       <div
         className="world__canvas"
         data-playing={playing}
-        onPointerMove={(e) => e.pointerType === 'mouse' && setPointer(e)}
+        onPointerMove={(e) => (e.pointerType === 'mouse' || input.firing) && setPointer(e)}
         onPointerDown={onDown}
         onPointerUp={onUp}
-        onPointerLeave={() => {
-          input.pointer.active = false;
+        onPointerCancel={onUp}
+        onPointerLeave={(e) => {
           input.firing = false;
+          // a finger that lifts keeps its aim for a moment, so the shot still goes there
+          if (e.pointerType === 'mouse') input.pointer.active = false;
+          else input.pointer.fade = 0.5;
         }}
         onContextMenu={(e) => e.preventDefault()}
       >
@@ -97,8 +110,12 @@ export default function World({ projects }: { projects: WorldProject[] }) {
               pose.z + CAMERA.offset[2],
             ],
           }}
+          onCreated={({ camera }) => {
+            if (import.meta.env.DEV) Object.assign(window, { __camera: camera });
+          }}
           aria-label="Game world: a robot on a blueprint, with three project zones"
         >
+          <Quality />
           <Suspense fallback={null}>
             <Physics gravity={[0, -9.81, 0]} timeStep="vary">
               <Scene projects={projects} />

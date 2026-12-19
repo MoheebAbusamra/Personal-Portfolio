@@ -6,6 +6,7 @@
  * modules so the render loop never triggers React updates.
  */
 import { create } from 'zustand';
+import { resetCombat } from './combat';
 import { ZONES } from './config';
 import { clearGame, loadGame, pose, saveGame, spawnPose, takeReturning } from './save';
 import type { PairId } from '@/data/pairs';
@@ -19,6 +20,8 @@ interface GameState {
   shots: number;
   hits: number;
   nearProject: string | null;
+  /** Standing on the ring that starts the race. */
+  nearRace: boolean;
   lastUnlocked: PairId | null;
   form: 'robot' | 'car';
   /** Goes up when the game starts over, which puts the player back at the start. */
@@ -29,6 +32,7 @@ interface GameState {
   shoot: () => void;
   hitTarget: (id: string) => void;
   setNearProject: (id: string | null) => void;
+  setNearRace: (near: boolean) => void;
   setForm: (form: 'robot' | 'car') => void;
   reset: () => void;
 }
@@ -51,6 +55,7 @@ const initial = {
   shots: 0,
   hits: 0,
   nearProject: null,
+  nearRace: false,
   lastUnlocked: null,
   form: 'robot' as const,
 };
@@ -86,10 +91,17 @@ export const useGame = create<GameState>()((set, get) => ({
     if (get().nearProject !== id) set({ nearProject: id });
   },
 
-  setForm: (form) => set({ form }),
+  setNearRace: (near) => {
+    if (get().nearRace !== near) set({ nearRace: near });
+  },
+
+  setForm: (form) => {
+    if (get().form !== form) set({ form });
+  },
 
   reset: () => {
     clearGame();
+    resetCombat();
     Object.assign(pose, spawnPose());
     set((s) => ({
       ...initial,

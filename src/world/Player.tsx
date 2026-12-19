@@ -1,19 +1,37 @@
 /**
- * The player: a kinematic capsule moved by Rapier's character controller,
- * a follow camera, aiming at the pointer on the ground, and hitscan shooting.
- * Q transforms the robot into a faster car that cannot shoot. The car drives
- * like one: W and S for throttle and brake, A and D to steer, and a chase
- * camera behind it that the mouse swings around.
+ * The player: a kinematic capsule moved by Rapier's character controller, a
+ * follow camera, aiming at the pointer on the ground, and the blaster.
+ *
+ * As the robot it runs, dashes and shoots: a click is a quick shot, holding
+ * charges a strong one. Q folds it into a car that drives like one: W and S for
+ * throttle and brake, A and D to steer, Shift to boost and drift. The car
+ * cannot shoot, but it can ram. Turning back into the robot at speed leaps.
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CapsuleCollider, RigidBody, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import type { Collider, KinematicCharacterController } from '@dimforge/rapier3d-compat';
-import { Group, MathUtils, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import {
+  AdditiveBlending,
+  Fog,
+  Group,
+  MathUtils,
+  Plane,
+  Raycaster,
+  Vector2,
+  Vector3,
+  type Mesh,
+  type PerspectiveCamera,
+} from 'three';
+import { Piece } from './bay/models';
+import { addCombo, firstFoe, foes, hurtPlayer, throwBolt, useCombat } from './combat';
 import { CAMERA, PLAYER } from './config';
+import { isTouch } from './device';
+import { PAINT, spawnBurst, spawnFlash, spawnRing, spawnScorch, spawnTracer, spawnTrack } from './fx';
 import { input } from './input';
+import { calm, kick, mode, orders, player, shake, slowTime, time, wrapAngle } from './play';
 import { pose } from './save';
-import { spawnBurst, spawnTracer } from './fx';
+import { sound } from './sound';
 import { useGame } from './store';
 import { RobotModel, type RobotAnim } from './robot/RobotModel';
 import type { BodyTag } from './types';
@@ -36,14 +54,23 @@ const CAR = {
   /** Front wheel lock in radians. */
   maxSteer: 0.55,
   wheelbase: 1.9,
+  /** How fast the car's path turns to where it points. Boosting through a corner lets the back slide. */
+  grip: 13,
+  driftGrip: 3,
   /** Mouse swings the chase camera this far around the car, in radians. */
   look: 1.1,
+  /** Fast enough to ram something. */
+  ram: 6,
+  /** With a crate on the back. */
+  cargo: 0.8,
 };
+const LEAP = { up: 8.6, slow: 0.4, reach: 5.2 };
 const REACH = 3.4;
 /** The end of the barrels while aiming, from the feet. The cannon is on the right arm. */
 const MUZZLE = new Vector3(-0.7, PLAYER.muzzleHeight, 1.1);
 /** From the feet to the middle of the capsule. */
 const CENTRE = PLAYER.halfHeight + PLAYER.radius;
+const FOG = { near: 34, far: 82 };
 
 // scratch objects, reused every frame
 const move = new Vector3();
@@ -56,30 +83,52 @@ const lookAt = new Vector3();
 const ndc = new Vector2();
 const raycaster = new Raycaster();
 const aimPlane = new Plane(new Vector3(0, 1, 0), -PLAYER.muzzleHeight);
-const lerp = MathUtils.lerp;
+const { lerp, clamp, damp } = MathUtils;
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 export function Player({ interactables }: { interactables: Interactable[] }) {
   const { world, rapier } = useRapier();
-  const camera = useThree((s) => s.camera);
+  const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const body = useRef<RapierRigidBody>(null);
   const collider = useRef<Collider>(null);
   const model = useRef<Group>(null);
+  const glow = useRef<Mesh>(null);
+  const cargo = useRef<Group>(null);
   const controller = useRef<KinematicCharacterController | null>(null);
   const anim = useRef<RobotAnim>({ speed: 0, sinceFire: 10, morph: 0, forward: 0, steer: 0 });
   const state = useRef({
     vy: 0,
     yaw: pose.yaw,
+    /** Where the car really moves, which lags behind `yaw` in a drift. */
+    path: pose.yaw,
+    pitch: 0,
     cooldown: 0,
+    /** Seconds the trigger has been held. */
+    held: 0,
+    dash: 0,
+    dashRest: 0,
+    dashX: 0,
+    dashZ: 0,
+    knockX: 0,
+    knockZ: 0,
+    ramRest: 0,
+    /** How fast the ground carries the car upward, for the jump at the end of a ramp. */
+    climb: 0,
+    airborne: false,
+    leaping: false,
+    track: 0,
     car: false,
     v: 0,
     camYaw: pose.yaw + Math.PI,
     chase: 0,
+    above: 0,
+    camera: null as Vector3 | null,
+    look: new Vector3(pose.x, 0.6, pose.z),
   });
   const respawns = useGame((s) => s.respawns);
   // a saved game starts where it was left
   const start = useMemo<[number, number, number]>(() => [pose.x, PLAYER.spawn[1], pose.z], []);
-  const playing = useGame((s) => s.phase === 'playing');
+  const touch = useMemo(isTouch, []);
 
   const tag = useMemo<BodyTag>(() => ({ kind: 'player' }), []);
 
@@ -99,64 +148,136 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
   // starting over puts the robot back on the spawn pad
   useEffect(() => {
     if (respawns === 0) return;
-    const [x, y, z] = PLAYER.spawn;
-    body.current?.setTranslation({ x, y, z }, true);
-    Object.assign(state.current, { vy: 0, yaw: 0, car: false, v: 0 });
+    const [x, , z] = PLAYER.spawn;
+    orders.place = { x, z, yaw: PLAYER.spawnYaw, car: false };
   }, [respawns]);
 
-  useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 1 / 20);
+  useFrame(({ scene, size }, rawDt) => {
+    const real = Math.min(rawDt, 1 / 20);
+    const dt = time.dt;
     const rb = body.current;
     const col = collider.current;
     const ctrl = controller.current;
-    if (!rb || !col || !ctrl) return;
+    if (!rb || !col || !ctrl || dt === 0) return;
     const s = state.current;
+    const a = anim.current;
+    const playing = useGame.getState().phase === 'playing' && mode.control === 'free';
     const pos = rb.translation();
+
+    // ---- orders from the rest of the game ----
+    if (orders.place) {
+      const { x, z, yaw, car } = orders.place;
+      orders.place = null;
+      Object.assign(pos, { x, y: CENTRE + 0.05, z });
+      rb.setTranslation(pos, true);
+      Object.assign(s, { vy: 0, yaw, path: yaw, v: 0, car, held: 0, knockX: 0, knockZ: 0, leaping: false });
+      a.morph = car ? 1 : 0;
+      a.steer = 0;
+      s.camYaw = yaw + Math.PI;
+      useGame.getState().setForm(car ? 'car' : 'robot');
+    }
+    if (orders.knock) {
+      s.knockX = orders.knock.x;
+      s.knockZ = orders.knock.z;
+      s.v *= 0.2;
+      s.held = 0;
+      orders.knock = null;
+    }
 
     // ---- transform ----
     if (input.transformQueued) {
       input.transformQueued = false;
-      if (playing) {
-        s.car = !s.car;
-        useGame.getState().setForm(s.car ? 'car' : 'robot');
-      }
+      if (playing && !mode.cargo) transform(pos);
     }
-    const a = anim.current;
-    const step = dt / PLAYER.transformTime;
+    const step = (dt / PLAYER.transformTime) * (s.leaping ? 1.7 : 1);
     a.morph = s.car ? Math.min(1, a.morph + step) : Math.max(0, a.morph - step);
     const morphing = a.morph > 0.02 && a.morph < 0.98;
     const isCar = a.morph >= 0.98;
+    if (morphing && Math.random() < dt * 26) {
+      const at = {
+        x: pos.x + Math.random() - 0.5,
+        y: 0.5 + Math.random() * 1.2,
+        z: pos.z + Math.random() - 0.5,
+      };
+      spawnBurst(at, 3, 4, { color: PAINT.hot, size: 0.07, life: 0.4 });
+    }
 
     // ---- movement ----
-    const throttle = playing ? -input.move.z : 0;
-    const steerIn = playing ? -input.move.x : 0;
+    let throttle = playing ? -input.move.z : 0;
+    let steerIn = playing ? -input.move.x : 0;
+    let driftGrip = false;
     if (isCar) {
+      if (mode.overhead) {
+        // seen from above, the keys and the stick point to where the car should go
+        const push = Math.min(1, Math.hypot(input.move.x, input.move.z));
+        throttle = 0;
+        steerIn = 0;
+        if (playing && push > 0.15) {
+          const want = Math.atan2(input.move.x, input.move.z) + mode.screenYaw;
+          const off = wrapAngle(want - s.yaw);
+          steerIn = clamp(off * 1.8, -1, 1);
+          throttle = push * (Math.abs(off) > 1 ? 0.5 : 1);
+        }
+      }
+      const boost = input.sprint && throttle > 0;
       // a simple bicycle model: speed along the heading, yaw from the steering angle
-      const top = input.sprint ? PLAYER.carSprint : PLAYER.carSpeed;
+      const top = (boost ? PLAYER.carSprint : PLAYER.carSpeed) * (mode.cargo ? CAR.cargo : 1);
       if (throttle > 0) s.v += (s.v < 0 ? CAR.brake : CAR.accel) * throttle * dt;
       else if (throttle < 0) s.v += (s.v > 0 ? CAR.brake : CAR.accel) * throttle * dt;
       s.v -= s.v * CAR.drag * dt * (throttle === 0 ? 1 : 0.25);
-      s.v = Math.min(top, Math.max(-CAR.reverse, s.v));
+      // the boost ends softly
+      if (s.v > top) s.v = Math.max(top, s.v - 18 * dt);
+      s.v = Math.max(-CAR.reverse, s.v);
       if (throttle === 0 && Math.abs(s.v) < 0.05) s.v = 0;
       a.steer += (steerIn * CAR.maxSteer - a.steer) * Math.min(1, dt * 8);
-      s.yaw += (s.v / CAR.wheelbase) * Math.tan(a.steer) * dt;
-      move.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)).multiplyScalar(s.v * dt);
+      s.yaw += (s.v / CAR.wheelbase) * Math.tan(a.steer) * dt * (s.airborne ? 0.3 : 1);
+      driftGrip = input.sprint && Math.abs(a.steer) > 0.2 && s.v > 8;
+      s.path += wrapAngle(s.yaw - s.path) * Math.min(1, dt * (driftGrip ? CAR.driftGrip : CAR.grip));
+      s.path = s.yaw - clamp(wrapAngle(s.yaw - s.path), -0.65, 0.65);
+      move.set(Math.sin(s.path), 0, Math.cos(s.path)).multiplyScalar(s.v * dt);
+      if (boost && s.v > 10 && Math.random() < dt * 40) {
+        const back = { x: pos.x - Math.sin(s.yaw) * 1.5, y: 0.5, z: pos.z - Math.cos(s.yaw) * 1.5 };
+        spawnBurst(back, 1, 1.5, { color: PAINT.spark, size: 0.14, life: 0.35, weight: 0 });
+      }
     } else {
-      s.v *= Math.max(0, 1 - dt * 6);
+      s.v *= Math.max(0, 1 - dt * (s.leaping ? 0.9 : 6));
       a.steer *= Math.max(0, 1 - dt * 8);
       move.set(playing ? input.move.x : 0, 0, playing ? input.move.z : 0);
       if (move.lengthSq() > 1) move.normalize();
-      move.multiplyScalar((input.sprint ? PLAYER.sprint : PLAYER.speed) * dt * (morphing ? 0.3 : 1));
+      dash(pos, playing && !morphing);
+      const slowed = morphing ? 0.3 : player.charge > 0.2 ? 0.75 : 1;
+      move.multiplyScalar((input.sprint ? PLAYER.sprint : PLAYER.speed) * dt * slowed);
+      if (s.dash > 0) {
+        s.dash -= dt;
+        move.set(s.dashX * PLAYER.dash.speed * dt, 0, s.dashZ * PLAYER.dash.speed * dt);
+      }
       // while the parts fold, the car coasts out of its speed
-      move.x += Math.sin(s.yaw) * s.v * dt;
-      move.z += Math.cos(s.yaw) * s.v * dt;
+      move.x += Math.sin(s.path) * s.v * dt;
+      move.z += Math.cos(s.path) * s.v * dt;
     }
+    s.dashRest -= dt;
+    move.x += s.knockX * dt;
+    move.z += s.knockZ * dt;
+    s.knockX *= Math.exp(-6 * dt);
+    s.knockZ *= Math.exp(-6 * dt);
+    touchFoes(pos, dt, isCar);
+
     s.vy -= GRAVITY * dt;
     move.y = s.vy * dt;
 
     ctrl.computeColliderMovement(col, move, rapier.QueryFilterFlags.EXCLUDE_SENSORS);
     const done = ctrl.computedMovement();
-    if (ctrl.computedGrounded()) s.vy = 0;
+    if (ctrl.computedGrounded()) {
+      if (s.airborne) land(pos, s.vy);
+      s.airborne = false;
+      s.vy = 0;
+      s.climb = isCar ? Math.max(0, done.y / dt) : 0;
+    } else if (!s.airborne) {
+      s.airborne = true;
+      // off the end of a ramp
+      if (s.climb > 1.2) s.vy = Math.min(9, s.climb * 1.7);
+      s.climb = 0;
+    }
     const next = { x: pos.x + done.x, y: pos.y + done.y, z: pos.z + done.z };
     if (next.y < -20) Object.assign(next, { x: PLAYER.spawn[0], y: PLAYER.spawn[1], z: PLAYER.spawn[2] });
     rb.setNextKinematicTranslation(next);
@@ -166,75 +287,275 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     const ground = Math.hypot(done.x, done.z) / dt;
     a.speed = ground;
     // a wall stops the car instead of letting the wheels spin on
-    if (isCar && Math.abs(s.v) > ground + 1) s.v = Math.sign(s.v) * ground;
+    if (isCar && Math.abs(s.v) > ground + 1) {
+      if (s.v > 9 && ground < s.v * 0.45) {
+        kick(0.3);
+        sound.crash();
+        const nose = { x: next.x + Math.sin(s.yaw) * 1.4, y: 0.7, z: next.z + Math.cos(s.yaw) * 1.4 };
+        spawnBurst(nose, 12, 6, { color: PAINT.hot, size: 0.08, life: 0.4 });
+      }
+      s.v = Math.sign(s.v) * ground;
+    }
     a.forward = isCar ? s.v : ground;
+    tracks(
+      next,
+      ground * dt,
+      isCar && !s.airborne && (Math.abs(wrapAngle(s.yaw - s.path)) > 0.14 || (throttle < 0 && s.v > 5)),
+    );
 
     // ---- aim: the pointer on the muzzle-height plane, else the walking direction.
     // The car's heading comes from its steering above. ----
+    if (input.pointer.fade > 0) {
+      input.pointer.fade -= real;
+      if (input.pointer.fade <= 0) input.pointer.active = false;
+    }
     let hasAim = false;
-    if (input.pointer.active && a.morph < 0.02) {
+    if (input.pointer.active && a.morph < 0.02 && !mode.overhead) {
       ndc.set(input.pointer.x, input.pointer.y);
       raycaster.setFromCamera(ndc, camera);
       hasAim = raycaster.ray.intersectPlane(aimPlane, aimPoint) !== null;
     }
     if (hasAim) {
       aimDir.set(aimPoint.x - next.x, 0, aimPoint.z - next.z);
-    } else if (Math.abs(done.x) + Math.abs(done.z) > 1e-4) {
+    } else if (Math.abs(done.x) + Math.abs(done.z) > 1e-4 && !s.leaping) {
       aimDir.set(done.x, 0, done.z);
     } else {
       aimDir.set(Math.sin(s.yaw), 0, Math.cos(s.yaw));
     }
-    if (!isCar && aimDir.lengthSq() > 0.04) {
-      const targetYaw = Math.atan2(aimDir.x, aimDir.z);
-      let delta = targetYaw - s.yaw;
-      delta = Math.atan2(Math.sin(delta), Math.cos(delta));
-      s.yaw += delta * Math.min(1, dt * TURN_RATE);
+    if (!isCar && aimDir.lengthSq() > 0.0004) {
+      s.yaw += wrapAngle(Math.atan2(aimDir.x, aimDir.z) - s.yaw) * Math.min(1, dt * TURN_RATE);
+      if (s.v < 0.5) s.path = s.yaw;
     }
-    if (model.current) model.current.rotation.y = s.yaw;
+    const pitch = isCar && Math.abs(s.v) > 1 ? -Math.atan2(done.y / dt, Math.abs(s.v)) : 0;
+    s.pitch = damp(s.pitch, s.airborne ? pitch * 0.6 : pitch, 9, dt);
+    if (model.current) model.current.rotation.set(s.pitch, s.yaw, 0, 'YXZ');
 
-    // ---- shooting (hitscan through Rapier) ----
+    // ---- blaster: the press fires at once, holding on charges, letting go fires that ----
     s.cooldown -= dt;
-    anim.current.sinceFire += dt;
-    // the blaster only works in robot form
-    const canFire = playing && a.morph < 0.02;
-    if (!canFire) input.fireQueued = false;
-    if (canFire && (input.firing || input.fireQueued) && s.cooldown <= 0) {
+    a.sinceFire += dt;
+    const { powered } = useCombat.getState();
+    const canFire = playing && a.morph < 0.02 && !mode.overhead;
+    if (!canFire) {
       input.fireQueued = false;
-      s.cooldown = PLAYER.fireCooldown;
-      anim.current.sinceFire = 0;
-      fire(next, s.yaw, hasAim);
+      s.held = 0;
+    } else {
+      if (input.fireQueued && s.cooldown <= 0) {
+        input.fireQueued = false;
+        s.cooldown = PLAYER.fireCooldown;
+        a.sinceFire = 0;
+        fire(next, s.yaw, hasAim, powered);
+      }
+      const need = powered ? PLAYER.chargeTime * 0.45 : PLAYER.chargeTime;
+      if (input.firing) {
+        s.held += dt;
+        // the arm stays up while it charges
+        if (s.held > 0.18) a.sinceFire = Math.max(0.3, Math.min(a.sinceFire, 0.4));
+      } else {
+        if (s.held >= need) {
+          a.sinceFire = 0;
+          s.cooldown = 0.2;
+          fireStrong(next, s.yaw, hasAim, powered);
+        }
+        s.held = 0;
+      }
+      player.charge = s.held > 0.18 ? Math.min(1, (s.held - 0.18) / (need - 0.18)) : 0;
     }
+    if (!canFire) player.charge = 0;
+    sound.charge(player.charge);
+    if (glow.current) {
+      glow.current.visible = player.charge > 0;
+      const full = player.charge >= 1 ? 1 + Math.sin(time.now * 40) * 0.12 : 1;
+      glow.current.scale.setScalar((0.1 + player.charge * 0.32) * full);
+    }
+
+    // ---- what everyone else sees ----
+    player.x = next.x;
+    player.y = next.y - CENTRE;
+    player.z = next.z;
+    player.yaw = s.yaw;
+    player.vx = done.x / dt;
+    player.vz = done.z / dt;
+    player.car = isCar;
+    player.morph = a.morph;
+    player.safe = Math.max(0, player.safe - dt);
+    if (cargo.current) cargo.current.visible = mode.cargo;
+    // blinks while nothing can hit it
+    if (model.current) model.current.visible = player.safe < 0.05 || calm || Math.sin(time.now * 45) > -0.55;
+    sound.engine(Math.abs(s.v), a.morph > 0.5 && useGame.getState().phase === 'playing');
 
     // ---- nearest project pedestal in reach ----
     let near: string | null = null;
     let best = REACH;
     for (const item of interactables) {
-      if (!item.enabled()) continue;
+      if (!item.enabled() || mode.overhead || mode.cargo) continue;
       const d = Math.hypot(item.position.x - next.x, item.position.z - next.z);
       if (d < best) [best, near] = [d, item.id];
     }
     useGame.getState().setNearProject(near);
 
-    // ---- camera: top down over the robot, a chase camera behind the car ----
-    s.chase += ((s.car ? 1 : 0) - s.chase) * Math.min(1, dt * 2.5);
-    const look = input.pointer.active ? input.pointer.x * CAR.look : 0;
-    let dYaw = s.yaw + Math.PI + look - s.camYaw;
-    dYaw = Math.atan2(Math.sin(dYaw), Math.cos(dYaw));
-    s.camYaw += dYaw * Math.min(1, dt * 4);
+    // ---- camera: top down over the robot, a chase camera behind the car, or the whole course ----
+    s.chase += ((s.car ? 1 : 0) - s.chase) * Math.min(1, real * 2.5);
+    s.above = damp(s.above, mode.overhead ? 1 : 0, 3.2, real);
+    const look = input.pointer.active && !touch ? input.pointer.x * CAR.look : 0;
+    s.camYaw += wrapAngle(s.yaw + Math.PI + look * (mode.cargo ? 0 : 1) - s.camYaw) * Math.min(1, real * 4);
     const c = ease(s.chase);
-    const back = CAMERA.chase.distance;
+    // narrow screens stand further back, so there is something to see left and right
+    const wide = size.width < size.height ? 1.6 : 1;
+    // leans in while the parts fold
+    const closer = wide * (calm ? 1 : 1 - Math.sin(Math.PI * a.morph) * 0.2);
+    const back = (CAMERA.chase.distance * closer) / wide;
     camTarget.set(
       next.x + lerp(CAMERA.offset[0], Math.sin(s.camYaw) * back, c),
-      next.y + lerp(CAMERA.offset[1], CAMERA.chase.height, c),
-      next.z + lerp(CAMERA.offset[2], Math.cos(s.camYaw) * back, c),
+      next.y + lerp(CAMERA.offset[1] * closer, CAMERA.chase.height, c),
+      next.z + lerp(CAMERA.offset[2] * closer, Math.cos(s.camYaw) * back, c),
     );
-    camera.position.lerp(camTarget, 1 - Math.exp(-CAMERA.follow * (1 + c) * dt));
     const ahead = CAMERA.chase.lookAhead * c;
     lookAt.set(next.x + Math.sin(s.yaw) * ahead, next.y + 0.6 - c * 0.7, next.z + Math.cos(s.yaw) * ahead);
-    camera.lookAt(lookAt);
+    if (mode.overhead) {
+      const { x, z, width, depth, room } = mode.overhead;
+      const aspect = size.width / size.height;
+      const portrait = aspect < 1;
+      mode.screenYaw = portrait ? -Math.PI / 2 : 0;
+      const [w, h] = portrait ? [depth, width] : [width, depth];
+      const tan = 2 * Math.tan(MathUtils.degToRad(22.5));
+      const tilt = MathUtils.degToRad(68);
+      const tall = (h * 1.24) / (1 - room);
+      const away = Math.max((tall * Math.sin(tilt)) / tan, (w * 1.08) / (tan * aspect));
+      const flat = Math.cos(tilt) * away;
+      const towardX = Math.sin(mode.screenYaw);
+      const towardZ = Math.cos(mode.screenYaw);
+      const down = (away * tan * room) / (2 * Math.sin(tilt));
+      camTarget.set(x + towardX * (flat + down), Math.sin(tilt) * away, z + towardZ * (flat + down));
+      lookAt.set(x + towardX * down, 0, z + towardZ * down);
+    }
+    s.camera ??= camera.position.clone();
+    s.camera.lerp(camTarget, 1 - Math.exp(-CAMERA.follow * (mode.overhead ? 0.7 : 1 + c) * real));
+    s.look.lerp(lookAt, mode.overhead || s.above > 0.05 ? 1 - Math.exp(-7 * real) : 1);
+    camera.position.copy(s.camera);
+    camera.lookAt(s.look);
+    const shaking = shake.level ** 2;
+    if (shaking > 0.0005) {
+      const t = time.now * 37;
+      camera.position.x += Math.sin(t * 1.3) * shaking * 0.7;
+      camera.position.y += Math.sin(t * 1.7 + 1) * shaking * 0.55;
+      camera.rotateZ(Math.sin(t) * shaking * 0.05);
+    }
+    // a wider view at full boost
+    const fov = damp(camera.fov, isCar && s.v > 13 && !mode.overhead && !calm ? 53 : 45, 5, real);
+    if (Math.abs(fov - camera.fov) > 0.01) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    if (scene.fog instanceof Fog) {
+      scene.fog.near = FOG.near + s.above * 60;
+      scene.fog.far = FOG.far + s.above * 90;
+    }
   });
 
-  function fire(from: { x: number; y: number; z: number }, yaw: number, aimed: boolean) {
+  function transform(pos: { x: number; y: number; z: number }) {
+    const s = state.current;
+    const leap = s.car && s.v > PLAYER.leapSpeed && !s.airborne;
+    s.car = !s.car;
+    s.held = 0;
+    useGame.getState().setForm(s.car ? 'car' : 'robot');
+    sound.transform();
+    addCombo(0.12);
+    if (leap) {
+      s.leaping = true;
+      s.vy = LEAP.up;
+      s.airborne = true;
+      player.safe = Math.max(player.safe, 0.6);
+      slowTime(LEAP.slow, 0.55);
+      sound.leap();
+      spawnRing(pos.x, pos.z, 2.2, 0.35);
+    } else {
+      s.leaping = false;
+      kick(0.12);
+    }
+  }
+
+  function dash(pos: { x: number; z: number }, allowed: boolean) {
+    const s = state.current;
+    const wanted = input.dashQueued;
+    input.dashQueued = false;
+    if (!wanted || !allowed || s.dashRest > 0) return;
+    const d = move.length();
+    s.dashX = d > 0.1 ? move.x / d : Math.sin(s.yaw);
+    s.dashZ = d > 0.1 ? move.z / d : Math.cos(s.yaw);
+    s.dash = PLAYER.dash.time;
+    s.dashRest = PLAYER.dash.cooldown;
+    player.safe = Math.max(player.safe, PLAYER.dash.time + 0.12);
+    sound.dash();
+    spawnBurst({ x: pos.x, y: 0.5, z: pos.z }, 12, 3, { size: 0.12, life: 0.4, weight: 0 });
+  }
+
+  /** Back on the ground: a thud after a jump, a shockwave after a leap. */
+  function land(pos: { x: number; z: number }, vy: number) {
+    const s = state.current;
+    if (s.leaping) {
+      s.leaping = false;
+      s.v = 0;
+      spawnRing(pos.x, pos.z, LEAP.reach, 0.5);
+      spawnRing(pos.x, pos.z, LEAP.reach * 0.6, 0.35);
+      spawnBurst({ x: pos.x, y: 0.2, z: pos.z }, 46, 9, { color: PAINT.hot, size: 0.1, lift: 0.35 });
+      kick(0.75);
+      sound.shockwave();
+      for (const foe of foes) {
+        const dx = foe.x - pos.x;
+        const dz = foe.z - pos.z;
+        const d = Math.hypot(dx, dz) || 1;
+        if (!foe.alive || d > LEAP.reach + foe.radius) continue;
+        const from = { fromX: pos.x, fromZ: pos.z };
+        if (foe.hit({ kind: 'shock', damage: 4, dx: dx / d, dz: dz / d, ...from }) === 'hit') addCombo(0.25);
+      }
+    } else if (vy < -5) {
+      kick(0.25);
+      sound.place();
+      spawnRing(pos.x, pos.z, 2, 0.3);
+    }
+  }
+
+  /** Bodies do not pass through each other, and a fast car rams. */
+  function touchFoes(pos: { x: number; z: number }, dt: number, isCar: boolean) {
+    const s = state.current;
+    s.ramRest -= dt;
+    for (const foe of foes) {
+      if (!foe.alive || s.airborne) continue;
+      const dx = foe.x - (pos.x + move.x);
+      const dz = foe.z - (pos.z + move.z);
+      const d = Math.hypot(dx, dz) || 1;
+      const reach = foe.radius + (isCar ? 1.05 : 0.7);
+      if (d >= reach) continue;
+      if (isCar && s.v > CAR.ram && s.ramRest <= 0) {
+        s.ramRest = 0.6;
+        const hit = { kind: 'ram', damage: 5, dx: dx / d, dz: dz / d, fromX: pos.x, fromZ: pos.z } as const;
+        if (foe.hit(hit) === 'blocked') hurtPlayer(foe.x, foe.z, 13);
+        else {
+          addCombo(0.3);
+          kick(0.5);
+          sound.crash();
+          s.v *= 0.55;
+        }
+      }
+      move.x -= (dx / d) * (reach - d);
+      move.z -= (dz / d) * (reach - d);
+    }
+  }
+
+  function tracks(at: { x: number; z: number }, travelled: number, sliding: boolean) {
+    const s = state.current;
+    s.track = sliding ? s.track + travelled : 0;
+    if (s.track < 0.34) return;
+    const sin = Math.sin(s.yaw);
+    const cos = Math.cos(s.yaw);
+    for (const side of [-0.6, 0.6]) {
+      spawnTrack(at.x - sin * 0.95 + cos * side, at.z - cos * 0.95 - sin * side, s.path, s.track + 0.08);
+    }
+    s.track = 0;
+  }
+
+  /** Sets `muzzle` and `aimDir` for a shot. */
+  function takeAim(from: { x: number; y: number; z: number }, yaw: number, aimed: boolean) {
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
     // muzzle offset rotated by yaw (feet origin)
@@ -248,31 +569,83 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     if (aimed && Math.hypot(aimPoint.x - from.x, aimPoint.z - from.z) > 2.5) {
       aimDir.set(aimPoint.x - muzzle.x, 0, aimPoint.z - muzzle.z).normalize();
     }
+    // a little help: a shot that almost points at something turns to it, more so for fingers
+    let best = touch ? 0.34 : 0.075;
+    const yawNow = Math.atan2(aimDir.x, aimDir.z);
+    let turn = 0;
+    for (const foe of foes) {
+      const dx = foe.x - muzzle.x;
+      const dz = foe.z - muzzle.z;
+      if (!foe.alive || Math.hypot(dx, dz) > 24) continue;
+      const off = wrapAngle(Math.atan2(dx, dz) - yawNow);
+      if (Math.abs(off) < best) [best, turn] = [Math.abs(off), off];
+    }
+    aimDir.set(Math.sin(yawNow + turn), 0, Math.cos(yawNow + turn));
+  }
 
-    const ray = new rapier.Ray(muzzle, aimDir);
-    const hit = world.castRay(
-      ray,
+  function fire(from: { x: number; y: number; z: number }, yaw: number, aimed: boolean, powered: boolean) {
+    takeAim(from, yaw, aimed);
+    useGame.getState().shoot();
+    sound.shot();
+    kick(0.06);
+
+    const hit = world.castRayAndGetNormal(
+      new rapier.Ray(muzzle, aimDir),
       PLAYER.range,
       true,
       rapier.QueryFilterFlags.EXCLUDE_SENSORS,
       undefined,
       collider.current ?? undefined,
     );
-    const distance = hit ? hit.timeOfImpact : PLAYER.range;
-    hitPoint.copy(muzzle).addScaledVector(aimDir, distance);
-    spawnTracer(muzzle, hitPoint);
-
-    const game = useGame.getState();
-    game.shoot();
-    if (!hit) return;
-
-    const target = hit.collider.parent()?.userData as BodyTag | undefined;
-    if (target?.kind === 'target') {
-      spawnBurst(hitPoint, 34, 8);
-      game.hitTarget(target.id);
-    } else {
-      spawnBurst(hitPoint, 5, 3);
+    const wall = hit ? hit.timeOfImpact : PLAYER.range;
+    const found = firstFoe(muzzle.x, muzzle.z, aimDir.x, aimDir.z, wall);
+    let distance = wall;
+    let result: 'hit' | 'blocked' | 'dodged' | null = null;
+    if (found) {
+      const base = { dx: aimDir.x, dz: aimDir.z, fromX: from.x, fromZ: from.z };
+      result = found.foe.hit({ kind: 'quick', damage: powered ? 2 : 1, ...base });
+      if (result !== 'dodged') distance = found.distance;
     }
+    hitPoint.copy(muzzle).addScaledVector(aimDir, distance);
+    spawnTracer(muzzle, hitPoint, powered ? 2.4 : 1);
+    if (result === 'hit') {
+      spawnBurst(hitPoint, 9, 6, { color: PAINT.hot, size: 0.09, life: 0.45 });
+      sound.hit();
+      addCombo(0.055);
+    } else if (result === 'blocked') {
+      spawnBurst(hitPoint, 6, 5, { color: PAINT.steel, size: 0.07, life: 0.35 });
+      sound.clank();
+    } else if (hit) {
+      spawnBurst(hitPoint, 5, 3, { size: 0.08, life: 0.4 });
+      spawnScorch(hitPoint, hit.normal, 0.3);
+    }
+  }
+
+  function fireStrong(
+    from: { x: number; y: number; z: number },
+    yaw: number,
+    aimed: boolean,
+    powered: boolean,
+  ) {
+    takeAim(from, yaw, aimed);
+    useGame.getState().shoot();
+    throwBolt({
+      x: muzzle.x,
+      y: muzzle.y,
+      z: muzzle.z,
+      dx: aimDir.x,
+      dz: aimDir.z,
+      speed: 36,
+      owner: 'player',
+      shard: false,
+      damage: powered ? 6 : 4,
+    });
+    spawnFlash(muzzle, 0.9, 0.14);
+    sound.bigShot();
+    kick(0.3);
+    const s = state.current;
+    s.knockX -= aimDir.x * 4;
+    s.knockZ -= aimDir.z * 4;
   }
 
   return (
@@ -287,6 +660,20 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       <CapsuleCollider ref={collider} args={[PLAYER.halfHeight, PLAYER.radius]} />
       <group ref={model} position={[0, -CENTRE, 0]}>
         <RobotModel anim={anim} />
+        <mesh ref={glow} position={MUZZLE} visible={false}>
+          <icosahedronGeometry args={[1, 2]} />
+          <meshBasicMaterial
+            color="#9fe0ff"
+            transparent
+            opacity={0.65}
+            blending={AdditiveBlending}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+        <group ref={cargo} position={[0, 0.98, -0.72]} scale={0.72} visible={false}>
+          <Piece name="crate" />
+        </group>
       </group>
     </RigidBody>
   );

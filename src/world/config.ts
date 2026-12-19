@@ -1,6 +1,7 @@
 /**
  * Static layout of the game world. Units are metres, +x right, -z away from
- * the camera. The hub sits at the origin, the three zones around it.
+ * the camera. The hub sits at the origin, with a zone to the left, one to the
+ * right, and the Robotics Bay straight ahead.
  */
 import type { PairId } from '@/data/pairs';
 
@@ -45,7 +46,7 @@ export const ZONES: readonly ZoneConfig[] = [
     name: 'Data Science Lab',
     short: 'data',
     about: 'models that learn from tables',
-    position: [-21, -16],
+    position: [-31, 1],
     targets: [
       { label: 'outlier', kind: 'issue' },
       { label: 'null value', kind: 'bug' },
@@ -57,7 +58,7 @@ export const ZONES: readonly ZoneConfig[] = [
     name: 'Product Studio',
     short: 'product',
     about: 'full stack products in production',
-    position: [23, -18],
+    position: [34, 1],
     // three displays need more floor than two
     radius: 10.5,
     targets: [
@@ -71,7 +72,7 @@ export const ZONES: readonly ZoneConfig[] = [
     name: 'Robotics Bay',
     short: 'robotics',
     about: 'robots that learn to move',
-    position: [0, 24],
+    position: [0, -38],
     targets: [
       { label: 'collision', kind: 'issue' },
       { label: 'nan reward', kind: 'bug' },
@@ -81,19 +82,27 @@ export const ZONES: readonly ZoneConfig[] = [
 ];
 
 export const PLAYER = {
-  spawn: [0, 1.2, 4] as [number, number, number],
+  spawn: [0, 1.2, 3] as [number, number, number],
+  /** Looking away from the camera, at the Robotics Bay. */
+  spawnYaw: Math.PI,
   speed: 6.5,
   sprint: 10,
   /** The capsule reaches from the ground to the top of the robot's head. */
   radius: 0.72,
   halfHeight: 0.4,
-  fireCooldown: 0.16,
+  fireCooldown: 0.13,
+  /** Holding the trigger this long charges the strong shot. */
+  chargeTime: 0.55,
+  /** A short burst that also slips through attacks. */
+  dash: { speed: 24, time: 0.17, cooldown: 0.75 },
   range: 45,
   /** Height of the blaster above the ground, where shots start. */
   muzzleHeight: 1.7,
   /** Car form: faster, no blaster. */
   carSpeed: 12,
   carSprint: 17,
+  /** Turning back into the robot faster than this leaps instead of stopping. */
+  leapSpeed: 7,
   /** Seconds to transform either way. */
   transformTime: 1.05,
 };
@@ -105,3 +114,6 @@ export const CAMERA = {
   /** Car form: behind and above the car, turning with it. */
   chase: { distance: 7.8, height: 3.1, lookAhead: 0.3 },
 };
+
+/** The edges of the drawing sheet. */
+export const SHEET = { minX: -44, maxX: 47, minZ: -61, maxZ: 17 };

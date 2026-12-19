@@ -3,17 +3,24 @@ import { useFrame } from '@react-three/fiber';
 import { Edges, Grid, Text } from '@react-three/drei';
 import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
 import { Vector3, type DirectionalLight } from 'three';
-import { COLORS, ZONES } from './config';
+import { Bay } from './bay/Bay';
+import { DISPLAYS } from './bay/layout';
+import { tickCombat } from './combat';
+import { COLORS, SHEET, ZONES } from './config';
 import { isTouch } from './device';
 import { Effects } from './Effects';
 import { FONT_MONO } from './fonts';
 import { Player, type Interactable } from './Player';
+import { tick, time } from './play';
 import { pose } from './save';
 import { useGame } from './store';
 import type { BodyTag, WorldProject } from './types';
 import { gateAngle, pedestalSpot, Zone } from './Zone';
 
-const BOUNDS = 48;
+const midX = (SHEET.minX + SHEET.maxX) / 2;
+const midZ = (SHEET.minZ + SHEET.maxZ) / 2;
+const halfX = (SHEET.maxX - SHEET.minX) / 2;
+const halfZ = (SHEET.maxZ - SHEET.minZ) / 2;
 
 export function Scene({ projects }: { projects: WorldProject[] }) {
   const ready = useGame((s) => s.ready);
@@ -25,7 +32,7 @@ export function Scene({ projects }: { projects: WorldProject[] }) {
       ZONES.flatMap((zone) => {
         const inZone = projects.filter((p) => p.pair === zone.id);
         return inZone.map((p, i) => {
-          const [x, z] = pedestalSpot(zone, i, inZone.length);
+          const [x, z] = (zone.id === 'robots' && DISPLAYS[i]) || pedestalSpot(zone, i, inZone.length);
           return {
             id: p.id,
             position: new Vector3(x, 0, z),
@@ -36,10 +43,16 @@ export function Scene({ projects }: { projects: WorldProject[] }) {
     [projects],
   );
 
+  // first in the scene, so everyone after it reads the same clock
+  useFrame((_, dt) => {
+    tick(dt);
+    tickCombat(time.dt);
+  });
+
   return (
     <>
       <color attach="background" args={[COLORS.ground]} />
-      <fog attach="fog" args={[COLORS.ground, 30, 75]} />
+      <fog attach="fog" args={[COLORS.ground, 34, 82]} />
       <hemisphereLight args={['#bfe6ff', COLORS.ground, 0.9]} />
       <Sun />
 
@@ -47,9 +60,14 @@ export function Scene({ projects }: { projects: WorldProject[] }) {
       <Hub />
       <Ball />
 
-      {ZONES.map((zone, i) => (
-        <Zone key={zone.id} zone={zone} index={i} projects={projects.filter((p) => p.pair === zone.id)} />
-      ))}
+      {ZONES.map((zone, i) => {
+        const inZone = projects.filter((p) => p.pair === zone.id);
+        return zone.id === 'robots' ? (
+          <Bay key={zone.id} zone={zone} projects={inZone} />
+        ) : (
+          <Zone key={zone.id} zone={zone} index={i} projects={inZone} />
+        );
+      })}
 
       <Player interactables={interactables} />
       <Effects />
@@ -92,16 +110,16 @@ function Ground() {
   return (
     <>
       <RigidBody type="fixed" colliders={false} userData={tag}>
-        <CuboidCollider args={[BOUNDS, 0.5, BOUNDS]} position={[0, -0.5, 0]} />
+        <CuboidCollider args={[halfX, 0.5, halfZ]} position={[midX, -0.5, midZ]} />
         {/* invisible walls at the edge of the drawing sheet */}
-        <CuboidCollider args={[BOUNDS, 3, 0.5]} position={[0, 3, -BOUNDS]} />
-        <CuboidCollider args={[BOUNDS, 3, 0.5]} position={[0, 3, BOUNDS]} />
-        <CuboidCollider args={[0.5, 3, BOUNDS]} position={[-BOUNDS, 3, 0]} />
-        <CuboidCollider args={[0.5, 3, BOUNDS]} position={[BOUNDS, 3, 0]} />
+        <CuboidCollider args={[halfX, 3, 0.5]} position={[midX, 3, SHEET.minZ]} />
+        <CuboidCollider args={[halfX, 3, 0.5]} position={[midX, 3, SHEET.maxZ]} />
+        <CuboidCollider args={[0.5, 3, halfZ]} position={[SHEET.minX, 3, midZ]} />
+        <CuboidCollider args={[0.5, 3, halfZ]} position={[SHEET.maxX, 3, midZ]} />
       </RigidBody>
       <Grid
         position={[0, 0.005, 0]}
-        args={[BOUNDS * 2, BOUNDS * 2]}
+        args={[halfX * 2, halfZ * 2]}
         cellSize={1}
         cellThickness={0.6}
         cellColor="#1d3a66"
@@ -113,15 +131,24 @@ function Ground() {
         infiniteGrid
       />
       {/* catches shadows, invisible otherwise */}
-      <mesh position={[0, 0.012, 0]} rotation-x={-Math.PI / 2} receiveShadow>
-        <planeGeometry args={[BOUNDS * 2, BOUNDS * 2]} />
+      <mesh position={[midX, 0.02, midZ]} rotation-x={-Math.PI / 2} receiveShadow>
+        <planeGeometry args={[halfX * 2, halfZ * 2]} />
         <shadowMaterial transparent opacity={0.5} />
       </mesh>
       {/* sheet border */}
-      <mesh position={[0, 0.01, 0]} rotation-x={-Math.PI / 2}>
-        <ringGeometry args={[BOUNDS * Math.SQRT2 - 0.1, BOUNDS * Math.SQRT2, 4, 1, Math.PI / 4]} />
-        <meshBasicMaterial color={COLORS.cyan} />
-      </mesh>
+      {(
+        [
+          [midX, SHEET.minZ, halfX * 2, 0.14],
+          [midX, SHEET.maxZ, halfX * 2, 0.14],
+          [SHEET.minX, midZ, 0.14, halfZ * 2],
+          [SHEET.maxX, midZ, 0.14, halfZ * 2],
+        ] as const
+      ).map(([x, z, w, h]) => (
+        <mesh key={`${x} ${z}`} position={[x, 0.01, z]} rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[w, h]} />
+          <meshBasicMaterial color={COLORS.cyan} />
+        </mesh>
+      ))}
     </>
   );
 }
@@ -130,13 +157,13 @@ function Ground() {
 function Hub() {
   return (
     <group>
-      <mesh position={[0, 0.02, 4]} rotation-x={-Math.PI / 2}>
+      <mesh position={[0, 0.02, 3]} rotation-x={-Math.PI / 2}>
         <ringGeometry args={[1.3, 1.4, 48]} />
         <meshBasicMaterial color={COLORS.sand} />
       </mesh>
       <Text
         font={FONT_MONO}
-        position={[0, 0.03, 7.4]}
+        position={[0, 0.03, 5.2]}
         rotation-x={-Math.PI / 2}
         fontSize={isTouch() ? 0.36 : 0.42}
         color={COLORS.muted}
@@ -145,11 +172,11 @@ function Hub() {
         lineHeight={1.6}
       >
         {isTouch()
-          ? 'STICK move\nTAP to shoot\nROBOT button: car'
-          : 'WASD move   SHIFT sprint   Q car\nMOUSE aim   CLICK or SPACE fire\nE open a project   ESC leave'}
+          ? 'STICK move   TAP shoot\nHOLD strong shot\nROBOT button: car'
+          : 'WASD move   SHIFT dash   Q car\nCLICK shoot   HOLD strong shot\nE open a project   ESC leave'}
       </Text>
       {/* direction markers toward each zone */}
-      {ZONES.map((zone) => {
+      {ZONES.filter((zone) => zone.id !== 'robots').map((zone) => {
         const a = gateAngle(zone.position) + Math.PI;
         const [x, z] = [Math.sin(a) * 6, Math.cos(a) * 6];
         return (
@@ -161,7 +188,7 @@ function Hub() {
               color={COLORS.cyan}
               anchorX="center"
             >
-              {`${zone.name} >`}
+              {x < 0 ? `< ${zone.name}` : `${zone.name} >`}
             </Text>
           </group>
         );

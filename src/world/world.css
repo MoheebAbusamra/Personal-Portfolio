@@ -232,6 +232,7 @@
 
 .hud__keys dd {
   display: flex;
+  align-items: center;
   gap: 0.25rem;
   margin: 0;
 }
@@ -301,6 +302,284 @@
   letter-spacing: 0;
 }
 
+/* ---------- combo and help ---------- */
+
+.hud__bar-end {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.hud__sound svg {
+  display: block;
+}
+
+.combo {
+  position: absolute;
+  top: 4.6rem;
+  left: var(--space-s);
+  width: 13rem;
+  animation: hud-in 0.2s ease-out;
+}
+
+.combo p {
+  margin: 0;
+}
+
+.combo__count {
+  font-family: var(--font-condensed);
+  font-size: var(--step-4);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.combo__bar {
+  height: 8px;
+  margin: 0.4rem 0;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+.combo__bar span {
+  display: block;
+  height: 100%;
+  background: var(--line);
+  transform-origin: left;
+  transition: scale 0.12s linear;
+}
+
+.combo[data-powered='true'] .combo__bar span {
+  background: var(--accent);
+}
+
+.combo[data-powered='true'] .combo__count {
+  color: var(--accent);
+}
+
+.combo[data-scrambled='true'] .combo__count {
+  animation: scramble 0.5s steps(2) infinite;
+}
+
+.combo__label {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+}
+
+.hud__tip {
+  position: absolute;
+  bottom: 5.2rem;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(38rem, calc(100% - 2 * var(--space-s)));
+  margin: 0;
+  padding: 0.5em 1em;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  font-size: var(--step-0);
+  text-align: center;
+}
+
+.hud__tip:empty {
+  display: none;
+}
+
+.hud__dash {
+  display: none;
+}
+
+@keyframes scramble {
+  0% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  50% {
+    translate: 5px -2px;
+    opacity: 0.75;
+  }
+}
+
+/* ---------- race ---------- */
+
+.race__panel {
+  position: absolute;
+  right: 0;
+  left: 0;
+  bottom: var(--space-s);
+  width: min(33rem, calc(100% - 2 * var(--space-s)));
+  margin-inline: auto;
+  padding: var(--space-s) var(--space-m) var(--space-m);
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  pointer-events: auto;
+  animation: hud-in 0.3s ease-out;
+}
+
+.race__panel {
+  z-index: 1;
+  max-height: calc(100% - 2 * var(--space-s));
+  overflow-y: auto;
+}
+
+.race__panel[data-wide='true'] {
+  width: min(42rem, calc(100% - 2 * var(--space-s)));
+}
+
+.race__panel[data-low='true'] {
+  width: min(27rem, calc(100% - 2 * var(--space-s)));
+}
+
+.race__panel p {
+  margin: 0 0 var(--space-xs);
+  font-family: var(--font-body);
+  line-height: 1.5;
+}
+
+.race__panel .hud__intro-kicker {
+  font-family: var(--font-mono);
+}
+
+.race__title {
+  margin: 0.2rem 0 0.6rem;
+  font-family: var(--font-condensed);
+  font-size: var(--step-3);
+  line-height: 1.05;
+}
+
+.race__panel .race__small {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+}
+
+.race__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: var(--space-s);
+}
+
+.race__times {
+  display: flex;
+  gap: var(--space-m);
+  margin: 0;
+}
+
+.race__times dt {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+}
+
+/* the colour of each path on the floor */
+.race__times dt::before {
+  content: '';
+  width: 1.4em;
+  height: 4px;
+  background: var(--accent);
+}
+
+.race__times [data-who='robot'] dt::before {
+  background: var(--line);
+}
+
+.race__times dd {
+  min-width: 5.2ch;
+  margin: 0;
+  font-family: var(--font-condensed);
+  font-size: var(--step-3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.race__clock {
+  position: absolute;
+  top: 4.4rem;
+  left: var(--space-s);
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  padding: 0.6rem 0.8rem;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+}
+
+.race__count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-family: var(--font-condensed);
+  font-size: clamp(7rem, 26vh, 14rem);
+  font-weight: 700;
+  color: var(--accent);
+  pointer-events: none;
+  animation: count 0.7s ease-out both;
+}
+
+@keyframes count {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+  30% {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+
+.race__build {
+  position: absolute;
+  right: 0;
+  bottom: var(--space-s);
+  left: 0;
+  display: grid;
+  justify-items: center;
+}
+
+.race__build p {
+  margin: 0;
+  padding: 0.4em 1em;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+}
+
+.race__build .race__actions {
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+
+.race__place {
+  display: none;
+}
+
+.race__table {
+  width: 100%;
+  margin: 0 0 var(--space-s);
+  border-collapse: collapse;
+  font-size: var(--step-0);
+}
+
+.race__table :where(th, td) {
+  padding: 0.35em 0;
+  border-bottom: 1px dashed color-mix(in srgb, var(--line) 40%, transparent);
+  font-weight: 400;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.race__table th {
+  color: var(--ink-muted);
+}
+
+.race__table [data-won='true'] {
+  color: var(--accent);
+}
+
 /* ---------- touch joystick ---------- */
 
 .hud__stick {
@@ -355,6 +634,46 @@
     grid-template-columns: 1fr;
   }
 
+  .hud__dash {
+    position: absolute;
+    right: var(--space-s);
+    bottom: calc(var(--space-l) + 60px);
+    display: block;
+    width: 72px;
+    height: 72px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--step--1);
+    touch-action: none;
+  }
+
+  .hud__tip {
+    bottom: calc(120px + 2.5 * var(--space-m));
+    font-size: var(--step--1);
+  }
+
+  .race__place {
+    display: inline-flex;
+  }
+
+  .race__actions :where(button, a) {
+    min-height: 44px;
+  }
+
+  /* nothing to drive while a panel is open */
+  .hud:has(.race__panel, .race__build) :is(.hud__stick, .hud__dash) {
+    display: none;
+  }
+
+  /* the panels come first while they are open */
+  .race__panel,
+  .race__build {
+    z-index: 1;
+  }
+
   /* clear of the joystick */
   .hud__transform {
     right: var(--space-s);
@@ -373,7 +692,42 @@
   }
 }
 
-/* ---------- phones: the zones move to a second row, in one word each ---------- */
+/* the first round is seen from behind the car, which stays in view beside the panel */
+@media (min-width: 861px) {
+  .race__panel[data-aside='true'] {
+    right: var(--space-m);
+    bottom: 18vh;
+    left: auto;
+    width: 25rem;
+  }
+}
+
+/* ---------- in between: one word for each zone ---------- */
+
+.hud__btn,
+.hud__zone {
+  white-space: nowrap;
+}
+
+@media (max-width: 1080px) {
+  .hud__zone-index {
+    display: none;
+  }
+
+  .hud__zone-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .hud__zone-short {
+    display: inline;
+  }
+}
+
+/* ---------- phones: the zones move to a second row ---------- */
 
 @media (max-width: 860px) {
   .hud__bar {
@@ -392,20 +746,46 @@
     padding: 0.35em 0.7em;
   }
 
-  .hud__zone-index {
+  .combo,
+  .race__clock {
+    top: 7rem;
+  }
+
+  .combo {
+    width: 9rem;
+  }
+
+  .combo__label {
     display: none;
   }
 
-  .hud__zone-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .race__clock .race__times {
+    gap: var(--space-s);
   }
 
-  .hud__zone-short {
-    display: inline;
+  .race__panel {
+    bottom: var(--space-s);
+    padding: var(--space-s);
+  }
+
+  /* the zones have nothing to say during a race */
+  .hud[data-racing='true'] .hud__zones {
+    display: none;
+  }
+
+  /* one short row, clear of the delivery point */
+  .hud[data-racing='true'] .race__clock {
+    top: 3.6rem;
+    right: var(--space-xs);
+    left: var(--space-xs);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.2rem 0.4rem;
+  }
+
+  .race__clock .race__times dd {
+    font-size: var(--step-1);
   }
 
   .hud__toast {
@@ -427,7 +807,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hud__project,
-  .hud__intro-card {
+  .hud__intro-card,
+  .race__panel,
+  .combo,
+  .combo[data-scrambled='true'] .combo__count {
     animation: none;
   }
 }

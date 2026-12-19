@@ -4,14 +4,19 @@
  * inside before it opens. Three floating "problems" guard the gate. Shoot them
  * all and the gate drops, opening the two project displays inside.
  */
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Edges, Text } from '@react-three/drei';
-import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
-import { Vector3, type Group } from 'three';
+import { CuboidCollider, RigidBody } from '@react-three/rapier';
+import type { Group } from 'three';
+import { foes, type Foe } from './combat';
 import { COLORS, zoneRadius, type Problem, type ZoneConfig } from './config';
-import { BugModel, IssueModel, ProjectProp } from './Props';
-import { isTouch } from './device';
+import { PAINT, spawnBurst, spawnRing } from './fx';
+import { Pedestal } from './Pedestal';
+import { kick } from './play';
+import { BugModel, IssueModel } from './Props';
+import { sound } from './sound';
+import { Upright } from './Upright';
 import { FONT_DISPLAY, FONT_MONO } from './fonts';
 import { targetId, useGame } from './store';
 import type { BodyTag, WorldProject } from './types';
@@ -19,6 +24,7 @@ import type { BodyTag, WorldProject } from './types';
 const SIDES = 8;
 const WALL_HEIGHT = 1.1;
 const WALL_THICKNESS = 0.3;
+const STATIC: BodyTag = { kind: 'static' };
 
 /** Angle (around y) from the zone centre toward the hub at the origin. */
 export function gateAngle([x, z]: [number, number]) {
@@ -133,7 +139,13 @@ export function Zone({
       {/* walls, with the gate segment facing the hub */}
       {walls.map((w, i) =>
         w.gate && open ? null : (
-          <RigidBody key={i} type="fixed" position={[w.x, WALL_HEIGHT / 2, w.z]} rotation={[0, w.a, 0]}>
+          <RigidBody
+            key={i}
+            type="fixed"
+            userData={STATIC}
+            position={[w.x, WALL_HEIGHT / 2, w.z]}
+            rotation={[0, w.a, 0]}
+          >
             <CuboidCollider args={[segment / 2, WALL_HEIGHT / 2, WALL_THICKNESS / 2]} />
             <mesh castShadow receiveShadow>
               <boxGeometry args={[segment, WALL_HEIGHT, WALL_THICKNESS]} />
@@ -162,37 +174,37 @@ export function Zone({
   );
 }
 
-const spot = new Vector3();
-
-/**
- * Turns its text to the camera around the vertical axis only. drei's Billboard
- * with locked axes mirrors the text once the camera looks the other way.
- */
-function Upright({
-  position = [0, 0, 0],
-  children,
-}: {
-  position?: [number, number, number];
-  children: ReactNode;
-}) {
-  const ref = useRef<Group>(null);
-  useFrame(({ camera }) => {
-    if (!ref.current) return;
-    ref.current.getWorldPosition(spot);
-    ref.current.rotation.y = Math.atan2(camera.position.x - spot.x, camera.position.z - spot.z);
-  });
-  return (
-    <group ref={ref} position={position}>
-      {children}
-    </group>
-  );
-}
-
+/** A problem that only waits. One hit solves it. */
 function Target({ id, problem, position }: { id: string; problem: Problem; position: [number, number] }) {
   const destroyed = useGame((s) => s.destroyed.has(id));
   const spinner = useRef<Group>(null);
-  const tag = useMemo<BodyTag>(() => ({ kind: 'target', id }), [id]);
   const seed = useMemo(() => Math.random() * 10, []);
+  const [x, z] = position;
+
+  useEffect(() => {
+    if (destroyed) return;
+    const foe: Foe = {
+      x,
+      z,
+      y: 1.45,
+      radius: 0.8,
+      alive: true,
+      awake: false,
+      hit: () => {
+        foe.alive = false;
+        spawnBurst(foe, 34, 8, { color: PAINT.sand, size: 0.18 });
+        spawnRing(x, z, 2.6, 0.4);
+        sound.explode();
+        kick(0.35);
+        useGame.getState().hitTarget(id);
+        return 'hit';
+      },
+    };
+    foes.add(foe);
+    return () => {
+      foes.delete(foe);
+    };
+  }, [destroyed, id, x, z]);
 
   useFrame((state) => {
     const g = spinner.current;
@@ -212,8 +224,7 @@ function Target({ id, problem, position }: { id: string; problem: Problem; posit
   if (destroyed) return null;
 
   return (
-    <RigidBody type="fixed" colliders={false} position={[position[0], 1.45, position[1]]} userData={tag}>
-      <BallCollider args={[0.8]} />
+    <group position={[x, 1.45, z]}>
       <group ref={spinner}>{problem.kind === 'bug' ? <BugModel /> : <IssueModel />}</group>
       {/* labels turn to the camera, so they read right from the car's chase view too */}
       <Upright position={[0, 1.2, 0]}>
@@ -229,73 +240,6 @@ function Target({ id, problem, position }: { id: string; problem: Problem; posit
           {problem.kind === 'bug' ? `bug: ${problem.label}` : problem.label}
         </Text>
       </Upright>
-    </RigidBody>
-  );
-}
-
-function Pedestal({
-  project,
-  position,
-  facing,
-  open,
-}: {
-  project: WorldProject;
-  position: [number, number];
-  facing: number;
-  open: boolean;
-}) {
-  const glow = useRef<Group>(null);
-  useFrame((state) => {
-    if (glow.current) glow.current.position.y = 3.3 + Math.sin(state.clock.elapsedTime * 1.5) * 0.08;
-  });
-
-  return (
-    <group position={[position[0], 0, position[1]]}>
-      <RigidBody type="fixed" colliders={false} rotation={[0, facing, 0]}>
-        <CuboidCollider args={[0.95, 1, 0.95]} position={[0, 1, 0]} />
-        {/* base disc with the project's colour as its rim */}
-        <mesh position={[0, 0.08, 0]}>
-          <cylinderGeometry args={[1.25, 1.35, 0.16, 32]} />
-          <meshStandardMaterial color={COLORS.panel} roughness={0.6} />
-        </mesh>
-        <mesh position={[0, 0.17, 0]} rotation-x={-Math.PI / 2}>
-          <ringGeometry args={[1.12, 1.25, 48]} />
-          <meshBasicMaterial color={open ? project.accent : COLORS.muted} toneMapped={false} />
-        </mesh>
-        <group position={[0, 0.16, 0]}>
-          <ProjectProp id={project.id} />
-        </group>
-      </RigidBody>
-
-      <group ref={glow}>
-        <Upright>
-          <Text
-            font={FONT_DISPLAY}
-            fontSize={0.42}
-            maxWidth={3.4}
-            textAlign="center"
-            anchorX="center"
-            anchorY="bottom"
-            color={open ? COLORS.ink : COLORS.muted}
-            outlineWidth={0.02}
-            outlineColor={COLORS.ground}
-          >
-            {project.title.toUpperCase()}
-          </Text>
-          <Text
-            font={FONT_MONO}
-            position={[0, -0.3, 0]}
-            fontSize={0.26}
-            anchorX="center"
-            anchorY="top"
-            color={open ? COLORS.cyan : COLORS.muted}
-            outlineWidth={0.015}
-            outlineColor={COLORS.ground}
-          >
-            {open ? `${project.metric.value}  ${isTouch() ? 'come close' : '[E] open'}` : 'locked'}
-          </Text>
-        </Upright>
-      </group>
     </group>
   );
 }

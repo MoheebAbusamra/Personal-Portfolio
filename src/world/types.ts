@@ -12,5 +12,4 @@ export interface WorldProject {
 }
 
 /** userData attached to Rapier bodies so a raycast hit can tell what it hit. */
-export type BodyTag =
-  { kind: 'target'; id: string } | { kind: 'player' } | { kind: 'ball' } | { kind: 'static' };
+export type BodyTag = { kind: 'player' } | { kind: 'ball' } | { kind: 'static' };

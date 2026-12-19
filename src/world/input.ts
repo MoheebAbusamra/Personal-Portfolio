@@ -2,21 +2,31 @@
  * Input, read every frame by the player. Mutable on purpose: input changes far
  * more often than React should re-render.
  *
- * Desktop: WASD or arrows to move, Shift to sprint, mouse to aim, click or
- * Space to fire, Q to transform between robot and car. Touch: left joystick to move, tap anywhere to aim and fire.
+ * Desktop: WASD or arrows to move, Shift to dash and sprint, mouse to aim, click
+ * or Space to fire, hold to charge, Q to transform between robot and car.
+ * Touch: left joystick to move, tap to shoot there, hold to charge, and buttons
+ * for the dash and the transformation.
  */
 export const input = {
   /** Move intent on the ground plane, each axis in [-1, 1]. */
   move: { x: 0, z: 0 },
   sprint: false,
-  /** Held trigger: keeps firing while true. */
+  /** One dash, queued by pressing Shift. */
+  dashQueued: false,
+  /** Held trigger: charges the strong shot, letting go fires it. */
   firing: false,
   /** One shot queued by a press, so a click shorter than a frame still fires. */
   fireQueued: false,
   /** Switch between robot and car, read once by the player. */
   transformQueued: false,
   /** Pointer position in normalised device coordinates. */
-  pointer: { x: 0, y: 0, active: false },
+  pointer: {
+    x: 0,
+    y: 0,
+    active: false,
+    /** Seconds until a lifted finger stops aiming. */
+    fade: 0,
+  },
   joystick: { x: 0, z: 0 },
 };
 
@@ -63,6 +73,7 @@ export function bindKeyboard(onExit: () => void): () => void {
       recompute();
       e.preventDefault();
     } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      if (!e.repeat) input.dashQueued = true;
       input.sprint = true;
     } else if (e.code === 'Space') {
       if (!e.repeat) input.fireQueued = true;
