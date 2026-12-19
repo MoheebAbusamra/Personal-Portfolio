@@ -9,6 +9,7 @@ import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { AdditiveBlending, CanvasTexture, MathUtils, type Group, type Object3D } from 'three';
 import { COLORS, type ZoneConfig } from '../config';
 import { isTouch } from '../device';
+import { Flat, LAYER, ON_FLOOR } from '../Floor';
 import { FONT_DISPLAY, FONT_MONO } from '../fonts';
 import { Pedestal } from '../Pedestal';
 import { mode, player, time } from '../play';
@@ -157,33 +158,33 @@ function Floors() {
   return (
     <>
       {/* the hall */}
-      <mesh position={[midX, 0.016, midZ]} rotation-x={FLAT}>
+      <Flat layer="area" at={[midX, midZ]}>
         <planeGeometry args={[width, depth]} />
-        <meshStandardMaterial color="#14305c" roughness={0.85} />
-      </mesh>
+        <meshStandardMaterial color="#14305c" roughness={0.85} {...ON_FLOOR} />
+      </Flat>
       {/* the yard, with a lane to the gate */}
-      <mesh position={[0, 0.014, -12]} rotation-x={FLAT}>
+      <Flat layer="area" at={[0, -12]}>
         <planeGeometry args={[30, 16]} />
-        <meshStandardMaterial color="#112a52" roughness={0.9} />
-      </mesh>
+        <meshStandardMaterial color="#112a52" roughness={0.9} {...ON_FLOOR} />
+      </Flat>
       {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * GATE, 0.03, -14.4]} rotation-x={FLAT}>
+        <Flat key={s} layer="paint" at={[s * GATE, -14.4]}>
           <planeGeometry args={[0.16, 10.4]} />
-          <meshBasicMaterial color="#8d8258" />
-        </mesh>
+          <meshBasicMaterial color="#8d8258" {...ON_FLOOR} />
+        </Flat>
       ))}
       {[-15, 15].map((x) => (
-        <mesh key={x} position={[x, 0.03, -12]} rotation-x={FLAT}>
+        <Flat key={x} layer="paint" at={[x, -12]}>
           <planeGeometry args={[0.1, 16]} />
-          <meshBasicMaterial color={COLORS.cyan} />
-        </mesh>
+          <meshBasicMaterial color={COLORS.cyan} {...ON_FLOOR} />
+        </Flat>
       ))}
       {/* hatching in front of the gate */}
       {Array.from({ length: 12 }, (_, i) => (
-        <mesh key={i} position={[-3.6 + i * 0.655, 0.032, -18.7]} rotation={[FLAT, 0, 0.7]}>
+        <Flat key={i} layer="paint" at={[-3.6 + i * 0.655, -18.7]} turn={0.7}>
           <planeGeometry args={[0.2, 1.3]} />
-          <meshBasicMaterial color="#b3a271" />
-        </mesh>
+          <meshBasicMaterial color="#b3a271" {...ON_FLOOR} />
+        </Flat>
       ))}
     </>
   );
@@ -193,14 +194,18 @@ function Floors() {
 function LightPools() {
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 128;
+    const size = 128;
+    canvas.width = canvas.height = size;
     const c = canvas.getContext('2d')!;
-    const g = c.createRadialGradient(64, 64, 4, 64, 64, 64);
-    g.addColorStop(0, 'rgba(190,225,255,0.55)');
-    g.addColorStop(0.45, 'rgba(140,200,255,0.2)');
-    g.addColorStop(1, 'rgba(120,190,255,0)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, 128, 128);
+    const image = c.createImageData(size, size);
+    for (let i = 0; i < size * size; i++) {
+      const r = Math.hypot((i % size) - 63.5, Math.floor(i / size) - 63.5) / 63.5;
+      const light = Math.max(0, 1 - r) ** 2 * 125;
+      // a little noise, or such a dark gradient shows rings
+      const grain = light > 0 ? Math.random() * 3 - 1.5 : 0;
+      image.data.set([165, 215, 255, Math.max(0, light + grain)], i * 4);
+    }
+    c.putImageData(image, 0, 0);
     return new CanvasTexture(canvas);
   }, []);
   useEffect(() => () => texture.dispose(), [texture]);
@@ -213,17 +218,16 @@ function LightPools() {
   return (
     <>
       {spots.map(([x, z, size], i) => (
-        <mesh key={i} position={[x, 0.024 + i * 0.0004, z]} rotation-x={FLAT}>
+        <Flat key={i} layer="light" at={[x, z]}>
           <planeGeometry args={[size, size]} />
           <meshBasicMaterial
             map={texture}
-            transparent
+            {...ON_FLOOR}
             blending={AdditiveBlending}
-            depthWrite={false}
             toneMapped={false}
             opacity={0.65}
           />
-        </mesh>
+        </Flat>
       ))}
     </>
   );
@@ -298,7 +302,15 @@ function Gate({ open, name }: { open: boolean; name: string }) {
 
 function Sign({ zone, projects, open }: { zone: ZoneConfig; projects: WorldProject[]; open: boolean }) {
   const text = (y: number, size: number, color: string, words: string, font = FONT_MONO) => (
-    <Text font={font} position={[0, y, 0]} fontSize={size} color={color} anchorX="center" anchorY="bottom">
+    <Text
+      renderOrder={LAYER.text}
+      font={font}
+      position={[0, y, 0]}
+      fontSize={size}
+      color={color}
+      anchorX="center"
+      anchorY="bottom"
+    >
       {words}
     </Text>
   );
@@ -402,10 +414,10 @@ function RacePad({ open }: { open: boolean }) {
   return (
     <group position={[RACE_PAD.x, 0, RACE_PAD.z]}>
       <group ref={ring}>
-        <mesh position={[0, 0.045, 0]} rotation-x={FLAT}>
+        <Flat layer="signal" at={[0, 0]}>
           <ringGeometry args={[RACE_PAD.radius - 0.16, RACE_PAD.radius, 56]} />
-          <meshBasicMaterial color={COLORS.sand} toneMapped={false} />
-        </mesh>
+          <meshBasicMaterial color={COLORS.sand} {...ON_FLOOR} toneMapped={false} />
+        </Flat>
       </group>
       <Upright position={[0, 2.5, 0]}>
         <Text

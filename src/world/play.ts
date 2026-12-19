@@ -4,7 +4,7 @@
  */
 import { pose } from './save';
 
-/** Reduced motion keeps the camera calm and time at its normal speed. */
+/** Reduced motion keeps the camera calm. */
 export const calm =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -23,8 +23,10 @@ export const player = {
   morph: 0,
   /** How far the strong shot is charged, 0 to 1. */
   charge: 0,
-  /** Seconds in which nothing can hit it: right after a hit, and during a dash. */
+  /** Seconds in which nothing can hit it: right after a hit, and during a leap. */
   safe: 0,
+  /** Was just hit, so it blinks. */
+  hurt: 0,
 };
 
 /** Things others ask of the player. <Player> reads them once a frame. */
@@ -58,33 +60,31 @@ export const mode = {
   screenYaw: 0,
 };
 
-/** Game time. Big moments stop or slow it for an instant. */
-export const time = { dt: 0, now: 0, stop: 0, slow: 0, slowScale: 1 };
+/** Game time. Everything that moves uses `dt`, so nothing drifts apart. */
+export const time = { dt: 1 / 60, now: 0 };
 
+const pace = { usual: 1 / 60, owed: 0 };
+
+/**
+ * Browsers report frame times that jump by a few milliseconds even while the
+ * screen refreshes evenly, and moving by those makes everything tremble. So
+ * the game moves by the usual frame time and slowly makes up the difference.
+ * A frame that really was late counts in full.
+ */
 export function tick(rawDt: number) {
-  const real = Math.min(rawDt, 1 / 20);
-  let scale = 1;
-  if (time.stop > 0) {
-    time.stop -= real;
-    scale = 0.02;
-  } else if (time.slow > 0) {
-    time.slow -= real;
-    scale = time.slowScale;
+  const raw = Math.min(rawDt, 1 / 20);
+  if (raw > pace.usual * 1.7 || raw < pace.usual * 0.4) {
+    time.dt = raw;
+    pace.owed = 0;
+  } else {
+    pace.owed += raw - pace.usual;
+    const back = pace.owed * 0.08;
+    time.dt = pace.usual + back;
+    pace.owed -= back;
   }
-  time.dt = real * scale;
+  pace.usual += (raw - pace.usual) * 0.04;
   time.now += time.dt;
-  shake.level = Math.max(0, shake.level - real * 1.9);
-}
-
-/** A tiny pause, so a hit feels heavy. */
-export function hitStop(seconds: number) {
-  if (!calm) time.stop = Math.max(time.stop, seconds);
-}
-
-export function slowTime(scale: number, seconds: number) {
-  if (calm) return;
-  time.slow = seconds;
-  time.slowScale = scale;
+  shake.level = Math.max(0, shake.level - time.dt * 2.4);
 }
 
 export const shake = { level: 0 };

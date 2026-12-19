@@ -9,12 +9,13 @@ import { useGame } from './store';
 
 const WINDOW = 2.5;
 /** Slower than this many seconds per frame is not smooth any more. */
-const SLOW = 1 / 40;
-const STEPS = [1.25, 1, 0.8] as const;
+const SLOW = 1 / 45;
+const STEPS = [1, 0.75] as const;
 
 export function Quality() {
   const setDpr = useThree((s) => s.setDpr);
-  const watch = useRef({ time: 0, frames: 0, step: 0 });
+  // the first seconds are still busy with loading
+  const watch = useRef({ time: -2, frames: 0, step: 0 });
   useFrame(({ gl, scene, viewport }, dt) => {
     const w = watch.current;
     // loading and hidden tabs say nothing about the device

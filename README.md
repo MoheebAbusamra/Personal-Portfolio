@@ -87,7 +87,8 @@ npx @gltf-transform/cli meshopt public/models/bay.glb public/models/bay.glb --le
 
 - `src/world/bay/layout.ts` says where everything stands, `course.ts` holds the race course and its walls.
 - `src/world/bay/Foes.tsx` holds the three problems, `rival.ts` the delivery robot that drives with 24 distances.
-- `src/world/combat.ts` and `src/world/Player.tsx` hold the blaster, the combo, the dash and the car.
+- `src/world/combat.ts` and `src/world/Player.tsx` hold the blaster, the combo and the car.
+- `src/world/Floor.tsx` holds the order of everything painted on the floor. New floor paint goes through it, or it flickers.
 - `src/world/sound.ts` makes every sound in code, so there are no audio files.
 
 ## Copy rules

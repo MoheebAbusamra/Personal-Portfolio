@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { Edges, Grid, Text } from '@react-three/drei';
+import { useFrame, useThree } from '@react-three/fiber';
+import { Edges, Text } from '@react-three/drei';
 import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
-import { Vector3, type DirectionalLight } from 'three';
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Vector3, type DirectionalLight } from 'three';
 import { Bay } from './bay/Bay';
 import { DISPLAYS } from './bay/layout';
 import { tickCombat } from './combat';
 import { COLORS, SHEET, ZONES } from './config';
 import { isTouch } from './device';
 import { Effects } from './Effects';
+import { Flat, LAYER, ON_FLOOR } from './Floor';
 import { FONT_MONO } from './fonts';
 import { Player, type Interactable } from './Player';
-import { tick, time } from './play';
+import { player, tick, time } from './play';
 import { pose } from './save';
 import { useGame } from './store';
 import type { BodyTag, WorldProject } from './types';
+import { Warmup } from './Warmup';
 import { gateAngle, pedestalSpot, Zone } from './Zone';
 
 const midX = (SHEET.minX + SHEET.maxX) / 2;
@@ -23,9 +25,6 @@ const halfX = (SHEET.maxX - SHEET.minX) / 2;
 const halfZ = (SHEET.maxZ - SHEET.minZ) / 2;
 
 export function Scene({ projects }: { projects: WorldProject[] }) {
-  const ready = useGame((s) => s.ready);
-  useEffect(() => ready(), [ready]);
-
   // Pedestal positions, from the same function <Zone> uses, so the player knows what is in reach.
   const interactables = useMemo<Interactable[]>(
     () =>
@@ -71,42 +70,99 @@ export function Scene({ projects }: { projects: WorldProject[] }) {
 
       <Player interactables={interactables} />
       <Effects />
+      <Warmup />
     </>
   );
 }
 
 const SUN = new Vector3(9, 16, 7);
+/** Half the width of the lit square around the player, and how many shadow pixels cover it. */
+const LIT = 21;
+const SHADOW_PIXELS = 2048;
+const TEXEL = (LIT * 2) / SHADOW_PIXELS;
+// the two directions across the light
+const across = new Vector3(0, 1, 0).cross(SUN).normalize();
+const upward = new Vector3().copy(SUN).normalize().cross(across);
+const lit = new Vector3();
 
-/** The key light. It follows the player, so one small shadow map stays sharp around them. */
+/**
+ * The key light. It follows the player, so one shadow map covers what is in
+ * view. It moves in whole shadow pixels, otherwise every edge would crawl.
+ */
 function Sun() {
   const light = useRef<DirectionalLight>(null);
   useFrame(() => {
     const l = light.current;
     if (!l) return;
-    l.target.position.set(pose.x, 0, pose.z);
+    // further in the direction the camera looks
+    const ahead = player.car ? 12 : 5;
+    lit.set(
+      pose.x + (player.car ? Math.sin(pose.yaw) * ahead : 0),
+      0,
+      pose.z + (player.car ? Math.cos(pose.yaw) * ahead : -ahead),
+    );
+    const a = lit.dot(across);
+    const u = lit.dot(upward);
+    lit.addScaledVector(across, Math.round(a / TEXEL) * TEXEL - a);
+    lit.addScaledVector(upward, Math.round(u / TEXEL) * TEXEL - u);
+    l.target.position.copy(lit);
     l.target.updateMatrixWorld();
-    l.position.copy(l.target.position).add(SUN);
+    l.position.copy(lit).addScaledVector(SUN, 1.6);
   });
   return (
     <directionalLight
       ref={light}
       intensity={1.55}
       castShadow
-      shadow-mapSize={[1024, 1024]}
+      shadow-mapSize={[SHADOW_PIXELS, SHADOW_PIXELS]}
       shadow-bias={-0.0006}
       shadow-normalBias={0.03}
-      shadow-camera-left={-11}
-      shadow-camera-right={11}
-      shadow-camera-top={11}
-      shadow-camera-bottom={-11}
+      shadow-camera-left={-LIT}
+      shadow-camera-right={LIT}
+      shadow-camera-top={LIT}
+      shadow-camera-bottom={-LIT}
       shadow-camera-near={2}
-      shadow-camera-far={40}
+      shadow-camera-far={64}
     />
   );
 }
 
+/** One square of the blueprint grid: six by six cells. */
+function drawGrid() {
+  const size = 1024;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d')!;
+  c.fillStyle = COLORS.ground;
+  c.fillRect(0, 0, size, size);
+  c.fillStyle = '#152c50';
+  for (let i = 1; i < 6; i++) {
+    const at = Math.round((i * size) / 6) - 2;
+    c.fillRect(at, 0, 4, size);
+    c.fillRect(0, at, size, 4);
+  }
+  c.fillStyle = '#24528a';
+  c.fillRect(0, 0, 4, size);
+  c.fillRect(size - 4, 0, 4, size);
+  c.fillRect(0, 0, size, 4);
+  c.fillRect(0, size - 4, size, 4);
+  return canvas;
+}
+
+const SECTION = 6;
+
 function Ground() {
   const tag = useMemo<BodyTag>(() => ({ kind: 'static' }), []);
+  const gl = useThree((state) => state.gl);
+  const grid = useMemo(() => {
+    const texture = new CanvasTexture(drawGrid());
+    texture.colorSpace = SRGBColorSpace;
+    texture.wrapS = texture.wrapT = RepeatWrapping;
+    texture.repeat.set((halfX * 2) / SECTION, (halfZ * 2) / SECTION);
+    texture.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
+    return texture;
+  }, [gl]);
+  useEffect(() => () => grid.dispose(), [grid]);
   return (
     <>
       <RigidBody type="fixed" colliders={false} userData={tag}>
@@ -117,24 +173,16 @@ function Ground() {
         <CuboidCollider args={[0.5, 3, halfZ]} position={[SHEET.minX, 3, midZ]} />
         <CuboidCollider args={[0.5, 3, halfZ]} position={[SHEET.maxX, 3, midZ]} />
       </RigidBody>
-      <Grid
-        position={[0, 0.005, 0]}
-        args={[halfX * 2, halfZ * 2]}
-        cellSize={1}
-        cellThickness={0.6}
-        cellColor="#1d3a66"
-        sectionSize={6}
-        sectionThickness={1}
-        sectionColor="#2f6aa8"
-        fadeDistance={70}
-        fadeStrength={1.5}
-        infiniteGrid
-      />
-      {/* catches shadows, invisible otherwise */}
-      <mesh position={[midX, 0.02, midZ]} rotation-x={-Math.PI / 2} receiveShadow>
+      {/* painted, not calculated per pixel, so the lines stay calm far away */}
+      <Flat layer="sheet" at={[midX, midZ]}>
         <planeGeometry args={[halfX * 2, halfZ * 2]} />
-        <shadowMaterial transparent opacity={0.5} />
-      </mesh>
+        <meshBasicMaterial map={grid} {...ON_FLOOR} toneMapped={false} />
+      </Flat>
+      {/* catches shadows, invisible otherwise */}
+      <Flat layer="shadow" at={[midX, midZ]} shadow>
+        <planeGeometry args={[halfX * 2, halfZ * 2]} />
+        <shadowMaterial {...ON_FLOOR} opacity={0.5} />
+      </Flat>
       {/* sheet border */}
       {(
         [
@@ -144,10 +192,10 @@ function Ground() {
           [SHEET.maxX, midZ, 0.14, halfZ * 2],
         ] as const
       ).map(([x, z, w, h]) => (
-        <mesh key={`${x} ${z}`} position={[x, 0.01, z]} rotation-x={-Math.PI / 2}>
+        <Flat key={`${x} ${z}`} layer="paint" at={[x, z]}>
           <planeGeometry args={[w, h]} />
-          <meshBasicMaterial color={COLORS.cyan} />
-        </mesh>
+          <meshBasicMaterial color={COLORS.cyan} {...ON_FLOOR} />
+        </Flat>
       ))}
     </>
   );
@@ -157,12 +205,13 @@ function Ground() {
 function Hub() {
   return (
     <group>
-      <mesh position={[0, 0.02, 3]} rotation-x={-Math.PI / 2}>
+      <Flat layer="paint" at={[0, 3]}>
         <ringGeometry args={[1.3, 1.4, 48]} />
-        <meshBasicMaterial color={COLORS.sand} />
-      </mesh>
+        <meshBasicMaterial color={COLORS.sand} {...ON_FLOOR} />
+      </Flat>
       <Text
         font={FONT_MONO}
+        renderOrder={LAYER.text}
         position={[0, 0.03, 5.2]}
         rotation-x={-Math.PI / 2}
         fontSize={isTouch() ? 0.36 : 0.42}
@@ -173,7 +222,7 @@ function Hub() {
       >
         {isTouch()
           ? 'STICK move   TAP shoot\nHOLD strong shot\nROBOT button: car'
-          : 'WASD move   SHIFT dash   Q car\nCLICK shoot   HOLD strong shot\nE open a project   ESC leave'}
+          : 'WASD move   SHIFT faster   Q car\nCLICK shoot   HOLD strong shot\nE open a project   ESC leave'}
       </Text>
       {/* direction markers toward each zone */}
       {ZONES.filter((zone) => zone.id !== 'robots').map((zone) => {
@@ -183,6 +232,7 @@ function Hub() {
           <group key={zone.id} position={[x, 0.03, z]}>
             <Text
               font={FONT_MONO}
+              renderOrder={LAYER.text}
               rotation-x={-Math.PI / 2}
               fontSize={0.34}
               color={COLORS.cyan}

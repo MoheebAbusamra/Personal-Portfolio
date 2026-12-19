@@ -98,7 +98,7 @@ export default function World({ projects }: { projects: WorldProject[] }) {
       >
         <Canvas
           shadows
-          dpr={[1, 1.75]}
+          dpr={[1, 1.5]}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
           camera={{
             fov: 45,
@@ -110,8 +110,8 @@ export default function World({ projects }: { projects: WorldProject[] }) {
               pose.z + CAMERA.offset[2],
             ],
           }}
-          onCreated={({ camera }) => {
-            if (import.meta.env.DEV) Object.assign(window, { __camera: camera });
+          onCreated={({ camera, get }) => {
+            if (import.meta.env.DEV) Object.assign(window, { __camera: camera, __state: get });
           }}
           aria-label="Game world: a robot on a blueprint, with three project zones"
         >

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import {
   AdditiveBlending,
   Color,
+  InstancedBufferAttribute,
   Object3D,
   Quaternion,
   Vector3,
@@ -11,6 +12,7 @@ import {
   type MeshBasicMaterial,
 } from 'three';
 import { COLORS } from './config';
+import { LAYER } from './Floor';
 import { FLASH_COUNT, flashes, marks, particles, RING_COUNT, rings, TRACER_LIFE, tracers } from './fx';
 import { time } from './play';
 
@@ -31,6 +33,10 @@ export function Effects() {
   const markMesh = useRef<InstancedMesh>(null);
   const ringMeshes = useRef<(Mesh | null)[]>([]);
   const flashMeshes = useRef<(Mesh | null)[]>([]);
+  const particleColors = useMemo(
+    () => new InstancedBufferAttribute(new Float32Array(particles.items.length * 3), 3),
+    [],
+  );
   const markColor = useMemo(() => new Color('#050b18'), []);
 
   useFrame(() => {
@@ -138,13 +144,20 @@ export function Effects() {
       </instancedMesh>
       <instancedMesh
         ref={particleMesh}
+        // there from the start, a later one would mean a new shader in the middle of a fight
+        instanceColor={particleColors}
         args={[undefined, undefined, particles.items.length]}
         frustumCulled={false}
       >
         <boxGeometry args={[1, 1, 1]} />
         <meshBasicMaterial color={WHITE} toneMapped={false} />
       </instancedMesh>
-      <instancedMesh ref={markMesh} args={[undefined, undefined, marks.items.length]} frustumCulled={false}>
+      <instancedMesh
+        ref={markMesh}
+        args={[undefined, undefined, marks.items.length]}
+        frustumCulled={false}
+        renderOrder={LAYER.marks}
+      >
         <boxGeometry args={[1, 0.004, 1]} />
         <meshBasicMaterial color={markColor} transparent opacity={0.55} depthWrite={false} />
       </instancedMesh>
@@ -155,6 +168,7 @@ export function Effects() {
             ringMeshes.current[i] = m;
           }}
           rotation-x={-Math.PI / 2}
+          renderOrder={LAYER.signal}
           visible={false}
         >
           <ringGeometry args={[0.86, 1, 48]} />

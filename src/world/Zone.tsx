@@ -17,6 +17,7 @@ import { kick } from './play';
 import { BugModel, IssueModel } from './Props';
 import { sound } from './sound';
 import { Upright } from './Upright';
+import { Flat, LAYER, ON_FLOOR } from './Floor';
 import { FONT_DISPLAY, FONT_MONO } from './fonts';
 import { targetId, useGame } from './store';
 import type { BodyTag, WorldProject } from './types';
@@ -81,18 +82,19 @@ export function Zone({
   return (
     <group>
       {/* platform */}
-      <mesh position={[cx, 0.02, cz]} rotation-x={-Math.PI / 2} receiveShadow>
+      <Flat layer="area" at={[cx, cz]}>
         <circleGeometry args={[radius, 48]} />
-        <meshStandardMaterial color={COLORS.panel} roughness={0.9} />
-      </mesh>
-      <mesh position={[cx, 0.03, cz]} rotation-x={-Math.PI / 2}>
+        <meshStandardMaterial color={COLORS.panel} roughness={0.9} {...ON_FLOOR} />
+      </Flat>
+      <Flat layer="paint" at={[cx, cz]}>
         <ringGeometry args={[radius - 0.08, radius, 64]} />
-        <meshBasicMaterial color={COLORS.cyan} />
-      </mesh>
+        <meshBasicMaterial color={COLORS.cyan} {...ON_FLOOR} />
+      </Flat>
 
       {/* sign on the ground in front of the gate. The camera never turns, so text faces it. */}
       <group position={[labelAt[0], 0.05, labelAt[1]]} rotation-x={-Math.PI / 2}>
         <Text
+          renderOrder={LAYER.text}
           font={FONT_MONO}
           position={[0, 1.4, 0]}
           fontSize={0.34}
@@ -103,6 +105,7 @@ export function Zone({
           {`ZONE 0${index + 1} / ${zone.about}`}
         </Text>
         <Text
+          renderOrder={LAYER.text}
           font={FONT_DISPLAY}
           position={[0, 0.25, 0]}
           fontSize={0.95}
@@ -114,6 +117,7 @@ export function Zone({
           {zone.name.toUpperCase()}
         </Text>
         <Text
+          renderOrder={LAYER.text}
           font={FONT_MONO}
           position={[0, 0.05, 0]}
           fontSize={0.34}
@@ -125,6 +129,7 @@ export function Zone({
           {projects.map((p) => p.title).join('   +   ')}
         </Text>
         <Text
+          renderOrder={LAYER.text}
           font={FONT_MONO}
           position={[0, -0.55, 0]}
           fontSize={0.32}

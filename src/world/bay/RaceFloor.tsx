@@ -17,6 +17,7 @@ import {
   type Mesh,
 } from 'three';
 import { COLORS } from '../config';
+import { Flat, LAYER, ON_FLOOR } from '../Floor';
 import { FONT_DISPLAY } from '../fonts';
 import { input } from '../input';
 import { time } from '../play';
@@ -126,35 +127,36 @@ export function RaceFloor() {
 
 /** Painted on the floor: the start, the lanes and the delivery point. */
 function CourseLines() {
-  const flat = -Math.PI / 2;
   return (
-    <group position={[0, 0.036, Z]}>
+    <>
       {span(-3.6, 3.6, 0.72).flatMap((z, i) =>
         [0, 1].map((k) => (
-          <mesh key={`${z} ${k}`} position={[COURSE.start + 1.5 + k * 0.72, 0, z]} rotation-x={flat}>
+          <Flat key={`${z} ${k}`} layer="paint" at={[COURSE.start + 1.5 + k * 0.72, Z + z]}>
             <planeGeometry args={[0.72, 0.72]} />
-            <meshBasicMaterial color={(i + k) % 2 ? COLORS.sand : '#1a2f57'} />
-          </mesh>
+            <meshBasicMaterial color={(i + k) % 2 ? COLORS.sand : '#1a2f57'} {...ON_FLOOR} />
+          </Flat>
         )),
       )}
       {span(COURSE.start + 5, COURSE.finish - 4, 2.9).map((x) => (
-        <mesh key={x} position={[x, 0, 0]} rotation-x={flat}>
+        <Flat key={x} layer="paint" at={[x, Z]}>
           <planeGeometry args={[1.5, 0.14]} />
-          <meshBasicMaterial color="#35588f" />
-        </mesh>
+          <meshBasicMaterial color="#35588f" {...ON_FLOOR} />
+        </Flat>
       ))}
-      <mesh position={[COURSE.finish, 0, 0]} rotation-x={flat}>
+      <Flat layer="paint" at={[COURSE.finish, Z]}>
+        <circleGeometry args={[COURSE.reach, 48]} />
+        <meshBasicMaterial color="#1f4a86" {...ON_FLOOR} />
+      </Flat>
+      <Flat layer="paintTop" at={[COURSE.finish, Z]}>
         <ringGeometry args={[COURSE.reach - 0.22, COURSE.reach, 48]} />
-        <meshBasicMaterial color={COLORS.sand} toneMapped={false} />
-      </mesh>
-      <mesh position={[COURSE.finish, -0.002, 0]} rotation-x={flat}>
-        <circleGeometry args={[COURSE.reach - 0.22, 40]} />
-        <meshBasicMaterial color="#1f4a86" />
-      </mesh>
+        <meshBasicMaterial color={COLORS.sand} {...ON_FLOOR} toneMapped={false} />
+      </Flat>
       <Text
+        renderOrder={LAYER.text}
         font={FONT_DISPLAY}
-        position={[COURSE.finish, 0.01, 0]}
-        rotation-x={flat}
+        position={[COURSE.finish, 0.03, Z]}
+        // read from behind the car, which arrives from the left
+        rotation={[-Math.PI / 2, 0, -Math.PI / 2]}
         fontSize={0.7}
         color={COLORS.sand}
         anchorX="center"
@@ -162,7 +164,7 @@ function CourseLines() {
       >
         DELIVER
       </Text>
-    </group>
+    </>
   );
 }
 
