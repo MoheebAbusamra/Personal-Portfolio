@@ -20,6 +20,7 @@ import {
   type Mesh,
   type Object3D,
 } from 'three';
+import { time } from '../play';
 import { paintFor } from './material';
 import { createRig, placePart, smooth, solveJoints, type Part } from './rig';
 
@@ -69,12 +70,12 @@ export function RobotModel({ anim }: { anim: RefObject<RobotAnim> }) {
     morph: 0,
   });
 
-  useFrame(({ clock }, rawDt) => {
-    const dt = Math.min(rawDt, 1 / 20);
+  useFrame(() => {
+    const dt = time.dt;
     const { speed, sinceFire, morph, forward, steer } = anim.current;
     const s = state.current;
     const j = rig.joints;
-    const t = clock.elapsedTime;
+    const t = time.now;
     const standing = 1 - smooth(morph);
 
     // ---- walk ----

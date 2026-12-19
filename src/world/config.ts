@@ -85,24 +85,23 @@ export const PLAYER = {
   spawn: [0, 1.2, 3] as [number, number, number],
   /** Looking away from the camera, at the Robotics Bay. */
   spawnYaw: Math.PI,
-  speed: 6.5,
-  sprint: 10,
+  speed: 5,
+  /** Holding Shift. */
+  sprint: 7.6,
   /** The capsule reaches from the ground to the top of the robot's head. */
   radius: 0.72,
   halfHeight: 0.4,
   fireCooldown: 0.13,
   /** Holding the trigger this long charges the strong shot. */
   chargeTime: 0.55,
-  /** A short burst that also slips through attacks. */
-  dash: { speed: 24, time: 0.17, cooldown: 0.75 },
   range: 45,
   /** Height of the blaster above the ground, where shots start. */
   muzzleHeight: 1.7,
   /** Car form: faster, no blaster. */
-  carSpeed: 12,
-  carSprint: 17,
+  carSpeed: 9,
+  carSprint: 13.5,
   /** Turning back into the robot faster than this leaps instead of stopping. */
-  leapSpeed: 7,
+  leapSpeed: 6,
   /** Seconds to transform either way. */
   transformTime: 1.05,
 };
