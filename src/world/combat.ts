@@ -3,7 +3,7 @@
  * the blaster. Nobody dies here. A hit throws you back and costs the combo.
  */
 import { create } from 'zustand';
-import { hitStop, kick, orders, player } from './play';
+import { kick, orders, player } from './play';
 import { sound } from './sound';
 
 export type HitKind = 'quick' | 'charged' | 'ram' | 'shock';
@@ -172,12 +172,12 @@ export function hurtPlayer(fromX: number, fromZ: number, force: number): boolean
   const dz = player.z - fromZ;
   const d = Math.hypot(dx, dz) || 1;
   orders.knock = { x: (dx / d) * force, z: (dz / d) * force };
-  player.safe = 1.1;
+  player.safe = 1.6;
+  player.hurt = 1.2;
   live.rest = 0;
   live.meter = useCombat.getState().powered ? live.meter : 0;
   useCombat.setState({ combo: 0, meter: live.meter });
-  hitStop(0.07);
-  kick(0.55);
+  kick(0.4);
   sound.hurt();
   return true;
 }

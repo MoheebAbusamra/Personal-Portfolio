@@ -5,7 +5,7 @@ import { useRapier } from '@react-three/rapier';
 import { AdditiveBlending, Vector3, type Group } from 'three';
 import { addCombo, bolts, foes, hurtPlayer } from '../combat';
 import { PAINT, spawnBurst, spawnFlash, spawnRing, spawnScorch } from '../fx';
-import { hitStop, kick, player, time } from '../play';
+import { kick, player, time } from '../play';
 import { sound } from '../sound';
 import type { BodyTag } from '../types';
 import { Piece } from './models';
@@ -52,12 +52,10 @@ export function Shots() {
             continue;
           land(b);
           addCombo(0.2);
-          hitStop(0.05);
           return;
         }
       } else if (Math.hypot(player.x - b.x, player.z - b.z) < 0.95 && player.y < 1.6) {
-        // a dash goes straight through
-        if (hurtPlayer(b.x - b.dx, b.z - b.dz, 8)) {
+        if (hurtPlayer(b.x - b.dx, b.z - b.dz, 5)) {
           land(b);
           return;
         }

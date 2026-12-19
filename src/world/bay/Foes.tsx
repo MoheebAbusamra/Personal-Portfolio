@@ -13,9 +13,10 @@ import { useRapier } from '@react-three/rapier';
 import { MathUtils, type Group, type Mesh, type MeshBasicMaterial } from 'three';
 import { foes, hurtPlayer, scramblers, setTip, throwBolt, type Foe, type Hit } from '../combat';
 import { COLORS } from '../config';
+import { LAYER } from '../Floor';
 import { FONT_MONO } from '../fonts';
 import { explode, PAINT, spawnBurst, spawnRing } from '../fx';
-import { hitStop, kick, player, slowTime, time, wrapAngle } from '../play';
+import { kick, player, time, wrapAngle } from '../play';
 import { sound } from '../sound';
 import { targetId, useGame } from '../store';
 import type { BodyTag } from '../types';
@@ -104,9 +105,7 @@ function useBody(id: string, home: [number, number], setup: { radius: number; hp
     body.alive = false;
     explode(body, 1.15);
     sound.explode();
-    kick(0.8);
-    hitStop(0.09);
-    slowTime(0.35, 0.45);
+    kick(0.6);
     setTip('');
     useGame.getState().hitTarget(id);
   };
@@ -117,7 +116,9 @@ function useBody(id: string, home: [number, number], setup: { radius: number; hp
     paint.color.setScalar(1 + Math.max(0, 1 - body.sinceHit / 0.1) * 5);
     const playing = useGame.getState().phase === 'playing';
     const d = distanceTo(body);
-    if (!body.awake && playing && d < WAKE) {
+    // one fight at a time, unless the visitor starts another
+    const busy = [...foes].some((f) => f.awake && f !== body);
+    if (!body.awake && playing && !busy && d < WAKE) {
       body.awake = true;
       sound.warn();
       spawnRing(body.x, body.z, 3, 0.5);
@@ -137,11 +138,11 @@ type ProblemProps = { id: string; home: [number, number] };
 
 // ---------- Collision ----------
 
-const RAM = { aim: 0.85, speed: 17, reach: 24, stunned: 2.5, crash: 4 };
+const RAM = { aim: 1.15, lock: 0.5, speed: 13, reach: 24, stunned: 3.4, crash: 4 };
 
 function Collision({ id, home }: ProblemProps) {
   const { world, rapier } = useRapier();
-  const { body, paint, damage, live } = useBody(id, home, { radius: 1.2, hp: 16, y: 0.8 });
+  const { body, paint, damage, live } = useBody(id, home, { radius: 1.2, hp: 11, y: 0.8 });
   const group = useRef<Group>(null);
   const lane = useRef<Mesh>(null);
   const mind = useRef({
@@ -191,7 +192,7 @@ function Collision({ id, home }: ProblemProps) {
       }
     } else if (m.state === 'aim') {
       // stops turning at the end, which is the moment to move
-      if (m.timer > 0.28) body.yaw += clamp(wrapAngle(angleTo(body) - body.yaw), -3.4 * dt, 3.4 * dt);
+      if (m.timer > RAM.lock) body.yaw += clamp(wrapAngle(angleTo(body) - body.yaw), -3.4 * dt, 3.4 * dt);
       lift = -0.12;
       if (Math.random() < dt * 40) {
         const back = { x: body.x - Math.sin(body.yaw) * 1.4, y: 0.4, z: body.z - Math.cos(body.yaw) * 1.4 };
@@ -218,7 +219,7 @@ function Collision({ id, home }: ProblemProps) {
       body.x += dir.x * step;
       body.z += dir.z * step;
       m.gone += step;
-      if (distanceTo(body) < 2.1 && player.y < 1.2) hurtPlayer(body.x - dir.x * 2, body.z - dir.z * 2, 17);
+      if (distanceTo(body) < 1.8 && player.y < 1.2) hurtPlayer(body.x - dir.x * 2, body.z - dir.z * 2, 11);
       const outside = Math.abs(body.x) > YARD.maxX + 1 || body.z < YARD.minZ - 1 || body.z > YARD.maxZ + 9;
       if (wall) {
         m.state = 'stunned';
@@ -232,7 +233,7 @@ function Collision({ id, home }: ProblemProps) {
         damage(RAM.crash);
       } else if (outside || m.gone > RAM.reach) {
         m.state = 'rest';
-        m.timer = 0.9;
+        m.timer = 1.7;
       }
     } else if (m.timer <= 0) {
       m.state = 'rest';
@@ -255,7 +256,13 @@ function Collision({ id, home }: ProblemProps) {
       <group ref={group} position={[home[0], 0, home[1]]}>
         <Piece name="collision" material={paint} />
         {/* where it is about to go */}
-        <mesh ref={lane} position={[0, 0.06, 7.4]} rotation-x={-Math.PI / 2} visible={false}>
+        <mesh
+          ref={lane}
+          position={[0, 0.06, 7.4]}
+          rotation-x={-Math.PI / 2}
+          renderOrder={LAYER.signal}
+          visible={false}
+        >
           <planeGeometry args={[2.1, 12]} />
           <meshBasicMaterial color={COLORS.sand} transparent depthWrite={false} toneMapped={false} />
         </mesh>
@@ -274,12 +281,24 @@ function keepSoft(b: Body, dt: number) {
 
 // ---------- NaN Reward ----------
 
+/** Quick shots until the cage gives in. */
+const CAGE = 8;
+
 function NanReward({ id, home }: ProblemProps) {
-  const { body, paint, damage, live } = useBody(id, home, { radius: 1.05, hp: 10, y: 1.5 });
+  const { body, paint, damage, live } = useBody(id, home, { radius: 1.15, hp: 6, y: 1.5 });
   const group = useRef<Group>(null);
   const core = useRef<Group>(null);
   const cage = useRef<Group>(null);
-  const mind = useRef({ shield: true, stunned: 0, shoot: 1.6, blink: 3, twitch: 0, around: 1, grow: 1 });
+  const mind = useRef({
+    shield: true,
+    cracks: 0,
+    stunned: 0,
+    shoot: 1.6,
+    blink: 3,
+    twitch: 0,
+    around: 1,
+    grow: 1,
+  });
 
   useEffect(() => {
     scramblers.add(body);
@@ -289,9 +308,11 @@ function NanReward({ id, home }: ProblemProps) {
     const m = mind.current;
     body.awake = true;
     if (m.shield) {
-      if (hit.kind === 'quick') return 'blocked';
+      // one strong shot opens it, and so do enough small ones
+      m.cracks += hit.kind === 'quick' ? 1 : CAGE;
+      if (m.cracks < CAGE) return 'blocked';
       m.shield = false;
-      m.stunned = 1.8;
+      m.stunned = 3;
       sound.shieldBreak();
       kick(0.35);
       spawnBurst(body, 40, 8, { color: PAINT.steel, size: 0.2 });
@@ -320,30 +341,24 @@ function NanReward({ id, home }: ProblemProps) {
       const d = distanceTo(body);
       const a = angleTo(body);
       const push = clamp(d - 7, -1, 1) * 3;
-      body.x += (Math.sin(a) * push + Math.cos(a) * m.around * 2.6) * dt;
-      body.z += (Math.cos(a) * push - Math.sin(a) * m.around * 2.6) * dt;
+      body.x += (Math.sin(a) * push + Math.cos(a) * m.around * 1.7) * dt;
+      body.z += (Math.cos(a) * push - Math.sin(a) * m.around * 1.7) * dt;
       m.shoot -= dt;
       m.blink -= dt;
       if (m.shoot <= 0) {
-        m.shoot = 2.3;
+        m.shoot = 3.2;
         m.grow = 1.35;
         sound.glitch();
         for (const spread of [-0.34, 0, 0.34]) {
           const dir = a + spread;
           const at = { x: body.x, y: 1.3, z: body.z, dx: Math.sin(dir), dz: Math.cos(dir) };
-          throwBolt({ ...at, speed: 9.5, owner: 'foe', shard: true, damage: 1 });
+          throwBolt({ ...at, speed: 7.5, owner: 'foe', shard: true, damage: 1 });
         }
       }
       if (m.blink <= 0) {
-        // it is somewhere else now, like a number that stopped making sense
+        // changes its mind, but stays in one piece and in sight
         m.blink = 2.6 + Math.random() * 1.6;
-        m.around = Math.random() < 0.5 ? 1 : -1;
-        spawnBurst(body, 14, 3, { size: 0.2, life: 0.35, weight: 0 });
-        body.x += (Math.random() - 0.5) * 8;
-        body.z += (Math.random() - 0.5) * 6;
-        keepInYard(body);
-        spawnBurst(body, 14, 3, { size: 0.2, life: 0.35, weight: 0 });
-        sound.glitch();
+        m.around *= -1;
       }
       keepInYard(body);
     }
@@ -357,6 +372,7 @@ function NanReward({ id, home }: ProblemProps) {
     m.grow = damp(m.grow, m.stunned > 0 ? 0.8 : 1, 8, dt);
     core.current.scale.setScalar(m.grow);
     cage.current.visible = m.shield;
+    cage.current.scale.setScalar(1 + m.cracks * 0.03);
     cage.current.rotation.set(time.now * 0.5, time.now * 0.8, 0);
     const y = 1.5 + Math.sin(time.now * 2) * 0.12 - (m.stunned > 0 ? 0.5 : 0);
     body.y = y;
@@ -383,7 +399,7 @@ function NanReward({ id, home }: ProblemProps) {
 /** What it can remember at once. */
 const MEMORY = 2;
 /** So many small hits of one kind before it has learned them. */
-const LESSON = 4;
+const LESSON = 5;
 
 /** Names a way of attacking, the way Overfit sees it. */
 function patternOf(hit: Hit, foe: Body): string {
@@ -399,7 +415,7 @@ function patternOf(hit: Hit, foe: Body): string {
 }
 
 function Overfit({ id, home }: ProblemProps) {
-  const { body, paint, damage, live } = useBody(id, home, { radius: 0.85, hp: 16, y: 1.4 });
+  const { body, paint, damage, live } = useBody(id, home, { radius: 0.95, hp: 11, y: 1.4 });
   const group = useRef<Group>(null);
   const note = useRef<{ text: string }>({ text: '' });
   const mind = useRef({
@@ -458,8 +474,8 @@ function Overfit({ id, home }: ProblemProps) {
     let side = 0;
     if (m.dodge > 0) {
       m.dodge -= dt;
-      body.x += m.dodgeX * 15 * dt;
-      body.z += m.dodgeZ * 15 * dt;
+      body.x += m.dodgeX * 12 * dt;
+      body.z += m.dodgeZ * 12 * dt;
       side = 1;
     } else if (fighting) {
       const a = angleTo(body);
@@ -470,20 +486,20 @@ function Overfit({ id, home }: ProblemProps) {
         m.around *= -1;
       }
       const push = clamp(d - 8, -1, 1) * 3.4;
-      body.x += (Math.sin(a) * push + Math.cos(a) * m.around * 3) * dt;
-      body.z += (Math.cos(a) * push - Math.sin(a) * m.around * 3) * dt;
+      body.x += (Math.sin(a) * push + Math.cos(a) * m.around * 2.2) * dt;
+      body.z += (Math.cos(a) * push - Math.sin(a) * m.around * 2.2) * dt;
       side = m.around * 0.5;
       m.shoot -= dt;
       if (m.shoot <= 0) {
-        m.shoot = 1.5;
+        m.shoot = 2.3;
         // it assumes the visitor keeps moving exactly like now
-        const flight = d / 13;
+        const flight = (d / 10) * 0.7;
         const dir = Math.atan2(
           player.x + player.vx * flight - body.x,
           player.z + player.vz * flight - body.z,
         );
         const at = { x: body.x, y: 1.6, z: body.z, dx: Math.sin(dir), dz: Math.cos(dir) };
-        throwBolt({ ...at, speed: 13, owner: 'foe', shard: false, damage: 1 });
+        throwBolt({ ...at, speed: 10, owner: 'foe', shard: false, damage: 1 });
         sound.zap();
       }
     }
