@@ -224,6 +224,18 @@ export const sound = {
     tone({ from: 110, to: 32, time: 0.35, gain: 0.7 });
     for (const f of [420, 633, 910]) tone({ type: 'square', from: vary(f), time: 0.2, gain: 0.05 });
   },
+  /** Car against car, from a nudge to a hard hit. */
+  bump(hard: number) {
+    hiss({
+      type: 'lowpass',
+      from: 700 + hard * 700,
+      to: 120,
+      time: 0.16 + hard * 0.16,
+      gain: 0.35 + hard * 0.4,
+    });
+    tone({ from: 130, to: 44, time: 0.18 + hard * 0.1, gain: 0.35 + hard * 0.35 });
+    for (const f of [310, 505]) tone({ type: 'square', from: vary(f), time: 0.1, gain: 0.03 + hard * 0.03 });
+  },
   explode() {
     hiss({ type: 'lowpass', from: 2400, to: 70, time: 0.85, gain: 1 });
     tone({ from: 95, to: 26, time: 0.7, gain: 0.9 });

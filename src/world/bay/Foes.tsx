@@ -397,9 +397,9 @@ function NanReward({ id, home }: ProblemProps) {
 // ---------- Overfit ----------
 
 /** What it can remember at once. */
-const MEMORY = 2;
+const MEMORY = 3;
 /** So many small hits of one kind before it has learned them. */
-const LESSON = 5;
+const LESSON = 3;
 
 /** Names a way of attacking, the way Overfit sees it. */
 function patternOf(hit: Hit, foe: Body): string {
@@ -415,7 +415,7 @@ function patternOf(hit: Hit, foe: Body): string {
 }
 
 function Overfit({ id, home }: ProblemProps) {
-  const { body, paint, damage, live } = useBody(id, home, { radius: 0.95, hp: 11, y: 1.4 });
+  const { body, paint, damage, live } = useBody(id, home, { radius: 0.95, hp: 14, y: 1.4 });
   const group = useRef<Group>(null);
   const note = useRef<{ text: string }>({ text: '' });
   const mind = useRef({
@@ -443,6 +443,8 @@ function Overfit({ id, home }: ProblemProps) {
         m.dodge = 0.2;
         m.dodgeX = right.x * way;
         m.dodgeZ = right.z * way;
+        // and it answers at once
+        m.shoot = Math.min(m.shoot, 0.45);
         sound.dash();
         spawnBurst(body, 8, 2, { size: 0.16, life: 0.3, weight: 0 });
         setTip('It learned that move. Change how you attack.');
@@ -454,7 +456,7 @@ function Overfit({ id, home }: ProblemProps) {
     if (seen >= LESSON) {
       // learning something new pushes the oldest thing out
       m.known.push(pattern);
-      m.lessons.clear();
+      m.lessons.delete(pattern);
       if (m.known.length > MEMORY) m.known.shift();
       note.current.text = `knows: ${m.known.join(' + ')}`;
     }
@@ -491,7 +493,7 @@ function Overfit({ id, home }: ProblemProps) {
       side = m.around * 0.5;
       m.shoot -= dt;
       if (m.shoot <= 0) {
-        m.shoot = 2.3;
+        m.shoot = 2;
         // it assumes the visitor keeps moving exactly like now
         const flight = (d / 10) * 0.7;
         const dir = Math.atan2(

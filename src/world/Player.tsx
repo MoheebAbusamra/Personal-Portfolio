@@ -24,6 +24,7 @@ import {
   type PerspectiveCamera,
 } from 'three';
 import { Piece } from './bay/models';
+import { bumpCars } from './bay/race';
 import { addCombo, firstFoe, foes, hurtPlayer, throwBolt, useCombat } from './combat';
 import { CAMERA, PLAYER } from './config';
 import { isTouch } from './device';
@@ -234,6 +235,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     s.knockX *= Math.exp(-6 * dt);
     s.knockZ *= Math.exp(-6 * dt);
     touchFoes(pos, dt, isCar);
+    if (mode.cargo && isCar) touchRival(pos);
 
     s.vy -= GRAVITY * dt;
     move.y = s.vy * dt;
@@ -491,6 +493,28 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       move.x -= (dx / d) * (reach - d);
       move.z -= (dz / d) * (reach - d);
     }
+  }
+
+  /** In the race the two cars push each other around. */
+  function touchRival(pos: { x: number; z: number }) {
+    const s = state.current;
+    const sin = Math.sin(s.yaw);
+    const cos = Math.cos(s.yaw);
+    const bump = bumpCars({
+      x: pos.x + move.x,
+      z: pos.z + move.z,
+      yaw: s.yaw,
+      vx: sin * s.v + s.knockX,
+      vz: cos * s.v + s.knockZ,
+    });
+    if (!bump) return;
+    move.x += bump.x;
+    move.z += bump.z;
+    // the part along the car changes its speed, the rest slides it sideways
+    const along = bump.dvx * sin + bump.dvz * cos;
+    s.v += along;
+    s.knockX += (bump.dvx - along * sin) * 0.8;
+    s.knockZ += (bump.dvz - along * cos) * 0.8;
   }
 
   function tracks(at: { x: number; z: number }, travelled: number, sliding: boolean) {

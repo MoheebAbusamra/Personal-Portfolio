@@ -10,7 +10,7 @@ import { kick, mode, orders, player, wrapAngle } from '../play';
 import { sound } from '../sound';
 import { boxesFor, COURSE, passable, WALLS, type Box } from './course';
 import { RACE_PAD } from './layout';
-import { createRival, SKILL, stepRival, type Rival } from './rival';
+import { bumpRival, carBox, createRival, parkRival, SKILL, stepRival, type Rival } from './rival';
 
 export type Stage =
   | 'off'
@@ -64,6 +64,8 @@ export const run = {
   /** Seconds until the next countdown step, or until the result shows. */
   timer: 0,
   sample: 0,
+  /** Seconds until the next bump may make a noise. */
+  bumped: 0,
 };
 
 /** The wall the visitor is about to place. */
@@ -187,6 +189,28 @@ export function wallAt(x: number, z: number, yaw: number): Box {
   };
 }
 
+/**
+ * The two cars bump into each other. Called with the place the car is about to
+ * take, it returns how far it has to give way and what that does to its speed.
+ */
+export function bumpCars(car: { x: number; z: number; yaw: number; vx: number; vz: number }) {
+  if (useRace.getState().stage !== 'run') return null;
+  const bump = bumpRival(run.rival, run.boxes, car);
+  if (!bump) return null;
+  if (bump.force > 1.5 && run.bumped <= 0) {
+    run.bumped = 0.3;
+    const hard = Math.min(1, bump.force / 9);
+    kick(0.15 + hard * 0.4);
+    sound.bump(hard);
+    spawnBurst({ x: bump.atX, y: 0.7, z: bump.atZ }, 6 + Math.round(hard * 16), 3 + hard * 5, {
+      color: PAINT.hot,
+      size: 0.08,
+      life: 0.4,
+    });
+  }
+  return bump;
+}
+
 /** Once a frame, in game time. */
 export function tickRace(dt: number) {
   const { stage, count, round } = useRace.getState();
@@ -207,7 +231,9 @@ export function tickRace(dt: number) {
   if (stage !== 'run') return;
   run.t += dt;
 
-  if (run.robotTime === null && stepRival(run.rival, run.boxes, SKILL[round]!, dt)) {
+  run.bumped -= dt;
+  if (run.robotTime !== null) parkRival(run.rival, run.boxes, dt);
+  else if (stepRival(run.rival, run.boxes, SKILL[round]!, dt, [carBox(player.x, player.z, player.yaw)])) {
     run.robotTime = run.t;
     delivered(run.rival.x, run.rival.z);
     if (run.youTime === null) sound.deliver(false);
