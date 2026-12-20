@@ -1,62 +1,283 @@
 ---
-/** Delivery Time: an order tracker whose arrival time comes from the model. */
+/**
+ * Delivery Time: an order tracker whose arrival time comes from the model.
+ * Change the distance, the traffic, the weather and the other orders, and the
+ * minutes follow.
+ */
 import '@fontsource-variable/nunito';
+import {
+  across,
+  curve,
+  FAR,
+  HIGH,
+  KM,
+  line,
+  LOW,
+  minutes,
+  NEAR,
+  ORDERS,
+  seen,
+  START,
+  straight,
+  TRAFFIC,
+  up,
+  WEATHER,
+} from '@/lib/delivery';
+
+const eta = minutes(START)[KM.indexOf(START.km)]!;
+const choices = [
+  { id: 'traffic', name: 'Road traffic', options: TRAFFIC },
+  { id: 'weather', name: 'Weather', options: WEATHER },
+  { id: 'orders', name: 'Other orders on the trip', options: ORDERS },
+] as const;
+const cars = [
+  [96, 120],
+  [140, 92],
+  [196, 60],
+  [118, 120],
+  [140, 70],
+  [230, 60],
+  [260, 82],
+  [168, 60],
+  [292, 100],
+] as const;
 ---
 
-<div class="dt" aria-hidden="true">
+<div class="dt" data-delivery data-weather={WEATHER[START.weather]} data-traffic={START.traffic}>
   <div class="dt__card">
-    <svg class="dt__map" viewBox="0 0 400 170">
-      <defs>
-        <pattern id="dt-streets" width="40" height="40" patternUnits="userSpaceOnUse">
-          <path d="M0 20 H40 M20 0 V40" stroke="#d3deeb" stroke-width="6" />
-        </pattern>
-      </defs>
-      <rect width="400" height="170" fill="#eaf0f6" />
-      <rect width="400" height="170" fill="url(#dt-streets)" />
-      <path class="dt__route" d="M60 120 H140 V60 H260 V100 H340" />
-      <circle class="dt__rider" r="9" cx="0" cy="0" />
-      <g transform="translate(60 120)">
-        <circle r="13" fill="#17212f" />
-        <path d="M-5 -4 v8 M0 -5 v10 M5 -4 v8" stroke="#fff" stroke-width="2" stroke-linecap="round" />
-      </g>
-      <g transform="translate(340 100)">
-        <circle r="13" fill="#1d5fd1" />
-        <path d="M-6 2 L0 -5 L6 2 V7 H-6 Z" fill="#fff" />
-      </g>
-    </svg>
-    <div class="dt__eta">
-      <span>Arriving in</span>
-      <strong>24 min</strong>
-      <span class="dt__pm">Predicted by the model, off by 3.07 min on average</span>
+    <div class="dt__map" aria-hidden="true">
+      <svg viewBox="0 0 400 170">
+        <defs>
+          <pattern id="dt-streets" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M0 20 H40 M20 0 V40" stroke="#d3deeb" stroke-width="6"></path>
+          </pattern>
+          <pattern
+            id="dt-rain"
+            width="22"
+            height="26"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(14)"
+          >
+            <path d="M5 2 V11 M16 14 V23" stroke="#5b7ba6" stroke-width="1.6" stroke-linecap="round"></path>
+          </pattern>
+          <pattern id="dt-wind" width="90" height="44" patternUnits="userSpaceOnUse">
+            <path
+              d="M6 12 H40 q8 0 8 -6 M34 32 H74 q8 0 8 -6"
+              fill="none"
+              stroke="#7f94b0"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            ></path>
+          </pattern>
+        </defs>
+        <rect width="400" height="170" fill="#eaf0f6"></rect>
+        <rect width="400" height="170" fill="url(#dt-streets)"></rect>
+        <path class="dt__road" d="M60 120 H140 V60 H260 V100 H340" pathLength="100" data-road></path>
+        <path class="dt__route" d="M60 120 H140 V60 H260 V100 H340"></path>
+        {cars.map(([x, y], i) => (
+          <rect
+            class="dt__jam"
+            data-from={Math.floor(i / 3) + 1}
+            x={x - 5}
+            y={y - 5}
+            width="10"
+            height="10"
+            rx="3"
+          />
+        ))}
+        <circle class="dt__rider" r="8"></circle>
+        <g transform="translate(60 120)">
+          <circle r="13" fill="#17212f"></circle>
+          <path d="M-5 -4 v8 M0 -5 v10 M5 -4 v8" stroke="#fff" stroke-width="2" stroke-linecap="round"></path>
+        </g>
+        <g data-home>
+          <circle r="13" fill="#1d5fd1"></circle>
+          <path d="M-6 2 L0 -5 L6 2 V7 H-6 Z" fill="#fff"></path>
+        </g>
+        <rect class="dt__sky--tint" width="400" height="170"></rect>
+        <rect class="dt__sky--lines" width="400" height="170"></rect>
+      </svg>
     </div>
-    <ol class="dt__steps">
-      <li class="is-done">Ordered</li>
-      <li class="is-done">Preparing</li>
-      <li class="is-now">On the way</li>
-      <li>Delivered</li>
-    </ol>
+    <p class="dt__eta">
+      <span>Arriving in</span>
+      <strong>
+        <output data-eta>{Math.round(eta)}</output> min
+      </strong>
+      <span class="dt__pm">Predicted by the model, off by 3.07 min on average</span>
+    </p>
+    <div class="dt__chart">
+      <div class="dt__plot" aria-hidden="true">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path class="dt__line" d={line(START)} data-line></path>
+          <path class="dt__curve" d={curve(START)} data-curve></path>
+        </svg>
+        <span class="dt__dot" data-dot style={`left: ${across(START.km)}%; top: ${up(eta)}%`}></span>
+        <span class="dt__name dt__name--curve" data-name-curve style={`top: ${up(minutes(START).at(-1)!)}%`}>
+          the model
+        </span>
+        <span class="dt__name" data-name-line style={`top: ${up(straight(START)[1]!)}%`}>
+          straight line
+        </span>
+        <span class="dt__tick" style="top: 0">
+          {HIGH} min
+        </span>
+        <span class="dt__tick" style="top: 100%">
+          {LOW}
+        </span>
+      </div>
+      <label class="dt__km">
+        <span>
+          Distance <b data-km>{START.km} km</b>
+        </span>
+        <input type="range" min={NEAR} max={FAR} step="1" value={START.km} name="km" />
+      </label>
+    </div>
+  </div>
+
+  <div class="dt__side">
+    {choices.map((choice) => (
+      <fieldset>
+        <legend>{choice.name}</legend>
+        <div>
+          {choice.options.map((option, i) => (
+            <label>
+              <input type="radio" name={choice.id} value={i} checked={i === START[choice.id]} />
+              <span>{option}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    ))}
+    <p class="dt__seen" role="status" data-seen>
+      {seen(START, START.km)} real orders in the data look like this one.
+    </p>
+    <p class="dt__note">
+      These are the trained model’s own answers, averaged over 600 test orders with only these four things
+      changed and no festival. The dashed line is Linear Regression, which can’t follow the jump near 10 km.
+    </p>
   </div>
 </div>
 
+<script>
+  import {
+    across,
+    curve,
+    FAR,
+    KM,
+    line,
+    minutes,
+    seen,
+    straight,
+    TRAFFIC,
+    up,
+    WEATHER,
+  } from '@/lib/delivery';
+
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('[data-delivery]');
+    if (!root) return;
+    const find = <T extends Element = HTMLElement>(what: string) => root.querySelector<T>(`[data-${what}]`)!;
+    const picked = (name: string) =>
+      Number(root.querySelector<HTMLInputElement>(`[name="${name}"]:checked`)!.value);
+    const slider = root.querySelector<HTMLInputElement>('[name="km"]')!;
+    const road = find<SVGPathElement>('road');
+    const home = find<SVGGElement>('home');
+    const eta = find('eta');
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let shown = Number(eta.textContent);
+    let frame = 0;
+
+    /** Counts to the new time instead of jumping there. */
+    const count = (to: number) => {
+      cancelAnimationFrame(frame);
+      const from = shown;
+      const start = performance.now();
+      const step = (now: number) => {
+        const k = still.matches ? 1 : Math.min(1, (now - start) / 260);
+        shown = from + (to - from) * k;
+        eta.textContent = String(Math.round(shown));
+        if (k < 1) frame = requestAnimationFrame(step);
+      };
+      step(start);
+    };
+
+    const draw = () => {
+      const km = Number(slider.value);
+      const mix = { traffic: picked('traffic'), weather: picked('weather'), orders: picked('orders') };
+      const all = minutes(mix);
+      const now = all[KM.indexOf(km)]!;
+      count(now);
+      root.dataset.weather = WEATHER[mix.weather];
+      root.dataset.traffic = String(mix.traffic);
+      find('km').textContent = `${km} km`;
+      slider.setAttribute('aria-valuetext', `${km} km, ${Math.round(now)} minutes`);
+      find<SVGPathElement>('curve').setAttribute('d', curve(mix));
+      find<SVGPathElement>('line').setAttribute('d', line(mix));
+      const dot = find('dot');
+      dot.style.left = `${across(km)}%`;
+      dot.style.top = `${up(now)}%`;
+      // the two names sit at the end of their lines, and keep out of each other's way
+      const ends = [up(all.at(-1)!), up(straight(mix)[1]!)] as const;
+      const gap = Math.max(0, 15 - Math.abs(ends[0] - ends[1])) / 2;
+      const away = ends[0] <= ends[1] ? -gap : gap;
+      find('name-curve').style.top = `${ends[0] + away}%`;
+      find('name-line').style.top = `${ends[1] - away}%`;
+      // the customer moves along the road
+      const share = 0.24 + 0.76 * (km / FAR);
+      const at = road.getPointAtLength(road.getTotalLength() * share);
+      home.setAttribute('transform', `translate(${at.x} ${at.y})`);
+      root.style.setProperty('--trip', `${share * 100 - 4}%`);
+      road.style.strokeDasharray = `${share * 100} 100`;
+      const like = seen(mix, km);
+      find('seen').textContent =
+        like < 20
+          ? `${like === 0 ? 'No' : `Only ${like}`} real order${like > 1 ? 's' : ''} in the data look${like > 1 ? '' : 's'} like this one, so here the model leans on the ones that come close.`
+          : `${like.toLocaleString('en-US')} real orders in the data look like this one.`;
+      root.setAttribute('aria-label', `${TRAFFIC[mix.traffic]} traffic, ${WEATHER[mix.weather]}`);
+    };
+
+    root.addEventListener('input', draw);
+    draw();
+  });
+</script>
+
 <style>
   .dt {
+    --trip: 50%;
     display: grid;
-    justify-items: center;
+    gap: var(--space-l);
+    align-items: center;
+    width: min(100%, 60rem);
+    margin-inline: auto;
+    text-align: left;
+  }
+
+  @media (min-width: 860px) {
+    .dt {
+      grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+      gap: var(--space-xl);
+    }
   }
 
   .dt__card {
-    width: min(100%, 26rem);
     overflow: hidden;
     border-radius: 26px;
     background: #fff;
     box-shadow: 0 30px 60px -30px rgb(29 95 209 / 0.55);
-    text-align: left;
   }
 
-  .dt__map {
+  .dt__map svg {
     display: block;
     width: 100%;
     height: auto;
+  }
+
+  .dt__road {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   .dt__route {
@@ -65,6 +286,19 @@ import '@fontsource-variable/nunito';
     stroke-width: 4;
     stroke-dasharray: 2 9;
     stroke-linecap: round;
+    opacity: 0.45;
+  }
+
+  .dt__jam {
+    fill: #17212f;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .dt[data-traffic='1'] .dt__jam[data-from='1'],
+  .dt[data-traffic='2'] .dt__jam:not([data-from='3']),
+  .dt[data-traffic='3'] .dt__jam {
+    opacity: 0.8;
   }
 
   .dt__rider {
@@ -77,31 +311,69 @@ import '@fontsource-variable/nunito';
 
   @keyframes dt-ride {
     from {
-      offset-distance: 5%;
+      offset-distance: 4%;
     }
     to {
-      offset-distance: 80%;
+      offset-distance: var(--trip);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .dt__rider {
       animation: none;
-      offset-distance: 55%;
+      offset-distance: calc(var(--trip) / 2);
     }
+  }
+
+  .dt__sky--lines {
+    fill: none;
+  }
+
+  .dt__sky--tint {
+    fill: transparent;
+    transition: fill 0.3s;
+  }
+
+  .dt[data-weather='Sunny'] .dt__sky--tint {
+    fill: rgb(255 226 130 / 0.12);
+  }
+
+  .dt[data-weather='Cloudy'] .dt__sky--tint {
+    fill: rgb(104 122 147 / 0.22);
+  }
+
+  .dt[data-weather='Fog'] .dt__sky--tint {
+    fill: rgb(240 244 249 / 0.42);
+  }
+
+  .dt[data-weather='Sandstorm'] .dt__sky--tint {
+    fill: rgb(206 172 116 / 0.3);
+  }
+
+  .dt[data-weather='Stormy'] .dt__sky--tint {
+    fill: rgb(70 92 124 / 0.24);
+  }
+
+  .dt[data-weather='Stormy'] .dt__sky--lines {
+    fill: url(#dt-rain);
+  }
+
+  .dt[data-weather='Windy'] .dt__sky--lines {
+    fill: url(#dt-wind);
   }
 
   .dt__eta {
     display: grid;
-    padding: 16px 22px 4px;
+    padding: 16px 22px 0;
     color: #4d5b6e;
     font-weight: 700;
   }
 
   .dt__eta strong {
     color: #17212f;
-    font-size: 2.4rem;
+    font-size: 2.6rem;
     font-weight: 900;
+    font-variant-numeric: tabular-nums;
     line-height: 1.05;
   }
 
@@ -110,30 +382,176 @@ import '@fontsource-variable/nunito';
     font-size: 0.85rem;
   }
 
-  .dt__steps {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-    margin: 0;
-    padding: 14px 22px 22px;
-    list-style: none;
-    font-size: 0.72rem;
-    font-weight: 800;
-    color: #6b7a8f;
+  .dt__chart {
+    padding: 22px 22px 14px;
   }
 
-  .dt__steps li {
-    padding-top: 8px;
-    border-top: 4px solid #d3deeb;
+  .dt__plot {
+    position: relative;
+    height: 128px;
+    margin-right: 5.6rem;
+    border-block: 1px solid var(--line-soft);
   }
 
-  .dt__steps .is-done {
-    border-color: #1d5fd1;
+  .dt__plot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .dt__curve,
+  .dt__line {
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .dt__curve {
+    stroke: #1d5fd1;
+  }
+
+  .dt__line {
+    stroke: #6b7a8f;
+    stroke-width: 1.5;
+    stroke-dasharray: 4 4;
+  }
+
+  .dt__dot {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #1d5fd1;
+    box-shadow: 0 0 0 3px #fff;
+    translate: -50% -50%;
+  }
+
+  .dt__name,
+  .dt__tick {
+    position: absolute;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
     color: #4d5b6e;
   }
 
-  .dt__steps .is-now {
-    border-image: linear-gradient(90deg, #1d5fd1 50%, #d3deeb 50%) 1;
+  .dt__name {
+    left: calc(100% + 8px);
+    translate: 0 -50%;
+  }
+
+  .dt__name--curve {
     color: #17212f;
+  }
+
+  .dt__tick {
+    left: 0;
+    padding-block: 5px;
+    font-weight: 600;
+  }
+
+  .dt__tick:last-child {
+    translate: 0 -100%;
+  }
+
+  .dt__km {
+    display: grid;
+    margin-right: 5.6rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #4d5b6e;
+  }
+
+  .dt__km span {
+    order: 1;
+  }
+
+  .dt__km b {
+    color: #17212f;
+  }
+
+  .dt__km input {
+    width: calc(100% + 20px);
+    height: 40px;
+    margin: 0 -10px;
+    accent-color: #1d5fd1;
+    cursor: pointer;
+  }
+
+  .dt__side {
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  fieldset {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    padding: 0;
+    font-weight: 800;
+  }
+
+  fieldset > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  fieldset label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  fieldset input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  fieldset span {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--line-soft);
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  fieldset input:hover + span {
+    box-shadow: inset 0 0 0 2px #1d5fd1;
+  }
+
+  fieldset input:checked + span {
+    background: #1d5fd1;
+    color: #fff;
+  }
+
+  fieldset input:focus-visible + span {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .dt__seen {
+    min-height: 2.8em;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .dt__note {
+    margin-top: calc(-1 * var(--space-s));
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
   }
 </style>

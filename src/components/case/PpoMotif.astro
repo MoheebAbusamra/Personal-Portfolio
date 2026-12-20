@@ -1,104 +1,455 @@
 ---
 /**
- * PPO on MuJoCo: a training dashboard over the simulator's checker floor.
- * The curves are an illustration of the shape of a study, not the real runs.
+ * PPO on MuJoCo: a training dashboard over the simulator's checker floor. The
+ * curves are the real test scores of the 96 runs. Pick a robot and one changed
+ * setting, and compare it with the baseline.
  */
-const W = 360;
-const H = 150;
-// smooth learning curves: fast learner, slow learner, unstable run, plateau
-function curve(rate: number, ceil: number, wobble: number, seed: number) {
-  const pts: string[] = [];
-  for (let i = 0; i <= 60; i++) {
-    const t = i / 60;
-    const y = ceil * (1 - Math.exp(-rate * t)) + wobble * Math.sin(i * 0.9 + seed) * t;
-    pts.push(`${(t * W).toFixed(1)},${(H - y * H).toFixed(1)}`);
-  }
-  return pts.join(' ');
-}
-const lines = [
-  { pts: curve(4.2, 0.86, 0.03, 1), color: '#e8d9b5' },
-  { pts: curve(2.1, 0.7, 0.025, 2), color: '#2dd4bf' },
-  { pts: curve(3, 0.55, 0.07, 3), color: '#38bdf8' },
-  { pts: curve(6, 0.32, 0.02, 4), color: '#94a3b8' },
-];
+import { AXES, curve, ROBOTS, run, SETTINGS } from '@/lib/ppo';
+
+const robot = ROBOTS[0];
+const setting = SETTINGS[0];
+const axis = AXES[robot.id];
+const series = [
+  { id: 'baseline', name: 'Baseline', run: run(robot.id, 'baseline') },
+  { id: 'changed', name: setting.name, run: run(robot.id, setting.id) },
+].map((s) => ({ ...s, ...curve(robot.id, s.run) }));
+const ticks = Array.from({ length: Math.floor(axis.top / axis.every) + 1 }, (_, i) => i * axis.every);
+const number = (n: number) => n.toLocaleString('en-US');
 ---
 
-<div class="ppo" aria-hidden="true">
+<div class="ppo" data-ppo>
   <div class="ppo__panel">
-    <div class="ppo__tabs">
-      <span class="is-on">SCALARS</span>
-      <span>episode_reward/mean</span>
-      <span class="ppo__run">96 runs</span>
+    <fieldset class="ppo__robots">
+      <legend class="visually-hidden">Robot</legend>
+      {ROBOTS.map((r) => (
+        <label>
+          <input type="radio" name="ppo-robot" value={r.id} checked={r === robot} />
+          <span>{r.name}</span>
+        </label>
+      ))}
+    </fieldset>
+
+    <div class="ppo__plot" data-plot>
+      <div class="ppo__ticks" aria-hidden="true" data-ticks>
+        {ticks.map((t) => (
+          <span style={`bottom: ${(t / axis.top) * 100}%`}>{number(t)}</span>
+        ))}
+      </div>
+      <svg
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Test score while the robot learns. The table below has the final scores."
+      >
+        {series.map((s) => (
+          <path class={`ppo__band ppo__band--${s.id}`} d={s.band} data-band={s.id} />
+        ))}
+        {series.map((s) => (
+          <path class={`ppo__line ppo__line--${s.id}`} d={s.line} data-line={s.id} />
+        ))}
+      </svg>
+      <span class="ppo__cross" data-cross hidden></span>
+      <p class="ppo__tip" data-tip hidden></p>
     </div>
-    <svg viewBox={`-8 -8 ${W + 16} ${H + 16}`} class="ppo__chart">
-      {[0.25, 0.5, 0.75].map((g) => (
-        <line x1="0" x2={W} y1={H * g} y2={H * g} class="ppo__grid" />
+    <p class="ppo__axis">
+      <span>test score while learning</span>
+      <span data-steps>300,000 steps</span>
+    </p>
+
+    <dl class="ppo__key">
+      {series.map((s) => (
+        <div class={`ppo__row ppo__row--${s.id}`} data-row={s.id}>
+          <dt data-name>{s.name}</dt>
+          <dd>
+            <strong data-mean>{number(s.run.mean)}</strong>
+            <span data-seeds>seeds ended on {s.run.final.map(number).join(', ')}</span>
+          </dd>
+        </div>
       ))}
-      {lines.map((l) => (
-        <polyline points={l.pts} stroke={l.color} />
-      ))}
-    </svg>
-    <p class="ppo__note">illustration · 4 environments × 3 seeds × 8 settings</p>
+    </dl>
+    <p class="ppo__found" role="status" data-found>
+      {setting.found}
+    </p>
+
+    <fieldset class="ppo__settings">
+      <legend>Change one setting</legend>
+      <div>
+        {SETTINGS.map((s) => (
+          <label>
+            <input type="radio" name="ppo-setting" value={s.id} checked={s === setting} />
+            <span>
+              {s.name} <small>{s.change}</small>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+    <p class="ppo__note">
+      Real logs of 96 runs. The line is the mean of three seeds, the band goes from the worst seed to the
+      best.
+    </p>
   </div>
-  <div class="ppo__floor"></div>
+  <div class="ppo__floor" aria-hidden="true"></div>
 </div>
+
+<script>
+  import { AXES, curve, ROBOTS, run, SETTINGS, type Curve, type Run } from '@/lib/ppo';
+
+  const number = (n: number) => Math.round(n).toLocaleString('en-US');
+
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('[data-ppo]');
+    if (!root) return;
+    const find = <T extends Element = HTMLElement>(what: string) => root.querySelector<T>(`[data-${what}]`)!;
+    const picked = (name: string) =>
+      root.querySelector<HTMLInputElement>(`[name="ppo-${name}"]:checked`)!.value;
+    const plot = find('plot');
+    const tip = find('tip');
+    const cross = find('cross');
+    let shown: { name: string; run: Run; curve: Curve }[] = [];
+
+    const draw = () => {
+      const robot = ROBOTS.find((r) => r.id === picked('robot')) ?? ROBOTS[0];
+      const setting = SETTINGS.find((s) => s.id === picked('setting')) ?? SETTINGS[0];
+      const axis = AXES[robot.id];
+      shown = (['baseline', 'changed'] as const).map((id) => {
+        const one = run(robot.id, id === 'baseline' ? 'baseline' : setting.id);
+        const drawn = curve(robot.id, one);
+        const name = id === 'baseline' ? 'Baseline' : setting.name;
+        find<SVGPathElement>(`band="${id}"`).setAttribute('d', drawn.band);
+        find<SVGPathElement>(`line="${id}"`).setAttribute('d', drawn.line);
+        const row = find(`row="${id}"`);
+        row.querySelector('[data-name]')!.textContent = name;
+        row.querySelector('[data-mean]')!.textContent = number(one.mean);
+        row.querySelector('[data-seeds]')!.textContent = `seeds ended on ${one.final.map(number).join(', ')}`;
+        return { name, run: one, curve: drawn };
+      });
+      const solved = robot.id === 'InvertedPendulum';
+      find('found').textContent = solved
+        ? 'Every setting solves this one. They only differ in how fast they get there.'
+        : setting.found;
+      find('steps').textContent = `${number(axis.steps)} steps`;
+      find('ticks').replaceChildren(
+        ...Array.from({ length: Math.floor(axis.top / axis.every) + 1 }, (_, i) => {
+          const tick = document.createElement('span');
+          tick.textContent = number(i * axis.every);
+          tick.style.bottom = `${((i * axis.every) / axis.top) * 100}%`;
+          return tick;
+        }),
+      );
+      hide();
+    };
+
+    const hide = () => {
+      tip.hidden = cross.hidden = true;
+    };
+
+    plot.addEventListener('pointermove', (e) => {
+      const box = plot.getBoundingClientRect();
+      const share = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
+      const robot = ROBOTS.find((r) => r.id === picked('robot')) ?? ROBOTS[0];
+      const step = share * AXES[robot.id].steps;
+      const near = (steps: number[]) =>
+        steps.reduce((best, s, i) => (Math.abs(s - step) < Math.abs(steps[best]! - step) ? i : best), 0);
+      const base = shown[0]!.run.steps;
+      const at = base[near(base)]!;
+      const left = (at / AXES[robot.id].steps) * 100;
+      cross.style.left = `${left}%`;
+      tip.style.left = `${left}%`;
+      tip.dataset.side = left > 55 ? 'left' : 'right';
+      tip.replaceChildren(`step ${number(at)}`);
+      for (const s of shown) {
+        const line = document.createElement('span');
+        line.textContent = `${s.name}: ${number(s.curve.mean[near(s.run.steps)]!)}`;
+        tip.append(line);
+      }
+      tip.hidden = cross.hidden = false;
+    });
+    plot.addEventListener('pointerleave', hide);
+    root.addEventListener('change', draw);
+    draw();
+  });
+</script>
 
 <style>
   .ppo {
+    --base: #4f9fe0;
     display: grid;
     justify-items: center;
-    width: min(100%, 40rem);
+    width: min(100%, 46rem);
     margin-inline: auto;
+    text-align: left;
   }
 
   .ppo__panel {
     position: relative;
     z-index: 1;
     width: 100%;
-    padding: 14px;
-    border: 1px solid rgb(230 237 247 / 0.14);
+    padding: clamp(14px, 2.4vw, 22px);
+    border: 1px solid var(--line-soft);
     border-radius: 4px;
     background: #161b25;
     font-family: 'IBM Plex Mono', monospace;
-    text-align: left;
+    font-size: 0.8rem;
   }
 
-  .ppo__tabs {
+  fieldset {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .ppo__robots {
     display: flex;
-    gap: 14px;
-    margin-bottom: 10px;
-    font-size: 0.72rem;
-    color: #93a1b8;
+    flex-wrap: wrap;
+    gap: 0 clamp(12px, 2.4vw, 22px);
+    margin-bottom: 18px;
   }
 
-  .ppo__tabs .is-on {
-    color: #e8d9b5;
-    border-bottom: 2px solid #e8d9b5;
+  .ppo__robots span {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    border-bottom: 2px solid transparent;
+    color: var(--ink-muted);
   }
 
-  .ppo__run {
-    margin-left: auto;
+  .ppo__robots input:checked + span {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 
-  .ppo__chart {
+  input:focus-visible + span {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .ppo__plot {
+    position: relative;
+    height: clamp(190px, 26vw, 270px);
+    margin-left: 3.4rem;
+    touch-action: pan-y;
+  }
+
+  .ppo__plot svg {
+    display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
+    overflow: visible;
   }
 
-  .ppo__chart polyline {
+  .ppo__ticks :global(span) {
+    position: absolute;
+    left: -3.4rem;
+    width: calc(100% + 3.4rem);
+    border-bottom: 1px solid rgb(230 237 247 / 0.09);
+    font-size: 0.7rem;
+    line-height: 1;
+    padding-bottom: 3px;
+    color: var(--ink-muted);
+  }
+
+  .ppo__line {
     fill: none;
-    stroke-width: 2.2;
+    stroke-width: 2;
     stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
   }
 
-  .ppo__grid {
-    stroke: rgb(230 237 247 / 0.08);
+  .ppo__line--baseline {
+    stroke: var(--base);
+  }
+
+  .ppo__line--changed {
+    stroke: var(--accent);
+  }
+
+  .ppo__band--baseline {
+    fill: var(--base);
+    opacity: 0.18;
+  }
+
+  .ppo__band--changed {
+    fill: var(--accent);
+    opacity: 0.16;
+  }
+
+  .ppo__cross {
+    position: absolute;
+    inset-block: 0;
+    width: 1px;
+    background: var(--ink-muted);
+    pointer-events: none;
+  }
+
+  .ppo__tip {
+    position: absolute;
+    top: 0;
+    display: grid;
+    gap: 2px;
+    padding: 8px 10px;
+    border: 1px solid var(--line-soft);
+    border-radius: 4px;
+    background: #0d1118;
+    color: var(--ink-muted);
+    font-size: 0.72rem;
+    white-space: nowrap;
+    pointer-events: none;
+    translate: 10px 0;
+  }
+
+  .ppo__tip[hidden],
+  .ppo__cross[hidden] {
+    display: none;
+  }
+
+  .ppo__tip[data-side='left'] {
+    translate: calc(-100% - 10px) 0;
+  }
+
+  .ppo__tip :global(span) {
+    color: var(--ink);
+  }
+
+  .ppo__axis {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 0 0 3.4rem;
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+  }
+
+  .ppo__key {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 10px 20px;
+    margin-top: 20px;
+  }
+
+  .ppo__row {
+    display: grid;
+    gap: 4px;
+    padding-left: 14px;
+    border-left: 3px solid var(--base);
+  }
+
+  .ppo__row--changed {
+    border-color: var(--accent);
+  }
+
+  .ppo__row dt {
+    color: var(--ink-muted);
+  }
+
+  .ppo__row dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    margin: 0;
+    font-size: 0.72rem;
+    color: var(--ink-muted);
+  }
+
+  .ppo__row strong {
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+
+  .ppo__found {
+    min-height: 2.8em;
+    margin-top: 14px;
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  .ppo__settings {
+    margin-top: 8px;
+  }
+
+  .ppo__settings legend {
+    padding: 0;
+    color: var(--ink-muted);
+  }
+
+  .ppo__settings div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .ppo__settings span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: center;
+    gap: 0 8px;
+    min-height: 44px;
+    padding: 4px 12px;
+    border: 1px solid var(--line-soft);
+    border-radius: 4px;
+  }
+
+  .ppo__settings small {
+    font-size: 0.68rem;
+    color: var(--ink-muted);
+  }
+
+  .ppo__settings input:hover + span {
+    border-color: var(--ink-muted);
+  }
+
+  .ppo__settings input:checked + span {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .ppo__settings input:checked + span small {
+    color: inherit;
+  }
+
+  @media (max-width: 560px) {
+    .ppo__settings div {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ppo__settings label:last-child {
+      grid-column: 1 / -1;
+    }
+
+    .ppo__settings span {
+      height: 100%;
+      padding-inline: 10px;
+      font-size: 0.72rem;
+      line-height: 1.3;
+    }
   }
 
   .ppo__note {
-    margin-top: 6px;
-    font-size: 0.68rem;
-    color: #5f6d84;
+    margin-top: 14px;
+    font-size: 0.7rem;
+    line-height: 1.5;
+    color: var(--ink-muted);
   }
 
   /* MuJoCo's blue checker floor in perspective */

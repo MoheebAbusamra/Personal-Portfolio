@@ -1,0 +1,45 @@
+---
+/**
+ * Factory fleet: what tuning did on halls no policy had ever seen, and how the
+ * learned policies compare with a planner that has the map. Every number is a
+ * mean over five training seeds, from the project's docs/phase2/rl-scenarios.md.
+ */
+import BarList from './BarList.astro';
+import ShiftList from './ShiftList.astro';
+
+const change = { from: 'default', to: 'tuned' };
+const tuning = [
+  { what: 'Double DQN, Python', ...change, a: 53, b: 70 },
+  { what: 'PPO, Python', ...change, a: 62, b: 72 },
+  { what: 'PPO, C and Rust', ...change, a: 66, b: 73 },
+  { what: 'Double DQN, C and Rust', ...change, a: 66, b: 67 },
+];
+const trips = [
+  { label: 'A* with a map', value: 95 },
+  { label: 'Double DQN, tuned', value: 83, hit: true },
+  { label: 'PPO, tuned', value: 68, hit: true },
+];
+---
+
+<div class="ev">
+  <ShiftList
+    title="What tuning did in halls they had never seen"
+    note="Goals reached out of 100, with nothing moving in the hall. Mean of five training seeds."
+    rows={tuning}
+    low={40}
+    high={80}
+    unit="%"
+  />
+  <BarList
+    title="Learned driving against a planner"
+    note="Trips finished out of 100 on the real factory map, with a forklift and two workers moving. The learned policies are the Python ones."
+    rows={trips}
+  />
+</div>
+
+<style>
+  .ev {
+    display: grid;
+    gap: var(--space-xl);
+  }
+</style>

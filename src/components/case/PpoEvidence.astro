@@ -1,0 +1,18 @@
+---
+/** PPO: how far the policy really moved in one update, next to the limit it was given. */
+import BarList from './BarList.astro';
+import data from '@/data/ppo-runs.json';
+
+const rows = [
+  { label: 'Limit 1.3', value: data.ratio['clip_0.3'], hit: true },
+  { label: 'Limit 1.2, the baseline', value: data.ratio.baseline },
+  { label: 'Limit 1.1', value: data.ratio['clip_0.1'] },
+];
+---
+
+<BarList
+  title="The clip limit is not a wall"
+  note="The largest probability ratio in any run with that limit. Clipping takes away the reason to go further, it does not stop the policy."
+  rows={rows}
+  digits={1}
+/>

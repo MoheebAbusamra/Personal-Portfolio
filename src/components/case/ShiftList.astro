@@ -1,0 +1,174 @@
+---
+/** What changes between two cases: a row for each thing, a dot for before and one for after. */
+interface Row {
+  what: string;
+  from: string;
+  to: string;
+  a: number;
+  b: number;
+}
+interface Props {
+  title: string;
+  note: string;
+  rows: Row[];
+  low: number;
+  high: number;
+  unit: string;
+}
+const { title, note, rows, low, high, unit } = Astro.props;
+const at = (n: number) => `${(((n - low) / (high - low)) * 100).toFixed(2)}%`;
+---
+
+<figure class="shift">
+  <figcaption>
+    <strong>{title}</strong>
+    <span>{note}</span>
+  </figcaption>
+  <ul role="list">
+    {rows.map((s) => (
+      <li>
+        <p>
+          <b>{s.what}</b>
+          <span>
+            {s.from} <i aria-label="to">→</i> {s.to}
+          </span>
+        </p>
+        <div class="shift__track" style={`--a: ${at(s.a)}; --b: ${at(s.b)}`}>
+          <span class="shift__line" aria-hidden="true" />
+          <span class="shift__dot shift__dot--a">
+            <em>{s.a}</em>
+          </span>
+          <span class="shift__dot shift__dot--b">
+            <em>{s.b}</em>
+          </span>
+        </div>
+      </li>
+    ))}
+  </ul>
+  <p class="shift__axis" aria-hidden="true">
+    <span>
+      {low}
+      {unit}
+    </span>
+    <span>
+      {high}
+      {unit}
+    </span>
+  </p>
+</figure>
+
+<style>
+  figcaption {
+    display: grid;
+    gap: 4px;
+    margin-bottom: var(--space-m);
+  }
+
+  figcaption strong {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    line-height: 1.2;
+  }
+
+  figcaption span {
+    color: var(--ink-muted);
+    font-size: var(--step--1);
+  }
+
+  .shift ul {
+    display: grid;
+    gap: var(--space-s);
+    padding: 0;
+    list-style: none;
+  }
+
+  .shift li {
+    display: grid;
+    gap: 4px var(--space-m);
+    align-items: center;
+  }
+
+  .shift li p {
+    display: grid;
+    font-size: var(--step--1);
+    line-height: 1.35;
+    color: var(--ink-muted);
+  }
+
+  .shift b {
+    color: var(--ink);
+  }
+
+  .shift i {
+    font-style: normal;
+  }
+
+  .shift__track {
+    position: relative;
+    height: 44px;
+    background: linear-gradient(var(--line-soft), var(--line-soft)) center / 100% 1px no-repeat;
+  }
+
+  .shift__line {
+    position: absolute;
+    top: calc(50% - 2px);
+    left: var(--a);
+    width: calc(var(--b) - var(--a));
+    height: 4px;
+    background: color-mix(in srgb, var(--accent) 45%, var(--bg-raised));
+  }
+
+  .shift__dot {
+    position: absolute;
+    top: calc(50% - 8px);
+    left: calc(var(--a) - 8px);
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--bg-raised);
+    box-shadow:
+      inset 0 0 0 3px var(--accent),
+      0 0 0 2px var(--bg);
+  }
+
+  .shift__dot--b {
+    left: calc(var(--b) - 8px);
+    background: var(--accent);
+  }
+
+  .shift__dot em {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + 7px);
+    translate: 0 -50%;
+    padding-inline: 4px;
+    background: var(--bg);
+    font-style: normal;
+    font-weight: 800;
+    font-size: var(--step--1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shift__dot--b em {
+    right: auto;
+    left: calc(100% + 7px);
+  }
+
+  .shift__axis {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--space-2xs);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  @media (min-width: 640px) {
+    .shift li {
+      grid-template-columns: 12rem minmax(0, 1fr);
+    }
+
+    .shift__axis {
+      margin-left: calc(12rem + var(--space-m));
+    }
+  }
+</style>

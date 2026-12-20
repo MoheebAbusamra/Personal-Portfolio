@@ -71,15 +71,15 @@ export interface Person {
 }
 
 /** A crowd with the right shape however small it is, in a random order. */
-export function crowd(size: number, high: number): Person[] {
+export function crowd(size: number, high: number, random = Math.random): Person[] {
   const spread = (count: number, shift: number, isHigh: boolean) =>
     Array.from({ length: count }, (_, i): Person => {
-      const jitter = 0.5 + (Math.random() - 0.5) * 0.7;
+      const jitter = 0.5 + (random() - 0.5) * 0.7;
       return { score: quantile((i + jitter) / count) + shift, high: isHigh };
     });
   const all = [...spread(size - high, 0, false), ...spread(high, APART, true)];
   for (let i = all.length - 1; i > 0; i--) {
-    const k = Math.floor(Math.random() * (i + 1));
+    const k = Math.floor(random() * (i + 1));
     [all[i], all[k]] = [all[k]!, all[i]!];
   }
   return all;
