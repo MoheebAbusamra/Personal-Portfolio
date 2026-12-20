@@ -382,7 +382,7 @@
   display: none;
 }
 
-.hud__dash {
+.hud__faster {
   display: none;
 }
 
@@ -502,6 +502,38 @@
   justify-items: start;
   padding: 0.6rem 0.8rem;
   background: color-mix(in srgb, var(--bg) 80%, transparent);
+}
+
+.race__map {
+  position: absolute;
+  top: 4.4rem;
+  right: var(--space-s);
+  width: clamp(10rem, 22vw, 19rem);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+}
+
+.race__map-floor {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.4;
+}
+
+.race__map-wall {
+  fill: var(--ink-muted);
+}
+
+.race__map-goal {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.5;
+}
+
+.race__map-robot {
+  fill: var(--line);
+}
+
+.race__map-you {
+  fill: var(--accent);
 }
 
 .race__count {
@@ -634,7 +666,7 @@
     grid-template-columns: 1fr;
   }
 
-  .hud__dash {
+  .hud__faster {
     position: absolute;
     right: var(--space-s);
     bottom: calc(var(--space-l) + 60px);
@@ -664,7 +696,7 @@
   }
 
   /* nothing to drive while a panel is open */
-  .hud:has(.race__panel, .race__build) :is(.hud__stick, .hud__dash) {
+  .hud:has(.race__panel, .race__build) :is(.hud__stick, .hud__faster) {
     display: none;
   }
 
@@ -786,6 +818,12 @@
 
   .race__clock .race__times dd {
     font-size: var(--step-1);
+  }
+
+  .race__map {
+    top: 7.4rem;
+    right: var(--space-xs);
+    width: 10rem;
   }
 
   .hud__toast {

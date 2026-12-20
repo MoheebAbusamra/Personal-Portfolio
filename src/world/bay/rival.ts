@@ -39,9 +39,9 @@ export interface Skill {
 
 /** Round by round, tuned so the times end close to a visitor's. */
 export const SKILL: readonly Skill[] = [
-  { top: 10.4, accel: 8 },
-  { top: 12, accel: 14 },
-  { top: 11, accel: 12 },
+  { top: 9.2, accel: 7 },
+  { top: 9.6, accel: 12 },
+  { top: 9.2, accel: 11 },
 ];
 
 export function createRival(): Rival {

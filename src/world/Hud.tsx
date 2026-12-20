@@ -190,7 +190,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
                 </dd>
               </div>
               <div>
-                <dt>dash, boost</dt>
+                <dt>go faster</dt>
                 <dd>
                   <kbd>shift</kbd>
                 </dd>
@@ -210,8 +210,8 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
                 <dd>tap the robot button</dd>
               </div>
               <div>
-                <dt>dash, boost</dt>
-                <dd>the dash button</dd>
+                <dt>go faster</dt>
+                <dd>hold the run button</dd>
               </div>
               <div>
                 <dt>open</dt>
@@ -244,16 +244,15 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
       {phase === 'playing' && (
         <button
           type="button"
-          className="hud__dash"
+          className="hud__faster"
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
-            input.dashQueued = true;
             input.sprint = true;
           }}
           onPointerUp={() => (input.sprint = false)}
           onPointerCancel={() => (input.sprint = false)}
         >
-          {form === 'car' ? 'boost' : 'dash'}
+          {form === 'car' ? 'boost' : 'run'}
         </button>
       )}
 

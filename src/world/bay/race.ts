@@ -76,6 +76,7 @@ const CLEAR = 5;
 /** Half the width a car needs. */
 const CAR_WIDTH = 1.05;
 
+/** From above, only to place walls and to show both paths afterwards. */
 const VIEW = { x: 0, z: COURSE.z, width: COURSE.halfX * 2 + 2, depth: COURSE.halfZ * 2 + 2, room: 0 };
 const VIEW_PANEL = { ...VIEW, room: 0.36 };
 const VIEW_BUILD = { ...VIEW, room: 0.14 };
@@ -95,8 +96,8 @@ function lineUp() {
   orders.place = { x: COURSE.start, z: COURSE.z + COURSE.lane, yaw: Math.PI / 2, car: true };
   mode.control = 'still';
   mode.cargo = true;
-  // the first round is seen from behind the car, the others from above
-  mode.overhead = round === 0 ? null : VIEW_PANEL;
+  // every round is driven from behind the car
+  mode.overhead = null;
 }
 
 export function openRace() {
@@ -127,7 +128,6 @@ export function startRound() {
   }
   if (round === 2 && walls.length < WALLS) return;
   lineUp();
-  if (mode.overhead) mode.overhead = VIEW;
   run.timer = 0.75;
   useRace.setState({ stage: 'countdown', count: 3, note: '' });
   sound.count(false);

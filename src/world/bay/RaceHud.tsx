@@ -1,8 +1,9 @@
 /** The race's panels and clock, in HTML over the canvas. */
 import { useEffect, useRef, type ReactNode } from 'react';
+import { player } from '../play';
 import { markLeavingForProject, pose } from '../save';
 import type { WorldProject } from '../types';
-import { WALLS } from './course';
+import { COURSE, SHELVES, WALLS, type Box } from './course';
 import { RACE_PAD } from './layout';
 import {
   leaveRace,
@@ -28,9 +29,9 @@ const TEXT = [
   {
     name: 'Shelves',
     brief:
-      'Now you look down on the whole floor. The robot does not. It feels 24 distances around it, drawn as thin lines, and has to find the way with those.',
-    drive: 'Your keys now point where the car goes: W is up, D is right. Shift still boosts.',
-    driveTouch: 'The stick now points where the car goes.',
+      'You have the map in the corner. The robot does not. It feels 24 distances around it, drawn as thin lines, and has to find the way with those.',
+    drive: 'Same car, same keys. Go around the shelves.',
+    driveTouch: 'Same car, same stick. Go around the shelves.',
   },
   {
     name: 'Your walls',
@@ -69,6 +70,7 @@ export function RaceHud({ fleet }: { fleet: WorldProject | undefined }) {
   return (
     <>
       {(stage === 'countdown' || stage === 'run') && <Clock />}
+      {(stage === 'countdown' || stage === 'run') && <FloorMap round={round} walls={walls} />}
       {stage === 'countdown' && (
         <p className="race__count" key={count} aria-live="assertive">
           {count}
@@ -76,7 +78,7 @@ export function RaceHud({ fleet }: { fleet: WorldProject | undefined }) {
       )}
 
       {stage === 'brief' && (
-        <Panel aside={round === 0} kicker={`round ${round + 1} of ${ROUNDS}`} title={text.name}>
+        <Panel aside kicker={`round ${round + 1} of ${ROUNDS}`} title={text.name}>
           <p>{text.brief}</p>
           <p className="race__small">
             <span className="hud__keyboard-only">{text.drive}</span>
@@ -248,6 +250,51 @@ function Panel({
       </h2>
       {children}
     </section>
+  );
+}
+
+/** The whole floor in the corner, which is the visitor's advantage. */
+function FloorMap({ round, walls }: { round: number; walls: readonly Box[] }) {
+  const you = useRef<SVGGElement>(null);
+  const robot = useRef<SVGCircleElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const show = () => {
+      const turn = 180 - (player.yaw * 180) / Math.PI;
+      you.current?.setAttribute('transform', `translate(${player.x} ${player.z}) rotate(${turn})`);
+      robot.current?.setAttribute('cx', String(run.rival.x));
+      robot.current?.setAttribute('cy', String(run.rival.z));
+      frame = requestAnimationFrame(show);
+    };
+    show();
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const { halfX, halfZ, z, finish, reach } = COURSE;
+  const boxes = round === 1 ? SHELVES : round === 2 ? walls : [];
+  return (
+    <svg
+      className="race__map"
+      viewBox={`${-halfX - 0.5} ${z - halfZ - 0.5} ${halfX * 2 + 1} ${halfZ * 2 + 1}`}
+      aria-hidden="true"
+    >
+      <rect className="race__map-floor" x={-halfX} y={z - halfZ} width={halfX * 2} height={halfZ * 2} />
+      <circle className="race__map-goal" cx={finish} cy={z} r={reach} />
+      {boxes.map((b, i) => (
+        <rect
+          key={i}
+          className="race__map-wall"
+          x={-b.hx}
+          y={-b.hz}
+          width={b.hx * 2}
+          height={b.hz * 2}
+          transform={`translate(${b.x} ${b.z}) rotate(${(-b.yaw * 180) / Math.PI})`}
+        />
+      ))}
+      <circle ref={robot} className="race__map-robot" r={0.95} />
+      <g ref={you}>
+        <path className="race__map-you" d="M0 -1.7L1.25 1.4L0 0.7L-1.25 1.4Z" />
+      </g>
+    </svg>
   );
 }
 
