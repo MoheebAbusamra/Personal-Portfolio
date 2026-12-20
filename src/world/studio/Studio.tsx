@@ -15,7 +15,7 @@ import { Pieces } from '../models';
 import { Pedestal } from '../Pedestal';
 import { useGame } from '../store';
 import type { WorldProject } from '../types';
-import { Booking } from './Booking';
+import { BookingWall } from './BookingWall';
 import { StudioFoes } from './Foes';
 import {
   BARRIERS,
@@ -87,7 +87,7 @@ export function Studio({ zone, projects }: { zone: ZoneConfig; projects: WorldPr
       ))}
       <ChallengePad zone={zone} open={open} />
 
-      <Booking />
+      <BookingWall />
       <StudioFoes />
     </group>
   );

@@ -31,7 +31,7 @@ const WEST = PITCH.x - PITCH.halfX;
 const EAST = PITCH.x + PITCH.halfX;
 const STATIC: BodyTag = { kind: 'static' };
 
-export function Football() {
+export function Pitch() {
   const finished = useGame((s) => s.finished);
   const pitch = useRef<Group>(null);
   useFrame(() => {

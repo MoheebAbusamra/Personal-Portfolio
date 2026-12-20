@@ -102,6 +102,10 @@ npx @gltf-transform/cli meshopt public/models/lab.glb public/models/lab.glb --le
 
 No em dashes. No semicolons in written copy. No filler. `npm run check:copy` enforces the first two and runs as part of `npm run build`.
 
+## File names
+
+No two scripts in a folder may differ only in upper and lower case, like `Scan.tsx` and `scan.ts`. Windows opens the wrong one. `npm run check:names` looks for them and runs as part of `npm run build`.
+
 ## Error pages
 
 - `404.html` is served automatically by Cloudflare Pages for unknown routes.

@@ -11,7 +11,7 @@ import { Effects } from './Effects';
 import { tickEnding } from './ending';
 import { Flat, ON_FLOOR } from './Floor';
 import { Chessboard } from './hub/Chessboard';
-import { Football } from './hub/Football';
+import { Pitch } from './hub/Pitch';
 import { Hub } from './hub/Hub';
 import { TitleBlock } from './hub/TitleBlock';
 import { Lab } from './lab/Lab';
@@ -70,7 +70,7 @@ export function Scene({ projects }: { projects: WorldProject[] }) {
       <Ground />
       <Hub />
       <Chessboard />
-      <Football />
+      <Pitch />
       <TitleBlock />
 
       {ZONES.map((zone) => {

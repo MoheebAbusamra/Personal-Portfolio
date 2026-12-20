@@ -31,7 +31,7 @@ import {
   SCREENS,
   STAGE,
 } from './layout';
-import { Scan } from './Scan';
+import { Scanner } from './Scanner';
 import { ARCH } from './scan';
 
 const WALLS = wallsOf(HALL);
@@ -84,7 +84,7 @@ export function Lab({ zone, projects }: { zone: ZoneConfig; projects: WorldProje
       ))}
       <ChallengePad zone={zone} open={open} />
 
-      <Scan />
+      <Scanner />
       <LabFoes />
     </group>
   );

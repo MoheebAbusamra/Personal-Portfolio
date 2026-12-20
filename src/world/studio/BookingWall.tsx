@@ -40,7 +40,7 @@ const SAYS: Record<SlotState, readonly [words: string, color: string]> = {
   double: ['double booked', '#ff8a7d'],
 };
 
-export function Booking() {
+export function BookingWall() {
   const stage = useBooking((s) => s.stage);
   const on = stage === 'brief' || stage === 'run';
   useFrame(() => tickBooking(time.dt));

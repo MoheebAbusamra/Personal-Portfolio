@@ -79,7 +79,7 @@ function tintRider(i: number, c: Color) {
   c.copy(LOOK[(useScan.getState().stage !== 'off' && belt.riders[i]?.verdict) || 'new']);
 }
 
-export function Scan() {
+export function Scanner() {
   useFrame(() => tickScan(time.dt));
   return (
     <>
