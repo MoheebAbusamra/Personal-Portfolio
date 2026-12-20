@@ -1,14 +1,12 @@
 /** The race's panels and clock, in HTML over the canvas. */
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { player } from '../play';
-import { markLeavingForProject, pose } from '../save';
+import { CaseStudy, LeaveButton, Panel } from '../Panel';
 import type { WorldProject } from '../types';
 import { COURSE, SHELVES, WALLS, type Box } from './course';
-import { RACE_PAD } from './layout';
 import {
-  leaveRace,
   nextRound,
-  openRace,
+  raceAgain,
   placeWall,
   ROUNDS,
   run,
@@ -167,12 +165,8 @@ export function RaceHud({ fleet }: { fleet: WorldProject | undefined }) {
             </p>
           )}
           <div className="race__actions">
-            {fleet && (
-              <a className="hud__start" href={fleet.href} data-astro-reload onClick={toProject}>
-                Open the case study
-              </a>
-            )}
-            <button type="button" className="hud__btn" onClick={openRace}>
+            {fleet && <CaseStudy project={fleet} />}
+            <button type="button" className="hud__btn" onClick={raceAgain}>
               Race again
             </button>
             <Leave />
@@ -181,13 +175,6 @@ export function RaceHud({ fleet }: { fleet: WorldProject | undefined }) {
       )}
     </>
   );
-}
-
-function toProject() {
-  // the next visit continues from the hall, not from the middle of a race
-  leaveRace();
-  Object.assign(pose, { x: RACE_PAD.x, z: RACE_PAD.z + 3, yaw: Math.PI });
-  markLeavingForProject();
 }
 
 function verdict(r: Result) {
@@ -211,47 +198,7 @@ function Times({ result }: { result: Result }) {
   );
 }
 
-function Leave() {
-  return (
-    <button type="button" className="hud__btn" onClick={leaveRace}>
-      Leave the race
-    </button>
-  );
-}
-
-function Panel({
-  kicker,
-  title,
-  low = false,
-  aside = false,
-  wide = false,
-  children,
-}: {
-  kicker: string;
-  title: string;
-  /** A little narrower, so the paths on the floor can be seen. */
-  low?: boolean;
-  /** Moves to the right on wide screens, clear of the car. */
-  aside?: boolean;
-  wide?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      className="race__panel"
-      data-low={low}
-      data-aside={aside}
-      data-wide={wide}
-      aria-labelledby="race-title"
-    >
-      <p className="hud__intro-kicker">{kicker}</p>
-      <h2 id="race-title" className="race__title">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
+const Leave = () => <LeaveButton>Leave the race</LeaveButton>;
 
 /** The whole floor in the corner, which is the visitor's advantage. */
 function FloorMap({ round, walls }: { round: number; walls: readonly Box[] }) {

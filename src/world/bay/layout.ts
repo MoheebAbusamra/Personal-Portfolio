@@ -1,13 +1,10 @@
 /** Where everything in the Robotics Bay stands. The hall is north of the hub, its gate faces the visitor. */
 import type { Box } from './course';
-import type { Place } from './models';
+import type { Hall } from '../hall';
+import type { Place } from '../models';
+import type { Yard } from '../problem';
 
-export const HALL = { minX: -24, maxX: 24, minZ: -56, maxZ: -20 };
-/** Half the width of the gate. */
-export const GATE = 4;
-
-/** The floor in front of the gate, where the three problems wait. They do not leave it. */
-export const YARD = { minX: -13, maxX: 13, minZ: -18.4, maxZ: 0 };
+export const HALL: Hall = { minX: -24, maxX: 24, minZ: -56, maxZ: -20, gate: 'south' };
 
 const Q = Math.PI / 2;
 
@@ -35,10 +32,13 @@ export const RAMPS: readonly Place[] = [
   [10.6, -8.5, Math.PI],
 ];
 
-export const YARD_BOXES: readonly Box[] = [
+const YARD_BOXES: readonly Box[] = [
   ...YARD_BARRIERS.map(([x, z, yaw = 0]) => ({ x, z, yaw, hx: 1.5, hz: 0.38 })),
   ...RAMPS.map(([x, z, yaw = 0]) => ({ x, z, yaw, hx: 1.5, hz: 2 })),
 ];
+
+/** The floor in front of the gate, where the three problems wait. They do not leave it. */
+export const YARD: Yard = { minX: -13, maxX: 13, minZ: -18.4, maxZ: 0, boxes: YARD_BOXES };
 
 /** Where each problem waits, in the order of the zone's targets. */
 export const HOMES: readonly [x: number, z: number][] = [
@@ -54,7 +54,7 @@ export const DISPLAYS: readonly [x: number, z: number][] = [
 ];
 
 /** Step on it to race. */
-export const RACE_PAD = { x: 0, z: -25.4, radius: 1.9 };
+export const RACE_PAD = { x: 0, z: -25.4 };
 
 /** The strip behind the course where the arms work. */
 export const BELT_Z = -53.6;

@@ -1,13 +1,13 @@
 /**
  * Low-poly props built from primitives: one model per project, shown on its
- * pedestal, and the two kinds of "problem" the player shoots.
+ * pedestal.
  *
  * Every prop stands on the ground at its origin and faces +z.
  */
 import { useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Edges, Text } from '@react-three/drei';
-import { Shape, type Group } from 'three';
+import type { Group } from 'three';
 import { COLORS } from './config';
 import { FONT_DISPLAY } from './fonts';
 
@@ -330,98 +330,4 @@ const PROPS: Record<string, () => ReactNode> = {
 export function ProjectProp({ id }: { id: string }) {
   const Prop = PROPS[id];
   return Prop ? <Prop /> : null;
-}
-
-/* ---------- the things the player shoots ---------- */
-
-/** A code bug: a beetle with twitching legs and antennae. */
-export function BugModel() {
-  const legs = useRef<Group>(null);
-  useFrame((state) => {
-    const g = legs.current;
-    if (!g) return;
-    const t = state.clock.elapsedTime * 18;
-    g.children.forEach((leg, i) => (leg.rotation.y = Math.sin(t + i) * 0.25));
-  });
-  return (
-    <group scale={1.05}>
-      <mesh scale={[0.42, 0.26, 0.6]}>
-        <sphereGeometry args={[1, 20, 14]} />
-        <meshStandardMaterial color="#d6332a" roughness={0.35} metalness={0.2} />
-      </mesh>
-      {/* wing split and spots */}
-      <mesh position={[0, 0.25, -0.02]} scale={[0.015, 0.02, 0.56]}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshBasicMaterial color="#1b0b0b" />
-      </mesh>
-      {[
-        [0.18, 0.2, 0.12],
-        [-0.18, 0.2, 0.12],
-        [0.2, 0.17, -0.22],
-        [-0.2, 0.17, -0.22],
-      ].map((p, i) => (
-        <mesh key={i} position={p as V3} scale={[1, 0.5, 1]}>
-          <sphereGeometry args={[0.07, 10, 8]} />
-          <meshBasicMaterial color="#1b0b0b" />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.02, 0.62]}>
-        <sphereGeometry args={[0.2, 16, 12]} />
-        <meshStandardMaterial color="#1b0b0b" roughness={0.4} />
-      </mesh>
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * 0.1, 0.18, 0.85]} rotation={[0.9, 0, s * 0.45]}>
-          <cylinderGeometry args={[0.012, 0.012, 0.42, 6]} />
-          <meshBasicMaterial color="#1b0b0b" />
-        </mesh>
-      ))}
-      <group ref={legs}>
-        {[-0.3, 0, 0.3].flatMap((z) =>
-          [-1, 1].map((s) => (
-            <group key={`${z}${s}`} position={[s * 0.3, -0.05, z]}>
-              <mesh position={[s * 0.22, -0.1, 0]} rotation={[0, 0, s * 1.1]}>
-                <cylinderGeometry args={[0.018, 0.018, 0.48, 6]} />
-                <meshBasicMaterial color="#1b0b0b" />
-              </mesh>
-            </group>
-          )),
-        )}
-      </group>
-    </group>
-  );
-}
-
-const triangle = (() => {
-  const s = new Shape();
-  s.moveTo(0, 0.62);
-  s.lineTo(0.58, -0.38);
-  s.lineTo(-0.58, -0.38);
-  s.closePath();
-  return s;
-})();
-
-/** A problem that is not a code bug (bad data, a collision, overfitting): a warning sign. */
-export function IssueModel() {
-  return (
-    <group>
-      <mesh position={[0, 0, -0.06]}>
-        <extrudeGeometry args={[triangle, { depth: 0.12, bevelEnabled: false }]} />
-        <meshStandardMaterial color="#facc15" roughness={0.5} />
-        <Edges color="#1b1b1b" />
-      </mesh>
-      <Text font={FONT_DISPLAY} position={[0, -0.06, 0.08]} fontSize={0.62} color="#1b1b1b" anchorX="center">
-        !
-      </Text>
-      <Text
-        font={FONT_DISPLAY}
-        position={[0, -0.06, -0.08]}
-        rotation-y={Math.PI}
-        fontSize={0.62}
-        color="#1b1b1b"
-        anchorX="center"
-      >
-        !
-      </Text>
-    </group>
-  );
 }

@@ -20,8 +20,6 @@ interface GameState {
   shots: number;
   hits: number;
   nearProject: string | null;
-  /** Standing on the ring that starts the race. */
-  nearRace: boolean;
   lastUnlocked: PairId | null;
   form: 'robot' | 'car';
   /** Goes up when the game starts over, which puts the player back at the start. */
@@ -32,7 +30,6 @@ interface GameState {
   shoot: () => void;
   hitTarget: (id: string) => void;
   setNearProject: (id: string | null) => void;
-  setNearRace: (near: boolean) => void;
   setForm: (form: 'robot' | 'car') => void;
   reset: () => void;
 }
@@ -55,7 +52,6 @@ const initial = {
   shots: 0,
   hits: 0,
   nearProject: null,
-  nearRace: false,
   lastUnlocked: null,
   form: 'robot' as const,
 };
@@ -89,10 +85,6 @@ export const useGame = create<GameState>()((set, get) => ({
 
   setNearProject: (id) => {
     if (get().nearProject !== id) set({ nearProject: id });
-  },
-
-  setNearRace: (near) => {
-    if (get().nearRace !== near) set({ nearRace: near });
   },
 
   setForm: (form) => {

@@ -14,10 +14,9 @@ export const COLORS = {
   sand: '#e8d9b5',
 } as const;
 
-/** A problem guarding a zone. Code bugs look like bugs, the rest like warning signs. */
+/** A problem guarding a zone. */
 export interface Problem {
   label: string;
-  kind: 'bug' | 'issue';
 }
 
 export interface ZoneConfig {
@@ -28,17 +27,11 @@ export interface ZoneConfig {
   short: string;
   /** What is inside, in a few words. */
   about: string;
-  /** Centre of the zone platform on the ground plane. */
+  /** The middle of its hall. */
   position: [x: number, z: number];
   /** Problems the visitor shoots to open the zone. */
   targets: Problem[];
-  /** Wall radius, when the zone needs more room than ZONE_RADIUS. */
-  radius?: number;
 }
-
-export const ZONE_RADIUS = 8;
-
-export const zoneRadius = (zone: ZoneConfig) => zone.radius ?? ZONE_RADIUS;
 
 export const ZONES: readonly ZoneConfig[] = [
   {
@@ -46,26 +39,16 @@ export const ZONES: readonly ZoneConfig[] = [
     name: 'Data Science Lab',
     short: 'data',
     about: 'models that learn from tables',
-    position: [-31, 1],
-    targets: [
-      { label: 'outlier', kind: 'issue' },
-      { label: 'null value', kind: 'bug' },
-      { label: 'data leak', kind: 'bug' },
-    ],
+    position: [-48, 0],
+    targets: [{ label: 'outlier' }, { label: 'null value' }, { label: 'data leak' }],
   },
   {
     id: 'products',
     name: 'Product Studio',
     short: 'product',
     about: 'full stack products in production',
-    position: [34, 1],
-    // three displays need more floor than two
-    radius: 10.5,
-    targets: [
-      { label: 'bug', kind: 'bug' },
-      { label: 'race condition', kind: 'bug' },
-      { label: 'no-show', kind: 'issue' },
-    ],
+    position: [48, 0],
+    targets: [{ label: 'bug' }, { label: 'race condition' }, { label: 'no-show' }],
   },
   {
     id: 'robots',
@@ -73,11 +56,7 @@ export const ZONES: readonly ZoneConfig[] = [
     short: 'robotics',
     about: 'robots that learn to move',
     position: [0, -38],
-    targets: [
-      { label: 'collision', kind: 'issue' },
-      { label: 'nan reward', kind: 'bug' },
-      { label: 'overfit', kind: 'issue' },
-    ],
+    targets: [{ label: 'collision' }, { label: 'nan reward' }, { label: 'overfit' }],
   },
 ];
 
@@ -115,4 +94,4 @@ export const CAMERA = {
 };
 
 /** The edges of the drawing sheet. */
-export const SHEET = { minX: -44, maxX: 47, minZ: -61, maxZ: 17 };
+export const SHEET = { minX: -69, maxX: 69, minZ: -61, maxZ: 19 };

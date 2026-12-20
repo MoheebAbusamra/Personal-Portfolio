@@ -3,11 +3,11 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import { AdditiveBlending, Vector3, type Group } from 'three';
-import { addCombo, bolts, foes, hurtPlayer } from '../combat';
-import { PAINT, spawnBurst, spawnFlash, spawnRing, spawnScorch } from '../fx';
-import { kick, player, time } from '../play';
-import { sound } from '../sound';
-import type { BodyTag } from '../types';
+import { addCombo, bolts, foes, hurtPlayer, shotPassed } from './combat';
+import { PAINT, spawnBurst, spawnFlash, spawnRing, spawnScorch } from './fx';
+import { kick, player, time } from './play';
+import { sound } from './sound';
+import type { BodyTag } from './types';
 import { Piece } from './models';
 
 const SPLASH = 2.4;
@@ -36,6 +36,7 @@ export function Shots() {
         undefined,
         (c) => (c.parent()?.userData as BodyTag | undefined)?.kind !== 'player',
       );
+      if (b.owner === 'player') shotPassed(b.x, b.z, b.dx, b.dz, step);
       b.x += b.dx * step;
       b.z += b.dz * step;
       g.position.set(b.x, b.y, b.z);

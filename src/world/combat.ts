@@ -3,7 +3,7 @@
  * the blaster. Nobody dies here. A hit throws you back and costs the combo.
  */
 import { create } from 'zustand';
-import { kick, orders, player } from './play';
+import { kick, mode, orders, player } from './play';
 import { sound } from './sound';
 
 export type HitKind = 'quick' | 'charged' | 'ram' | 'shock';
@@ -27,7 +27,13 @@ export interface Foe {
   alive: boolean;
   /** Fighting, or still waiting for someone to come close. */
   awake: boolean;
+  /** Belongs to this fight. */
+  group?: string;
+  /** Can not be seen, so aiming does not give it away. */
+  hidden?: boolean;
   hit: (hit: Hit) => 'hit' | 'blocked' | 'dodged';
+  /** A shot passed at this distance. */
+  near?: (distance: number) => void;
 }
 
 export const foes = new Set<Foe>();
@@ -48,6 +54,15 @@ export function firstFoe(x: number, z: number, dx: number, dz: number, max: numb
     if (at < distance) [foe, distance] = [f, at];
   }
   return foe ? { foe, distance } : null;
+}
+
+/** Tells everyone who cares how close a shot flew past them. */
+export function shotPassed(x: number, z: number, dx: number, dz: number, length: number) {
+  for (const f of foes) {
+    if (!f.alive || !f.near) continue;
+    const along = Math.max(0, Math.min(length, (f.x - x) * dx + (f.z - z) * dz));
+    f.near(Math.hypot(x + dx * along - f.x, z + dz * along - f.z));
+  }
 }
 
 // ---------- shots that fly instead of landing at once ----------
@@ -116,6 +131,8 @@ const TIP_TIME = 7;
 
 /** Every hit, ram and transform in a row counts. */
 export function addCombo(fill: number) {
+  // a challenge keeps its own score
+  if (mode.stage) return;
   live.rest = COMBO_TIME;
   const { powered, combo } = useCombat.getState();
   if (!powered) live.meter = Math.min(1, live.meter + fill);

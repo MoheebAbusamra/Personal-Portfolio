@@ -236,6 +236,34 @@ export const sound = {
     tone({ from: 130, to: 44, time: 0.18 + hard * 0.1, gain: 0.35 + hard * 0.35 });
     for (const f of [310, 505]) tone({ type: 'square', from: vary(f), time: 0.1, gain: 0.03 + hard * 0.03 });
   },
+  /** The scale of the scanner moves, higher the further it goes. */
+  dial(level: number) {
+    tone({ type: 'triangle', from: 320 + level * 520, time: 0.08, gain: 0.2 });
+  },
+  tick() {
+    tone({ type: 'square', from: vary(210, 0.05), to: 150, time: 0.05, gain: 0.06 });
+  },
+  good() {
+    tone({ type: 'triangle', from: 660, time: 0.1, gain: 0.2 });
+    tone({ type: 'triangle', from: 990, time: 0.16, gain: 0.2, delay: 0.07 });
+  },
+  bad() {
+    tone({ type: 'sawtooth', from: 210, to: 90, time: 0.26, gain: 0.2 });
+    hiss({ type: 'lowpass', from: 700, to: 160, time: 0.14, gain: 0.3 });
+  },
+  /** Something small drops out, and something small bursts. */
+  drip() {
+    tone({ from: vary(520, 0.1), to: 190, time: 0.12, gain: 0.22 });
+  },
+  pop() {
+    tone({ type: 'triangle', from: vary(300, 0.1), to: 620, time: 0.07, gain: 0.2 });
+    hiss({ type: 'highpass', from: 2200, time: 0.05, gain: 0.14 });
+  },
+  /** A booking request bounces off. */
+  refuse() {
+    tone({ type: 'square', from: vary(330, 0.12), to: 180, time: 0.05, gain: 0.05 });
+    hiss({ from: vary(1900), q: 2, time: 0.04, gain: 0.14 });
+  },
   explode() {
     hiss({ type: 'lowpass', from: 2400, to: 70, time: 0.85, gain: 1 });
     tone({ from: 95, to: 26, time: 0.7, gain: 0.9 });

@@ -75,21 +75,24 @@ npx @gltf-transform/cli meshopt public/models/robot.glb public/models/robot.glb 
 npm run format
 ```
 
-### Changing the Robotics Bay
+### Changing the three zones
 
-`tools/bay` draws the hall, the three problems and the rival robot with the same tools and paint.
+`tools/zones` draws the halls, the nine problems and what the challenges need, with the same tools and paint as the robot. The zones are `bay` (Robotics Bay), `lab` (Data Science Lab) and `studio` (Product Studio).
 
 ```bash
-python tools/bay/make.py preview bay.png   # a picture of every piece
-python tools/bay/make.py                   # writes public/models/bay.glb
-npx @gltf-transform/cli meshopt public/models/bay.glb public/models/bay.glb --level medium
+python tools/zones/make.py lab preview lab.png   # a picture of every piece
+python tools/zones/make.py lab                   # writes public/models/lab.glb
+npx @gltf-transform/cli meshopt public/models/lab.glb public/models/lab.glb --level medium
 ```
 
-- `src/world/bay/layout.ts` says where everything stands, `course.ts` holds the race course and its walls.
-- `src/world/bay/Foes.tsx` holds the three problems, `rival.ts` the delivery robot that drives with 24 distances.
+- `src/world/bay`, `lab` and `studio` hold one zone each: `layout.ts` says where everything stands, `Foes.tsx` holds its three problems.
+- `src/world/hall.tsx` has the walls, gate, sign and challenge ring that all three share, `problem.tsx` what all nine problems share.
+- The challenges are `bay/race.ts` (with `rival.ts`, the robot that drives with 24 distances), `lab/scan.ts` and `studio/booking.ts`. Each one registers itself in `challenge.ts`.
+- `src/lib/cutoff.ts` holds the numbers behind the scanner. The people are made up, the best cutoff gives the real test result.
 - `src/world/combat.ts` and `src/world/Player.tsx` hold the blaster, the combo and the car.
 - `src/world/Floor.tsx` holds the order of everything painted on the floor. New floor paint goes through it, or it flickers.
 - `src/world/sound.ts` makes every sound in code, so there are no audio files.
+- Raise `PLAN` in `src/world/save.ts` when walls move, so nobody continues inside one.
 
 ## Copy rules
 

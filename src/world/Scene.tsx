@@ -4,34 +4,41 @@ import { Edges, Text } from '@react-three/drei';
 import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Vector3, type DirectionalLight } from 'three';
 import { Bay } from './bay/Bay';
-import { DISPLAYS } from './bay/layout';
+import { DISPLAYS as BAY_DISPLAYS } from './bay/layout';
 import { tickCombat } from './combat';
 import { COLORS, SHEET, ZONES } from './config';
 import { isTouch } from './device';
 import { Effects } from './Effects';
 import { Flat, LAYER, ON_FLOOR } from './Floor';
 import { FONT_MONO } from './fonts';
+import { Lab } from './lab/Lab';
+import { DISPLAYS as LAB_DISPLAYS } from './lab/layout';
 import { Player, type Interactable } from './Player';
 import { player, tick, time } from './play';
 import { pose } from './save';
+import { Shots } from './Shots';
+import { DISPLAYS as STUDIO_DISPLAYS } from './studio/layout';
+import { Studio } from './studio/Studio';
 import { useGame } from './store';
 import type { BodyTag, WorldProject } from './types';
 import { Warmup } from './Warmup';
-import { gateAngle, pedestalSpot, Zone } from './Zone';
 
 const midX = (SHEET.minX + SHEET.maxX) / 2;
 const midZ = (SHEET.minZ + SHEET.maxZ) / 2;
 const halfX = (SHEET.maxX - SHEET.minX) / 2;
 const halfZ = (SHEET.maxZ - SHEET.minZ) / 2;
 
+const PLACES = { tables: Lab, products: Studio, robots: Bay };
+const DISPLAYS = { tables: LAB_DISPLAYS, products: STUDIO_DISPLAYS, robots: BAY_DISPLAYS };
+
 export function Scene({ projects }: { projects: WorldProject[] }) {
-  // Pedestal positions, from the same function <Zone> uses, so the player knows what is in reach.
+  // where the projects stand, so the player knows what is in reach
   const interactables = useMemo<Interactable[]>(
     () =>
       ZONES.flatMap((zone) => {
         const inZone = projects.filter((p) => p.pair === zone.id);
         return inZone.map((p, i) => {
-          const [x, z] = (zone.id === 'robots' && DISPLAYS[i]) || pedestalSpot(zone, i, inZone.length);
+          const [x, z] = DISPLAYS[zone.id][i] ?? zone.position;
           return {
             id: p.id,
             position: new Vector3(x, 0, z),
@@ -59,16 +66,14 @@ export function Scene({ projects }: { projects: WorldProject[] }) {
       <Hub />
       <Ball />
 
-      {ZONES.map((zone, i) => {
+      {ZONES.map((zone) => {
         const inZone = projects.filter((p) => p.pair === zone.id);
-        return zone.id === 'robots' ? (
-          <Bay key={zone.id} zone={zone} projects={inZone} />
-        ) : (
-          <Zone key={zone.id} zone={zone} index={i} projects={inZone} />
-        );
+        const Place = PLACES[zone.id];
+        return <Place key={zone.id} zone={zone} projects={inZone} />;
       })}
 
       <Player interactables={interactables} />
+      <Shots />
       <Effects />
       <Warmup />
     </>
@@ -226,8 +231,7 @@ function Hub() {
       </Text>
       {/* direction markers toward each zone */}
       {ZONES.filter((zone) => zone.id !== 'robots').map((zone) => {
-        const a = gateAngle(zone.position) + Math.PI;
-        const [x, z] = [Math.sin(a) * 6, Math.cos(a) * 6];
+        const [x, z] = [Math.sign(zone.position[0]) * 5.4, 0];
         return (
           <group key={zone.id} position={[x, 0.03, z]}>
             <Text

@@ -5,11 +5,13 @@
 import { Suspense, useEffect, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
-import { ghost, leaveRace, run, useRace } from './bay/race';
+import { ghost, run, useRace } from './bay/race';
+import { leaveChallenge, useChallenge } from './challenge';
 import { foes, useCombat } from './combat';
 import { CAMERA, PLAYER } from './config';
 import { Hud } from './Hud';
 import { bindKeyboard, input } from './input';
+import { stepX, useScan } from './lab/scan';
 import { mode, orders, player } from './play';
 import { pose, saveGame } from './save';
 import { Quality } from './Quality';
@@ -29,13 +31,27 @@ function hasWebGL() {
 
 const exit = () => window.location.assign('/');
 
-/** Escape first leaves the race, then the game. */
-const escape = () => (useRace.getState().stage === 'off' ? exit() : leaveRace());
+/** Escape first leaves the challenge, then the game. */
+const escape = () => (useChallenge.getState().active ? leaveChallenge() : exit());
 
 // Dev only: lets automated checks drive the game state from the console.
 if (import.meta.env.DEV) {
   Object.assign(window, {
-    __game: { useGame, useRace, useCombat, player, orders, mode, input, foes, run, ghost },
+    __game: {
+      useGame,
+      useRace,
+      useScan,
+      useChallenge,
+      useCombat,
+      player,
+      orders,
+      mode,
+      input,
+      foes,
+      run,
+      ghost,
+      stepX,
+    },
   });
 }
 

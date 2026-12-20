@@ -1,40 +1,80 @@
-/** The pieces drawn in tools/bay, ready to place. They share the robot's paint. */
+/** The pieces drawn in tools/zones, ready to place. They share the robot's paint. */
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { Matrix4, Object3D, type InstancedMesh, type Material, type Mesh } from 'three';
-import { paintFor } from '../robot/material';
+import { Color, Matrix4, Object3D, type InstancedMesh, type Material, type Mesh } from 'three';
+import { paintFor } from './robot/material';
 
-const MODEL = '/models/bay.glb';
+/** Which file holds which piece. */
+const BAY = [
+  'crate',
+  'shelf',
+  'barrier',
+  'ramp',
+  'conveyor',
+  'lamp',
+  'wall',
+  'gatePost',
+  'gateBeam',
+  'gateDoor',
+  'armBase',
+  'armLower',
+  'armUpper',
+  'armGrip',
+  'rival',
+  'rivalWheel',
+  'collision',
+  'nanCore',
+  'nanShield',
+  'nanShard',
+  'overfit',
+] as const;
+const LAB = [
+  'rack',
+  'screen',
+  'bench',
+  'scanner',
+  'person',
+  'target',
+  'marker',
+  'drum',
+  'outlier',
+  'point',
+  'nullBox',
+  'leak',
+  'drip',
+] as const;
+const STUDIO = [
+  'desk',
+  'chair',
+  'phone',
+  'board',
+  'sofa',
+  'plant',
+  'slot',
+  'kiosk',
+  'bug',
+  'bugLegsA',
+  'bugLegsB',
+  'runner',
+  'noShow',
+  'clockHand',
+] as const;
 
-export type PieceName =
-  | 'crate'
-  | 'shelf'
-  | 'barrier'
-  | 'ramp'
-  | 'conveyor'
-  | 'lamp'
-  | 'wall'
-  | 'gatePost'
-  | 'gateBeam'
-  | 'gateDoor'
-  | 'armBase'
-  | 'armLower'
-  | 'armUpper'
-  | 'armGrip'
-  | 'rival'
-  | 'rivalWheel'
-  | 'collision'
-  | 'nanCore'
-  | 'nanShield'
-  | 'nanShard'
-  | 'overfit';
+export type PieceName = (typeof BAY | typeof LAB | typeof STUDIO)[number];
+
+const file = (zone: string) => `/models/${zone}.glb`;
+const FILES = new Map<PieceName, string>([
+  ...BAY.map((name) => [name, file('bay')] as const),
+  ...LAB.map((name) => [name, file('lab')] as const),
+  ...STUDIO.map((name) => [name, file('studio')] as const),
+]);
 
 /** x, z, turn around the vertical axis, height, size. */
 export type Place = readonly [x: number, z: number, yaw?: number, y?: number, scale?: number];
 
 function useSource(name: PieceName) {
-  const { nodes } = useGLTF(MODEL, false, true);
+  const { nodes } = useGLTF(FILES.get(name)!, false, true);
   return nodes[name] as Mesh;
 }
 
@@ -60,6 +100,7 @@ export function Piece({ name, material }: { name: PieceName; material?: Material
   );
 }
 
+const color = new Color();
 const dummy = new Object3D();
 const matrix = new Matrix4();
 
@@ -101,10 +142,16 @@ export function MovingPieces({
   name,
   count,
   place,
+  tint,
+  seen,
 }: {
   name: PieceName;
   count: number;
   place: (i: number, object: Object3D) => void;
+  /** A colour that changes for each one, on top of its paint. */
+  tint?: (i: number, color: Color) => void;
+  /** Nothing is drawn while this says no. */
+  seen?: () => boolean;
 }) {
   const source = useSource(name);
   const paint = usePaint();
@@ -113,17 +160,29 @@ export function MovingPieces({
     () => new Matrix4().compose(source.position, source.quaternion, source.scale),
     [source],
   );
+  const tinted = tint !== undefined;
+  useLayoutEffect(() => {
+    // the colours have to exist from the start, or the material is built twice
+    if (tinted) for (let i = 0; i < count; i++) ref.current?.setColorAt(i, color.setScalar(1));
+  }, [tinted, count]);
   useFrame(() => {
     const mesh = ref.current;
     if (!mesh) return;
+    mesh.visible = seen?.() ?? true;
+    if (!mesh.visible) return;
     for (let i = 0; i < count; i++) {
       place(i, dummy);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, matrix.multiplyMatrices(dummy.matrix, unpack));
+      if (tint) {
+        tint(i, color);
+        mesh.setColorAt(i, color);
+      }
     }
     mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   });
   return <instancedMesh ref={ref} args={[source.geometry, paint, count]} frustumCulled={false} castShadow />;
 }
 
-useGLTF.preload(MODEL, false, true);
+for (const url of new Set(FILES.values())) useGLTF.preload(url, false, true);

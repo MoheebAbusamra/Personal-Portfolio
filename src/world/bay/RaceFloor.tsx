@@ -23,7 +23,7 @@ import { input } from '../input';
 import { time } from '../play';
 import type { BodyTag } from '../types';
 import { COURSE, RAIL, SHELF, SHELVES, WALLS, type Box } from './course';
-import { Piece, Pieces, type Place } from './models';
+import { Piece, Pieces, type Place } from '../models';
 import { ghost, placeWall, run, tickRace, useRace, wallAt } from './race';
 import { RAYS, SIGHT } from './rival';
 

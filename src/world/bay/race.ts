@@ -4,7 +4,7 @@
  * show, `run` holds what changes every frame.
  */
 import { create } from 'zustand';
-import { resetCombat, setTip } from '../combat';
+import { leaveChallenge, register } from '../challenge';
 import { PAINT, spawnBurst, spawnRing } from '../fx';
 import { kick, mode, orders, player, wrapAngle } from '../play';
 import { sound } from '../sound';
@@ -102,22 +102,22 @@ function lineUp() {
   mode.overhead = null;
 }
 
-export function openRace() {
-  resetCombat();
-  setTip('');
+function openRace() {
   useRace.setState({ stage: 'brief', round: 0, results: [], walls: [], note: '' });
   lineUp();
-  sound.rise();
 }
 
-/** Out of the race, back to the pad behind the gate. */
-export function leaveRace() {
-  useRace.setState({ stage: 'off', round: 0, results: [], walls: [], note: '' });
-  mode.control = 'free';
-  mode.cargo = false;
-  mode.overhead = null;
-  orders.place = { x: RACE_PAD.x, z: RACE_PAD.z + 3, yaw: Math.PI, car: false };
-}
+register('robots', {
+  pad: RACE_PAD,
+  title: 'Race the delivery robot',
+  kicker: 'three short rounds',
+  line: 'Same crate, same delivery point. You see everything, it does not.',
+  open: openRace,
+  leave: () => useRace.setState({ stage: 'off', round: 0, results: [], walls: [], note: '' }),
+});
+
+export const raceAgain = openRace;
+export const leaveRace = leaveChallenge;
 
 export function startRound() {
   const { round, walls, stage } = useRace.getState();

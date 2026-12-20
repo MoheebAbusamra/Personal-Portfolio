@@ -4,9 +4,10 @@
  * keyboard and screen reader friendly.
  */
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import { openRace, useRace } from './bay/race';
 import { RaceHud } from './bay/RaceHud';
+import { challengeOf, openChallenge, useChallenge } from './challenge';
 import { useCombat } from './combat';
+import { ScanHud } from './lab/ScanHud';
 import { ZONES } from './config';
 import { input, setJoystick } from './input';
 import { markLeavingForProject } from './save';
@@ -23,8 +24,9 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
   const start = useGame((s) => s.start);
   const reset = useGame((s) => s.reset);
   const form = useGame((s) => s.form);
-  const nearRace = useGame((s) => s.nearRace);
-  const racing = useRace((s) => s.stage !== 'off');
+  const nearZone = useChallenge((s) => s.near);
+  const challenge = challengeOf(nearZone);
+  const busy = useChallenge((s) => s.active !== null);
   const muted = useMuted();
 
   const near = projects.find((p) => p.id === nearId) ?? null;
@@ -52,11 +54,12 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'KeyM' && !e.repeat) sound.toggle();
-      if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat && nearRace && !racing) openRace();
+      if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat && nearZone && !busy)
+        openChallenge(nearZone);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [nearRace, racing]);
+  }, [nearZone, busy]);
 
   // E or Enter opens the project in reach
   useEffect(() => {
@@ -72,7 +75,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
   }, [near]);
 
   return (
-    <div className="hud" data-racing={racing}>
+    <div className="hud" data-racing={busy}>
       <header className="hud__bar">
         <button type="button" className="hud__btn" onClick={onExit}>
           exit <kbd>esc</kbd>
@@ -109,7 +112,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
         </div>
       </header>
 
-      {phase === 'playing' && !racing && <Combo />}
+      {phase === 'playing' && !busy && <Combo />}
 
       <p className="hud__toast" role="status" aria-live="polite">
         {phase === 'playing' && lastZone
@@ -119,22 +122,21 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
           : ''}
       </p>
 
-      {nearRace && !racing && (
+      {nearZone && challenge && !busy && (
         <aside className="hud__project">
-          <p className="hud__project-kicker">three short rounds</p>
-          <h2 className="hud__project-title">Race the delivery robot</h2>
-          <p className="hud__project-metric">
-            Same crate, same delivery point. You see everything, it does not.
-          </p>
-          <button type="button" className="hud__start" onClick={openRace}>
+          <p className="hud__project-kicker">{challenge.kicker}</p>
+          <h2 className="hud__project-title">{challenge.title}</h2>
+          <p className="hud__project-metric">{challenge.line}</p>
+          <button type="button" className="hud__start" onClick={() => openChallenge(nearZone)}>
             Start <kbd>E</kbd>
           </button>
         </aside>
       )}
 
       <RaceHud fleet={projects.find((p) => p.id === 'factory-fleet')} />
+      <ScanHud census={projects.find((p) => p.id === 'census-income')} />
 
-      {near && !racing && (
+      {near && !busy && (
         <aside className="hud__project" style={{ '--accent': near.accent } as React.CSSProperties}>
           <p className="hud__project-kicker">in reach</p>
           <h2 className="hud__project-title">{near.title}</h2>
@@ -256,7 +258,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
         </button>
       )}
 
-      {phase === 'playing' && !racing && (
+      {phase === 'playing' && !busy && (
         <button
           type="button"
           className="hud__transform"

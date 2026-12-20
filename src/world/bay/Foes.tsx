@@ -6,135 +6,33 @@
  * Overfit learns what hit it and dodges exactly that, so the pattern has to
  * change. Their minds are simple: a state, a timer and a few numbers.
  */
-import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Text } from '@react-three/drei';
 import { useRapier } from '@react-three/rapier';
 import { MathUtils, type Group, type Mesh, type MeshBasicMaterial } from 'three';
-import { foes, hurtPlayer, scramblers, setTip, throwBolt, type Foe, type Hit } from '../combat';
+import { hurtPlayer, scramblers, setTip, throwBolt, type Hit } from '../combat';
 import { COLORS } from '../config';
 import { LAYER } from '../Floor';
-import { FONT_MONO } from '../fonts';
-import { explode, PAINT, spawnBurst, spawnRing } from '../fx';
+import { PAINT, spawnBurst, spawnRing } from '../fx';
+import { Piece } from '../models';
 import { kick, player, time, wrapAngle } from '../play';
+import {
+  angleTo,
+  distanceTo,
+  keepIn,
+  Label,
+  Problems,
+  useBody,
+  type Body,
+  type ProblemProps,
+} from '../problem';
 import { sound } from '../sound';
-import { targetId, useGame } from '../store';
 import type { BodyTag } from '../types';
-import { Upright } from '../Upright';
-import { pushOut } from './course';
-import { HOMES, YARD, YARD_BOXES } from './layout';
-import { Piece, usePaint } from './models';
+import { HOMES, YARD } from './layout';
 
 const { clamp, damp } = MathUtils;
 
-/** They start to fight when the visitor comes this close, and give up further away. */
-const WAKE = 8.5;
-const LOSE = 20;
-
-export function Foes() {
-  const destroyed = useGame((s) => s.destroyed);
-  const respawns = useGame((s) => s.respawns);
-  const list = [Collision, NanReward, Overfit];
-  return (
-    <>
-      {list.map((Problem, i) => {
-        const id = targetId('robots', i);
-        return destroyed.has(id) ? null : <Problem key={`${id} ${respawns}`} id={id} home={HOMES[i]!} />;
-      })}
-    </>
-  );
-}
-
-interface Body extends Foe {
-  yaw: number;
-  hp: number;
-  full: number;
-  /** Seconds since the last hit, for the white flash. */
-  sinceHit: number;
-  wait: number;
-}
-
-const distanceTo = (b: { x: number; z: number }) => Math.hypot(player.x - b.x, player.z - b.z);
-const angleTo = (b: { x: number; z: number }) => Math.atan2(player.x - b.x, player.z - b.z);
-
-function keepInYard(b: Body) {
-  const [x, z] = pushOut(YARD_BOXES, b.x, b.z, b.radius);
-  b.x = clamp(x, YARD.minX, YARD.maxX);
-  b.z = clamp(z, YARD.minZ, YARD.maxZ);
-}
-
-/** What all three share: a place in the fight, health, the flash and the end. */
-function useBody(id: string, home: [number, number], setup: { radius: number; hp: number; y: number }) {
-  const shared = usePaint();
-  const paint = useMemo(() => shared.clone(), [shared]);
-  const body = useMemo<Body>(
-    () => ({
-      x: home[0],
-      z: home[1],
-      y: setup.y,
-      radius: setup.radius,
-      yaw: 0,
-      hp: setup.hp,
-      full: setup.hp,
-      sinceHit: 9,
-      wait: 0,
-      alive: true,
-      awake: false,
-      hit: () => 'hit',
-    }),
-    // a new life starts with a new component
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
-  useEffect(() => {
-    foes.add(body);
-    return () => {
-      foes.delete(body);
-      scramblers.delete(body);
-      paint.dispose();
-    };
-  }, [body, paint]);
-
-  /** Takes damage. Breaks apart at zero. */
-  const damage = (amount: number) => {
-    if (!body.alive) return;
-    body.awake = true;
-    body.hp -= amount;
-    body.sinceHit = 0;
-    if (body.hp > 0) return;
-    body.alive = false;
-    explode(body, 1.15);
-    sound.explode();
-    kick(0.6);
-    setTip('');
-    useGame.getState().hitTarget(id);
-  };
-
-  /** Once a frame. Returns false while it waits for someone to come close. */
-  const live = (dt: number, tip: string) => {
-    body.sinceHit += dt;
-    paint.color.setScalar(1 + Math.max(0, 1 - body.sinceHit / 0.1) * 5);
-    const playing = useGame.getState().phase === 'playing';
-    const d = distanceTo(body);
-    // one fight at a time, unless the visitor starts another
-    const busy = [...foes].some((f) => f.awake && f !== body);
-    if (!body.awake && playing && !busy && d < WAKE) {
-      body.awake = true;
-      sound.warn();
-      spawnRing(body.x, body.z, 3, 0.5);
-      setTip(tip);
-    }
-    if (body.awake && d > LOSE) {
-      body.awake = false;
-      setTip('');
-    }
-    return body.awake && playing;
-  };
-
-  return { body, paint, damage, live };
-}
-
-type ProblemProps = { id: string; home: [number, number] };
+export const BayFoes = () => <Problems zone="robots" list={[Collision, NanReward, Overfit]} homes={HOMES} />;
 
 // ---------- Collision ----------
 
@@ -182,7 +80,7 @@ function Collision({ id, home }: ProblemProps) {
       if (distanceTo(body) < 6) {
         body.x -= Math.sin(body.yaw) * 2.6 * dt;
         body.z -= Math.cos(body.yaw) * 2.6 * dt;
-        keepInYard(body);
+        keepIn(YARD, body);
       }
       keepSoft(body, dt);
       if (m.timer <= 0) {
@@ -360,7 +258,7 @@ function NanReward({ id, home }: ProblemProps) {
         m.blink = 2.6 + Math.random() * 1.6;
         m.around *= -1;
       }
-      keepInYard(body);
+      keepIn(YARD, body);
     }
     // turns in jumps instead of smoothly
     m.twitch -= dt;
@@ -505,7 +403,7 @@ function Overfit({ id, home }: ProblemProps) {
         sound.zap();
       }
     }
-    keepInYard(body);
+    keepIn(YARD, body);
     body.yaw += wrapAngle(angleTo(body) - body.yaw) * Math.min(1, dt * (body.awake ? 9 : 2));
     m.lean = damp(m.lean, side * 0.3, 10, dt);
     g.position.set(body.x, 0.1 + Math.sin(time.now * 2.6) * 0.07, body.z);
@@ -519,77 +417,5 @@ function Overfit({ id, home }: ProblemProps) {
       </group>
       <Label body={body} height={3.35} name="overfit" note={note} />
     </>
-  );
-}
-
-// ---------- name, health and what it knows, above each problem ----------
-
-const BAR = 1.7;
-
-function Label({
-  body,
-  height,
-  name,
-  note,
-}: {
-  body: Body;
-  height: number;
-  name: string;
-  note?: RefObject<{ text: string }>;
-}): ReactNode {
-  const group = useRef<Group>(null);
-  const bar = useRef<Mesh>(null);
-  const line = useRef<{ text: string } | null>(null);
-  useFrame(() => {
-    if (!group.current || !bar.current) return;
-    group.current.position.set(body.x, height, body.z);
-    const k = Math.max(0.001, body.hp / body.full);
-    bar.current.scale.x = k;
-    bar.current.position.x = (-(1 - k) * BAR) / 2;
-    if (note && line.current && line.current.text !== note.current.text)
-      line.current.text = note.current.text;
-  });
-  return (
-    <group ref={group} position={[body.x, height, body.z]}>
-      <Upright>
-        <Text
-          font={FONT_MONO}
-          fontSize={0.4}
-          color={COLORS.ink}
-          anchorX="center"
-          anchorY="bottom"
-          position={[0, 0.16, 0]}
-          outlineWidth={0.035}
-          outlineColor={COLORS.ground}
-        >
-          {name}
-        </Text>
-        <mesh>
-          <planeGeometry args={[BAR + 0.08, 0.17]} />
-          <meshBasicMaterial color={COLORS.ground} />
-        </mesh>
-        <mesh ref={bar} position={[0, 0, 0.01]}>
-          <planeGeometry args={[BAR, 0.1]} />
-          <meshBasicMaterial color={COLORS.sand} toneMapped={false} />
-        </mesh>
-        {note && (
-          <Text
-            ref={line}
-            font={FONT_MONO}
-            fontSize={0.27}
-            maxWidth={6}
-            textAlign="center"
-            color={COLORS.cyan}
-            anchorX="center"
-            anchorY="top"
-            position={[0, -0.16, 0]}
-            outlineWidth={0.025}
-            outlineColor={COLORS.ground}
-          >
-            {' '}
-          </Text>
-        )}
-      </Upright>
-    </group>
   );
 }

@@ -99,6 +99,26 @@ def cyl(W, r, length, mat, bevel=0.015, n=20):
     return _add(me, mat, W @ R('Y', 90), bevel if bevel >= 0.012 else 0)
 
 
+def ball(W, r, mat, detail=2, smooth=False):
+    """a sphere, with flat faces unless it is smooth"""
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=r)
+    me = bpy.data.meshes.new('ball')
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = smooth
+    return _add(me, mat, W, 0)
+
+
+def ring(W, r, thick, width, mat, n=28):
+    """a hoop around the x axis"""
+    step = 360 / n
+    long = 2 * (r + thick / 2) * math.tan(math.radians(step / 2))
+    for i in range(n):
+        box(W @ R('X', i * step) @ T(0, 0, r), (width, long, thick), mat, 0)
+
+
 def bolt(W, r=0.028, mat='steel'):
     cyl(W @ R('Z', 90), r, 0.03, mat, 0, 6)
 

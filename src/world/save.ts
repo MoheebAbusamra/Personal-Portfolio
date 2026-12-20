@@ -15,7 +15,7 @@ export interface Pose {
 }
 
 /** Goes up when the floor plan changes, so nobody continues inside a wall. */
-const PLAN = 2;
+const PLAN = 3;
 
 interface Save {
   plan: number;

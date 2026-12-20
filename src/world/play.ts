@@ -48,6 +48,21 @@ export interface Overhead {
   room: number;
 }
 
+/** Where a challenge is played: the robot stays inside and the camera keeps all of it in view. */
+export interface Stage {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  /** What the camera looks at, from the usual angle. */
+  x: number;
+  z: number;
+  /** The width that has to fit on the screen. */
+  width: number;
+  /** The height of what there is to shoot at, so the pointer means that and not the air above it. */
+  aim: number;
+}
+
 /** Who drives and where the camera is. The race changes these. */
 export const mode = {
   /** 'still' while a countdown runs. */
@@ -56,6 +71,8 @@ export const mode = {
   cargo: false,
   /** Look down on this part of the floor instead of following the player. */
   overhead: null as Overhead | null,
+  /** Stay a robot and stay in here. */
+  stage: null as Stage | null,
   /** Where up on the screen points on the floor, in radians. Portrait screens turn the course. */
   screenYaw: 0,
 };

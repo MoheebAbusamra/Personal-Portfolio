@@ -1,0 +1,339 @@
+/** The scanner challenge as it stands in the hall: belt, people, the cubes they become, and the scale to shoot. */
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { Text } from '@react-three/drei';
+import {
+  AdditiveBlending,
+  Color,
+  DoubleSide,
+  MathUtils,
+  Object3D,
+  type Group,
+  type InstancedMesh,
+  type Mesh,
+} from 'three';
+import { STEPS } from '@/lib/cutoff';
+import { foes, type Foe } from '../combat';
+import { COLORS } from '../config';
+import { Flat, LAYER, ON_FLOOR } from '../Floor';
+import { FONT_DISPLAY, FONT_MONO } from '../fonts';
+import { MovingPieces, Piece } from '../models';
+import { player, time } from '../play';
+import { Upright } from '../Upright';
+import { STAGE } from './layout';
+import {
+  ARCH,
+  belt,
+  BELT_TOP,
+  PEOPLE,
+  setCutoff,
+  size,
+  stepX,
+  tickScan,
+  useScan,
+  type Verdict,
+} from './scan';
+
+const { clamp, damp, lerp, smoothstep } = MathUtils;
+const dummy = new Object3D();
+
+/** People as they are before the scanner, and what it found out. */
+const LOOK: Record<Verdict | 'new', Color> = {
+  new: new Color(1, 1, 1),
+  found: new Color(1.9, 1.6, 0.95),
+  missed: new Color(1.7, 0.32, 0.28),
+  wasted: new Color(0.5, 0.95, 1.9),
+  fine: new Color(0.42, 0.46, 0.55),
+};
+const CUBE_HIGH = new Color('#ffdf9a').multiplyScalar(1.5);
+const CUBE_LOW = new Color('#2f6db3');
+
+const near = () => player.x < -24;
+/** While nothing runs, a few people ride past anyway. */
+const IDLE = 11;
+
+function ride(i: number, o: Object3D) {
+  const { stage } = useScan.getState();
+  const r = belt.riders[i];
+  let x = 99;
+  let hop = 0;
+  let turn = Math.PI / 2;
+  if (stage === 'off') {
+    if (i < IDLE) x = ((time.now * 1.3 + (i * 17.2) / IDLE) % 17.2) - 8.6;
+  } else if (r) {
+    x = r.x;
+    if (r.verdict === 'found') {
+      hop = Math.abs(Math.sin(r.since * 9)) * 0.7 * Math.max(0, 1 - r.since / 1.6);
+      turn = lerp(Math.PI / 2, 0, Math.min(1, r.since * 5));
+    } else if (r.verdict === 'missed')
+      turn = Math.PI / 2 + Math.sin(r.since * 22) * 0.3 * Math.max(0, 1 - r.since);
+    else if (r.verdict === 'wasted') turn = lerp(Math.PI / 2, 0, Math.min(1, r.since * 5));
+  }
+  const shown = clamp((8.6 - Math.abs(x)) * 2.4, 0, 1);
+  o.position.set(STAGE.x + x, BELT_TOP + hop + Math.abs(Math.sin(x * 3 + i)) * 0.05, STAGE.belt);
+  o.rotation.set(0, turn, Math.sin(x * 3 + i) * 0.05);
+  o.scale.setScalar(Math.max(0.0001, shown));
+}
+
+function tintRider(i: number, c: Color) {
+  c.copy(LOOK[(useScan.getState().stage !== 'off' && belt.riders[i]?.verdict) || 'new']);
+}
+
+export function Scan() {
+  useFrame(() => tickScan(time.dt));
+  return (
+    <>
+      <group position={[STAGE.x + ARCH, 0, STAGE.belt]}>
+        <Piece name="scanner" />
+      </group>
+      <Beam />
+      <MovingPieces name="person" count={PEOPLE} place={ride} tint={tintRider} seen={near} />
+      <Cubes />
+      <Scale />
+      <Notes />
+    </>
+  );
+}
+
+/** The light inside the arch, brighter for a moment at each scan. */
+function Beam() {
+  const ref = useRef<Mesh>(null);
+  useFrame(() => {
+    if (!ref.current) return;
+    const last = belt.riders.reduce((a, r) => (r.verdict ? Math.min(a, r.since) : a), 9);
+    ref.current.scale.x = 0.4 + Math.max(0, 1 - last / 0.25) * 1.3;
+    ref.current.visible = near();
+  });
+  return (
+    <mesh ref={ref} position={[STAGE.x + ARCH, 1.9, STAGE.belt]}>
+      <boxGeometry args={[0.24, 1.95, 1.6]} />
+      <meshBasicMaterial
+        color={COLORS.cyan}
+        transparent
+        opacity={0.28}
+        blending={AdditiveBlending}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
+const FLIGHT = 0.55;
+
+/** Everyone who was scanned becomes a cube on the scale, so the two groups grow into two hills. */
+function Cubes() {
+  const ref = useRef<InstancedMesh>(null);
+  useFrame(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    mesh.visible = near();
+    if (!mesh.visible) return;
+    const s = 0.6 * size.k;
+    for (let i = 0; i < PEOPLE; i++) {
+      const r = belt.riders[i];
+      if (!r?.verdict) {
+        dummy.position.set(0, -5, 0);
+        dummy.scale.setScalar(0.0001);
+      } else {
+        const k = smoothstep(r.since / FLIGHT, 0, 1);
+        dummy.position.set(
+          lerp(STAGE.x + ARCH, stepX(r.step), k),
+          lerp(2.1, (r.height + 0.5) * s, k) + Math.sin(k * Math.PI) * 1.6,
+          lerp(STAGE.belt, STAGE.stacks, k),
+        );
+        dummy.rotation.set((1 - k) * 5, (1 - k) * 4, 0);
+        dummy.scale.setScalar(s * 0.92);
+        mesh.setColorAt(i, r.high ? CUBE_HIGH : CUBE_LOW);
+      }
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  });
+  // the colours have to exist from the start, or the material is built twice
+  useEffect(() => {
+    for (let i = 0; i < PEOPLE; i++) ref.current?.setColorAt(i, CUBE_LOW);
+  }, []);
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, PEOPLE]} frustumCulled={false} castShadow>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial roughness={0.5} metalness={0.05} />
+    </instancedMesh>
+  );
+}
+
+/** 21 plates to shoot at. The light wall stands where the calls begin. */
+function Scale() {
+  const stage = useScan((s) => s.stage);
+  const group = useRef<Group>(null);
+  const wall = useRef<Group>(null);
+  const called = useRef<Mesh>(null);
+  const marker = useRef<Group>(null);
+  const hits = useMemo(() => new Float32Array(STEPS).fill(9), []);
+  const on = stage === 'brief' || stage === 'run';
+
+  useEffect(() => {
+    if (!on) return;
+    const plates = Array.from({ length: STEPS }, (_, step): Foe => {
+      return {
+        x: stepX(step),
+        z: STAGE.scale,
+        y: 0.45,
+        radius: 0.3 * size.k,
+        alive: true,
+        awake: false,
+        group: 'scale',
+        hit: () => {
+          hits[step] = 0;
+          setCutoff(step);
+          return 'hit';
+        },
+      };
+    });
+    for (const p of plates) foes.add(p);
+    return () => {
+      for (const p of plates) foes.delete(p);
+    };
+  }, [on, hits]);
+
+  useFrame(() => {
+    const { cutoff } = useScan.getState();
+    const g = group.current;
+    if (!g || !wall.current || !called.current || !marker.current) return;
+    g.visible = near();
+    const edge = stepX(cutoff) - 0.35 * size.k;
+    const x = damp(wall.current.position.x || edge, edge, 16, time.dt);
+    wall.current.position.x = x;
+    const end = stepX(STEPS - 1) + 0.35 * size.k;
+    called.current.position.x = (x + end) / 2;
+    called.current.scale.x = Math.max(0.001, end - x);
+    marker.current.position.set(
+      damp(marker.current.position.x || edge, stepX(cutoff), 16, time.dt),
+      1.15 + Math.sin(time.now * 4) * 0.06,
+      STAGE.scale,
+    );
+    marker.current.scale.setScalar(size.k);
+  });
+
+  const middle = (STAGE.stacks + STAGE.scale) / 2;
+  const half = 7.35 * size.k;
+  return (
+    <group ref={group}>
+      <MovingPieces
+        name="target"
+        count={STEPS}
+        seen={near}
+        place={(i, o) => {
+          hits[i] = Math.min(9, hits[i]! + time.dt);
+          const push = Math.max(0, 1 - hits[i]! / 0.3);
+          o.position.set(stepX(i), 0, STAGE.scale - push * 0.12);
+          o.rotation.set(-push * 0.5, 0, 0);
+          o.scale.setScalar(size.k * 1.06);
+        }}
+      />
+      <Flat layer="paint" at={[STAGE.x, middle]}>
+        <planeGeometry args={[half * 2, 3]} />
+        <meshBasicMaterial color="#0f2850" {...ON_FLOOR} />
+      </Flat>
+      <mesh
+        ref={called}
+        position={[STAGE.x, 0.02, middle]}
+        rotation-x={-Math.PI / 2}
+        renderOrder={LAYER.paintTop}
+      >
+        <planeGeometry args={[1, 3]} />
+        <meshBasicMaterial color="#26558f" {...ON_FLOOR} />
+      </mesh>
+      <group ref={wall} position={[0, 1.3, middle]}>
+        <mesh rotation-y={Math.PI / 2}>
+          <planeGeometry args={[3, 2.6]} />
+          <meshBasicMaterial
+            color={COLORS.sand}
+            transparent
+            opacity={0.5}
+            side={DoubleSide}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+        <mesh position={[0, 0, 1.45]}>
+          <boxGeometry args={[0.07, 2.6, 0.07]} />
+          <meshBasicMaterial color={COLORS.sand} toneMapped={false} />
+        </mesh>
+      </group>
+      <group ref={marker}>
+        <Piece name="marker" />
+      </group>
+      <ScaleText half={half} on={stage !== 'off'} />
+    </group>
+  );
+}
+
+function ScaleText({ half, on }: { half: number; on: boolean }) {
+  const text = (x: number, words: string, anchor: 'left' | 'center' | 'right', color: string) => (
+    <Text
+      renderOrder={LAYER.text}
+      font={FONT_MONO}
+      position={[STAGE.x + x, 0.03, STAGE.scale + 0.62]}
+      rotation-x={-Math.PI / 2}
+      fontSize={0.34 * Math.max(0.8, size.k)}
+      color={color}
+      anchorX={anchor}
+      anchorY="top"
+    >
+      {words}
+    </Text>
+  );
+  return (
+    <>
+      {text(-half, 'call everyone', 'left', COLORS.muted)}
+      {text(half, 'call nobody', 'right', COLORS.muted)}
+      {on && size.k === 1 && text(0, 'shoot the scale', 'center', COLORS.sand)}
+    </>
+  );
+}
+
+const WORDS = { missed: 'missed: 5', wasted: 'wasted: 1' } as const;
+
+/** What a mistake costs, rising above the arch. */
+function Notes() {
+  const groups = useRef<(Group | null)[]>([]);
+  useFrame(() => {
+    const used = { missed: 0, wasted: 0 };
+    for (const g of groups.current) if (g) g.visible = false;
+    for (const n of belt.notes) {
+      const slot = used[n.kind]++;
+      const g = groups.current[(n.kind === 'missed' ? 0 : 3) + slot];
+      if (slot > 2 || !g) continue;
+      g.visible = true;
+      g.position.set(STAGE.x + ARCH + 1.6, 3.6 + n.age * 1.4, STAGE.belt + 0.6);
+    }
+  });
+  return Array.from({ length: 6 }, (_, i) => {
+    const kind = i < 3 ? 'missed' : 'wasted';
+    return (
+      <group
+        key={i}
+        visible={false}
+        ref={(g) => {
+          groups.current[i] = g;
+        }}
+      >
+        <Upright>
+          <Text
+            font={FONT_DISPLAY}
+            fontSize={kind === 'missed' ? 0.8 : 0.55}
+            color={kind === 'missed' ? '#ff8a7d' : COLORS.cyan}
+            anchorX="left"
+            outlineWidth={0.04}
+            outlineColor={COLORS.ground}
+          >
+            {WORDS[kind]}
+          </Text>
+        </Upright>
+      </group>
+    );
+  });
+}

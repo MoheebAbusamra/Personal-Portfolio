@@ -23,14 +23,14 @@ import {
   type Mesh,
   type PerspectiveCamera,
 } from 'three';
-import { Piece } from './bay/models';
 import { bumpCars } from './bay/race';
-import { addCombo, firstFoe, foes, hurtPlayer, throwBolt, useCombat } from './combat';
+import { addCombo, firstFoe, foes, hurtPlayer, shotPassed, throwBolt, useCombat } from './combat';
 import { CAMERA, PLAYER } from './config';
 import { isTouch } from './device';
 import { PAINT, spawnBurst, spawnFlash, spawnRing, spawnScorch, spawnTracer, spawnTrack } from './fx';
 import { input } from './input';
 import { calm, kick, mode, orders, player, shake, time, wrapAngle } from './play';
+import { Piece } from './models';
 import { pose } from './save';
 import { sound } from './sound';
 import { useGame } from './store';
@@ -116,6 +116,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     camYaw: pose.yaw + Math.PI,
     chase: 0,
     above: 0,
+    staged: 0,
     camera: null as Vector3 | null,
     look: new Vector3(pose.x, 0.6, pose.z),
   });
@@ -180,7 +181,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     // ---- transform ----
     if (input.transformQueued) {
       input.transformQueued = false;
-      if (playing && !mode.cargo) transform(pos);
+      if (playing && !mode.cargo && !mode.stage) transform(pos);
     }
     const step = (dt / PLAYER.transformTime) * (s.leaping ? 1.7 : 1);
     a.morph = s.car ? Math.min(1, a.morph + step) : Math.max(0, a.morph - step);
@@ -237,6 +238,12 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     touchFoes(pos, dt, isCar);
     if (mode.cargo && isCar) touchRival(pos);
 
+    if (mode.stage) {
+      const { minX, maxX, minZ, maxZ } = mode.stage;
+      move.x = MathUtils.clamp(pos.x + move.x, minX, maxX) - pos.x;
+      move.z = MathUtils.clamp(pos.z + move.z, minZ, maxZ) - pos.z;
+    }
+
     s.vy -= GRAVITY * dt;
     move.y = s.vy * dt;
 
@@ -284,6 +291,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     if (input.pointer.active && a.morph < 0.02 && !mode.overhead) {
       ndc.set(input.pointer.x, input.pointer.y);
       raycaster.setFromCamera(ndc, camera);
+      aimPlane.constant = -(mode.stage?.aim ?? PLAYER.muzzleHeight);
       hasAim = raycaster.ray.intersectPlane(aimPlane, aimPoint) !== null;
     }
     if (hasAim) {
@@ -362,7 +370,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     let near: string | null = null;
     let best = REACH;
     for (const item of interactables) {
-      if (!item.enabled() || mode.overhead || mode.cargo) continue;
+      if (!item.enabled() || mode.overhead || mode.cargo || mode.stage) continue;
       const d = Math.hypot(item.position.x - next.x, item.position.z - next.z);
       if (d < best) [best, near] = [d, item.id];
     }
@@ -386,6 +394,16 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     );
     const ahead = CAMERA.chase.lookAhead * c;
     lookAt.set(next.x + Math.sin(s.yaw) * ahead, next.y + 0.6 - c * 0.7, next.z + Math.cos(s.yaw) * ahead);
+    s.staged = damp(s.staged, mode.stage ? 1 : 0, 3.2, dt);
+    if (mode.stage) {
+      // the usual angle, but the camera stands still and far enough away to see the whole stage
+      const { x, z, width } = mode.stage;
+      const [, up, south] = CAMERA.offset;
+      const across = 2 * Math.tan(MathUtils.degToRad(22.5)) * (size.width / size.height);
+      const far = Math.max(1.3, width / across / Math.hypot(up, south));
+      camTarget.set(x + (next.x - x) * 0.12, up * far, z + south * far);
+      lookAt.set(x + (next.x - x) * 0.12, 0.6, z);
+    }
     if (mode.overhead) {
       const { x, z, width, depth, room } = mode.overhead;
       const aspect = size.width / size.height;
@@ -405,7 +423,10 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     }
     s.camera ??= camera.position.clone();
     s.camera.lerp(camTarget, 1 - Math.exp(-CAMERA.follow * (mode.overhead ? 0.7 : 1 + c) * dt));
-    s.look.lerp(lookAt, mode.overhead || s.above > 0.05 ? 1 - Math.exp(-7 * dt) : 1);
+    s.look.lerp(
+      lookAt,
+      mode.overhead || s.above > 0.05 || mode.stage || s.staged > 0.02 ? 1 - Math.exp(-7 * dt) : 1,
+    );
     camera.position.copy(s.camera);
     camera.lookAt(s.look);
     const shaking = shake.level ** 2;
@@ -416,8 +437,9 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       camera.rotateZ(Math.sin(t) * shaking * 0.05);
     }
     if (scene.fog instanceof Fog) {
-      scene.fog.near = FOG.near + s.above * 60;
-      scene.fog.far = FOG.far + s.above * 90;
+      const away = Math.max(s.above, size.width < size.height ? s.staged * 0.6 : 0);
+      scene.fog.near = FOG.near + away * 60;
+      scene.fog.far = FOG.far + away * 90;
     }
   });
 
@@ -551,7 +573,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     for (const foe of foes) {
       const dx = foe.x - muzzle.x;
       const dz = foe.z - muzzle.z;
-      if (!foe.alive || Math.hypot(dx, dz) > 24) continue;
+      if (!foe.alive || foe.hidden || Math.hypot(dx, dz) > 24) continue;
       const off = wrapAngle(Math.atan2(dx, dz) - yawNow);
       if (Math.abs(off) < best) [best, turn] = [Math.abs(off), off];
     }
@@ -581,6 +603,9 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       if (result !== 'dodged') distance = found.distance;
     }
     hitPoint.copy(muzzle).addScaledVector(aimDir, distance);
+    // small things are hit where they are, not above their heads
+    if (found && result !== 'dodged') hitPoint.y = Math.min(muzzle.y, found.foe.y + 0.3);
+    shotPassed(muzzle.x, muzzle.z, aimDir.x, aimDir.z, distance);
     spawnTracer(muzzle, hitPoint, powered ? 2.4 : 1);
     if (result === 'hit') {
       spawnBurst(hitPoint, 9, 6, { color: PAINT.hot, size: 0.09, life: 0.45 });
