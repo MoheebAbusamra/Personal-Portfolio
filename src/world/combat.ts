@@ -2,6 +2,7 @@
  * Fighting: who can be hit, the shots in the air, and the combo that powers up
  * the blaster. Nobody dies here. A hit throws you back and costs the combo.
  */
+import type { Ray } from 'three';
 import { create } from 'zustand';
 import { kick, mode, orders, player } from './play';
 import { sound } from './sound';
@@ -31,6 +32,10 @@ export interface Foe {
   group?: string;
   /** Can not be seen, so aiming does not give it away. */
   hidden?: boolean;
+  /** Shots fly past it, only bodies and cars meet it. */
+  through?: boolean;
+  /** Rolls away instead of standing in the way. */
+  loose?: boolean;
   hit: (hit: Hit) => 'hit' | 'blocked' | 'dodged';
   /** A shot passed at this distance. */
   near?: (distance: number) => void;
@@ -43,7 +48,7 @@ export function firstFoe(x: number, z: number, dx: number, dz: number, max: numb
   let foe: Foe | null = null;
   let distance = max;
   for (const f of foes) {
-    if (!f.alive) continue;
+    if (!f.alive || f.through) continue;
     const ox = f.x - x;
     const oz = f.z - z;
     const along = ox * dx + oz * dz;
@@ -55,6 +60,16 @@ export function firstFoe(x: number, z: number, dx: number, dz: number, max: numb
   }
   return foe ? { foe, distance } : null;
 }
+
+export interface Pick {
+  x: number;
+  y: number;
+  z: number;
+  hit: () => void;
+}
+
+/** Things chosen with the pointer itself, so whatever stands in front of them does not matter. */
+export const pickers = new Set<(ray: Ray) => Pick | null>();
 
 /** Tells everyone who cares how close a shot flew past them. */
 export function shotPassed(x: number, z: number, dx: number, dz: number, length: number) {

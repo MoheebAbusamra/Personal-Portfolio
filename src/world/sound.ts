@@ -315,6 +315,41 @@ export const sound = {
     hiss({ type: 'lowpass', from: 420, time: 1.3, gain: 0.3 });
     tone({ from: 90, to: 40, time: 0.3, gain: 0.7, delay: 1.25 });
   },
+  /** A zone turns solid: a long rumble, and parts that lock into place. */
+  build() {
+    tone({ type: 'sawtooth', from: 48, to: 120, time: 3.2, gain: 0.1 });
+    hiss({ type: 'lowpass', from: 240, to: 1300, time: 3.2, gain: 0.34 });
+    for (let i = 0; i < 16; i++) {
+      const delay = 0.15 + i * 0.19;
+      hiss({ from: vary(2300, 0.35), q: 4, time: 0.04, gain: 0.34, delay });
+      tone({ type: 'triangle', from: vary(180 + i * 26, 0.05), to: 90, time: 0.07, gain: 0.12, delay });
+    }
+    [262, 330, 392, 523].forEach((f) => tone({ type: 'triangle', from: f, time: 1, gain: 0.11, delay: 3.2 }));
+  },
+  /** The camera rises over the finished world. */
+  finale() {
+    const chord = [131, 196, 262, 330, 392, 523, 659];
+    chord.forEach((f, i) => {
+      tone({ type: 'triangle', from: f, time: 5.4 - i * 0.5, gain: 0.1, delay: i * 0.5 });
+      tone({ type: 'sine', from: f * 2, time: 1.2, gain: 0.04, delay: i * 0.5 });
+    });
+    hiss({ type: 'lowpass', from: 300, to: 1500, time: 4.6, gain: 0.16 });
+  },
+  /** A ball meets a boot. */
+  kick(hard: number) {
+    tone({ from: 190, to: 60, time: 0.12, gain: 0.3 + hard * 0.4 });
+    hiss({ type: 'lowpass', from: 900 + hard * 900, to: 200, time: 0.09, gain: 0.2 + hard * 0.2 });
+  },
+  /** A chessman is put down. */
+  wood() {
+    tone({ type: 'triangle', from: vary(260), to: 150, time: 0.07, gain: 0.35 });
+    hiss({ from: vary(1500), q: 3, time: 0.03, gain: 0.3 });
+  },
+  /** A pen on paper. */
+  write() {
+    for (let i = 0; i < 7; i++)
+      hiss({ from: vary(3400, 0.3), q: 1.4, time: 0.22, gain: 0.07, delay: i * 0.34 });
+  },
   rise() {
     tone({ type: 'sawtooth', from: 70, to: 130, time: 0.7, gain: 0.08 });
     hiss({ type: 'lowpass', from: 500, to: 900, time: 0.6, gain: 0.2 });

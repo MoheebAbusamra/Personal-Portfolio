@@ -73,6 +73,10 @@ export const mode = {
   overhead: null as Overhead | null,
   /** Stay a robot and stay in here. */
   stage: null as Stage | null,
+  /** Away from the player to the view of the whole sheet, 0 to 1. See ending.ts. */
+  fly: { k: 0 },
+  /** Stands further back for a moment, to see a zone being built. */
+  wide: false,
   /** Where up on the screen points on the floor, in radians. Portrait screens turn the course. */
   screenYaw: 0,
 };

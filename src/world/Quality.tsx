@@ -5,6 +5,8 @@
  */
 import { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import type { DirectionalLight } from 'three';
+import { mode } from './play';
 import { useGame } from './store';
 
 const WINDOW = 2.5;
@@ -19,7 +21,7 @@ export function Quality() {
   useFrame(({ gl, scene, viewport }, dt) => {
     const w = watch.current;
     // loading and hidden tabs say nothing about the device
-    if (useGame.getState().phase !== 'playing' || dt > 0.25) return;
+    if (useGame.getState().phase !== 'playing' || mode.fly.k > 0 || dt > 0.25) return;
     w.time += dt;
     w.frames += 1;
     if (w.time < WINDOW) return;
@@ -33,9 +35,10 @@ export function Quality() {
       if (dpr < viewport.dpr) setDpr(dpr);
       return;
     }
-    gl.shadowMap.enabled = false;
+    // switching them off for real would build every material again, in the middle of the game
+    gl.shadowMap.autoUpdate = false;
     scene.traverse((o) => {
-      if ('isDirectionalLight' in o) o.castShadow = false;
+      if ('isDirectionalLight' in o) (o as DirectionalLight).shadow.intensity = 0;
     });
   });
   return null;

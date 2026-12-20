@@ -111,6 +111,29 @@ def ball(W, r, mat, detail=2, smooth=False):
     return _add(me, mat, W, 0)
 
 
+def lathe(W, pts, mat, n=18):
+    """a profile in (radius, height), turned around the z axis. It may name a paint per point."""
+    v, f = [], []
+    for r, z, *_ in pts:
+        v += [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z) for i in range(n)]
+    for k in range(len(pts) - 1):
+        f += [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for i in range(n)]
+    f += [tuple(range(n))[::-1], tuple(range((len(pts) - 1) * n, len(pts) * n))]
+    me = bpy.data.meshes.new('lathe')
+    me.from_pydata(v, [], f)
+    o = _add(me, mat, W, 0)
+    names = [p[2] if len(p) > 2 else mat for p in pts]
+    for name in dict.fromkeys(names):
+        if name not in [m.name for m in me.materials]:
+            me.materials.append(_slot(name))
+    index = {m.name: i for i, m in enumerate(me.materials)}
+    for i, p in enumerate(me.polygons):
+        p.use_smooth = i < (len(pts) - 1) * n
+        p.material_index = index[names[min(i // n, len(pts) - 1)]]
+    me.set_sharp_from_angle(angle=math.radians(38))
+    return o
+
+
 def ring(W, r, thick, width, mat, n=28):
     """a hoop around the x axis"""
     step = 360 / n

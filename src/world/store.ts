@@ -8,7 +8,7 @@
 import { create } from 'zustand';
 import { resetCombat } from './combat';
 import { ZONES } from './config';
-import { clearGame, loadGame, pose, saveGame, spawnPose, takeReturning } from './save';
+import { clearGame, loadGame, pose, saveGame, spawnPose, takeReturning, type Results } from './save';
 import type { PairId } from '@/data/pairs';
 
 export const targetId = (zone: PairId, index: number) => `${zone}:${index}`;
@@ -17,6 +17,10 @@ interface GameState {
   phase: 'loading' | 'intro' | 'playing';
   destroyed: ReadonlySet<string>;
   unlocked: ReadonlySet<PairId>;
+  /** The best result of each challenge. A zone with one is built. */
+  results: Results;
+  /** The final scene was shown, and the hub is a chessboard. */
+  finished: boolean;
   shots: number;
   hits: number;
   nearProject: string | null;
@@ -29,6 +33,8 @@ interface GameState {
   ready: () => void;
   shoot: () => void;
   hitTarget: (id: string) => void;
+  finishChallenge: (result: Results) => void;
+  finishGame: () => void;
   setNearProject: (id: string | null) => void;
   setForm: (form: 'robot' | 'car') => void;
   reset: () => void;
@@ -39,6 +45,16 @@ function openZones(destroyed: ReadonlySet<string>): Set<PairId> {
   return new Set(
     ZONES.filter((z) => z.targets.every((_, i) => destroyed.has(targetId(z.id, i)))).map((z) => z.id),
   );
+}
+
+/** Playing a challenge again only counts if it went better. */
+function better(next: Results, old: Results): Results {
+  const { robots, tables, products } = next;
+  return {
+    ...(robots && robots.won >= (old.robots?.won ?? 0) ? { robots } : {}),
+    ...(tables && tables.cost <= (old.tables?.cost ?? Infinity) ? { tables } : {}),
+    ...(products && products.broke >= (old.products?.broke ?? 0) ? { products } : {}),
+  };
 }
 
 const saved = loadGame();
@@ -61,6 +77,8 @@ export const useGame = create<GameState>()((set, get) => ({
   ...initial,
   destroyed: savedDestroyed,
   unlocked: openZones(savedDestroyed),
+  results: saved?.results ?? {},
+  finished: saved?.finished ?? false,
   respawns: 0,
 
   ready: () => set((s) => (s.phase === 'loading' ? { phase: returning ? 'playing' : 'intro' } : s)),
@@ -80,7 +98,17 @@ export const useGame = create<GameState>()((set, get) => ({
       hits: s.hits + 1,
       ...(lastUnlocked ? { lastUnlocked } : {}),
     }));
-    saveGame(nextDestroyed);
+    saveGame(get());
+  },
+
+  finishChallenge: (result) => {
+    set((s) => ({ results: { ...s.results, ...better(result, s.results) } }));
+    saveGame(get());
+  },
+
+  finishGame: () => {
+    set({ finished: true });
+    saveGame(get());
   },
 
   setNearProject: (id) => {
@@ -99,6 +127,8 @@ export const useGame = create<GameState>()((set, get) => ({
       ...initial,
       destroyed: new Set(),
       unlocked: new Set(),
+      results: {},
+      finished: false,
       phase: 'playing',
       respawns: s.respawns + 1,
     }));

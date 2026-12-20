@@ -5,11 +5,12 @@
  * mistakes cost. The store holds what the panels show, `belt` what moves.
  */
 import { create } from 'zustand';
-import { crowd, cutoffAt, outcome, STEPS, stepOf, type Outcome, type Person } from '@/lib/cutoff';
+import { crowd, cutoffAt, onTest, outcome, STEPS, stepOf, type Outcome, type Person } from '@/lib/cutoff';
 import { leaveChallenge, openChallenge, register } from '../challenge';
 import { PAINT, spawnBurst, spawnRing } from '../fx';
 import { mode, orders } from '../play';
 import { sound } from '../sound';
+import { useGame } from '../store';
 import { SCAN_PAD, STAGE } from './layout';
 
 export const ROUNDS = 2;
@@ -133,9 +134,14 @@ export function startRound() {
 }
 
 export function nextRound() {
-  const { round } = useScan.getState();
+  const { round, results } = useScan.getState();
   clear();
-  if (round + 1 >= ROUNDS) return useScan.setState({ stage: 'end' });
+  if (round + 1 >= ROUNDS) {
+    const cutoff = results[round]?.cutoff ?? 0;
+    useGame.getState().finishChallenge({ tables: { cutoff, cost: onTest(cutoffAt(cutoff)).cost } });
+    useScan.setState({ stage: 'end' });
+    return;
+  }
   useScan.setState({ stage: 'brief', round: round + 1, ...fresh });
   sound.rise();
 }

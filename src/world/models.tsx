@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { Color, Matrix4, Object3D, type InstancedMesh, type Material, type Mesh } from 'three';
-import { paintFor } from './robot/material';
+import { drawnPaintFor, drawnShadow, paintFor } from './robot/material';
 
 /** Which file holds which piece. */
 const BAY = [
@@ -61,13 +61,32 @@ const STUDIO = [
   'clockHand',
 ] as const;
 
-export type PieceName = (typeof BAY | typeof LAB | typeof STUDIO)[number];
+const HUB = [
+  'lightPawn',
+  'lightRook',
+  'lightKnight',
+  'lightBishop',
+  'lightQueen',
+  'lightKing',
+  'darkPawn',
+  'darkRook',
+  'darkKnight',
+  'darkBishop',
+  'darkQueen',
+  'darkKing',
+  'goal',
+  'keeper',
+  'football',
+] as const;
+
+export type PieceName = (typeof BAY | typeof LAB | typeof STUDIO | typeof HUB)[number];
 
 const file = (zone: string) => `/models/${zone}.glb`;
 const FILES = new Map<PieceName, string>([
   ...BAY.map((name) => [name, file('bay')] as const),
   ...LAB.map((name) => [name, file('lab')] as const),
   ...STUDIO.map((name) => [name, file('studio')] as const),
+  ...HUB.map((name) => [name, file('hub')] as const),
 ]);
 
 /** x, z, turn around the vertical axis, height, size. */
@@ -82,10 +101,23 @@ export function usePaint() {
   return paintFor(useThree((s) => s.gl));
 }
 
+const useDrawnPaint = () => drawnPaintFor(useThree((s) => s.gl));
+
 /** One piece. `material` replaces the shared paint, for things that flash when hit. */
-export function Piece({ name, material }: { name: PieceName; material?: Material }) {
+export function Piece({
+  name,
+  material,
+  drawn = false,
+}: {
+  name: PieceName;
+  material?: Material;
+  /** Only a drawing until its zone is built. */
+  drawn?: boolean;
+}) {
   const source = useSource(name);
-  const paint = usePaint();
+  const solid = usePaint();
+  const sketch = useDrawnPaint();
+  const paint = drawn ? sketch : solid;
   return (
     // the loader keeps each mesh's unpacking transform on its node
     <mesh
@@ -94,6 +126,7 @@ export function Piece({ name, material }: { name: PieceName; material?: Material
       position={source.position}
       quaternion={source.quaternion}
       scale={source.scale}
+      {...(drawn ? { customDepthMaterial: drawnShadow } : {})}
       castShadow
       receiveShadow
     />
@@ -104,10 +137,10 @@ const color = new Color();
 const dummy = new Object3D();
 const matrix = new Matrix4();
 
-/** Many of the same piece in one draw call. */
+/** Many of the same piece in one draw call. All of it is scenery, so a drawing until its zone is built. */
 export function Pieces({ name, at }: { name: PieceName; at: readonly Place[] }) {
   const source = useSource(name);
-  const paint = usePaint();
+  const paint = useDrawnPaint();
   const ref = useRef<InstancedMesh>(null);
   const unpack = useMemo(
     () => new Matrix4().compose(source.position, source.quaternion, source.scale),
@@ -131,6 +164,7 @@ export function Pieces({ name, at }: { name: PieceName; at: readonly Place[] }) 
       key={at.length}
       ref={ref}
       args={[source.geometry, paint, at.length]}
+      customDepthMaterial={drawnShadow}
       castShadow
       receiveShadow
     />
@@ -144,6 +178,7 @@ export function MovingPieces({
   place,
   tint,
   seen,
+  drawn = false,
 }: {
   name: PieceName;
   count: number;
@@ -152,9 +187,13 @@ export function MovingPieces({
   tint?: (i: number, color: Color) => void;
   /** Nothing is drawn while this says no. */
   seen?: () => boolean;
+  /** Only a drawing until its zone is built. */
+  drawn?: boolean;
 }) {
   const source = useSource(name);
-  const paint = usePaint();
+  const solid = usePaint();
+  const sketch = useDrawnPaint();
+  const paint = drawn ? sketch : solid;
   const ref = useRef<InstancedMesh>(null);
   const unpack = useMemo(
     () => new Matrix4().compose(source.position, source.quaternion, source.scale),
@@ -182,7 +221,15 @@ export function MovingPieces({
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   });
-  return <instancedMesh ref={ref} args={[source.geometry, paint, count]} frustumCulled={false} castShadow />;
+  return (
+    <instancedMesh
+      ref={ref}
+      args={[source.geometry, paint, count]}
+      {...(drawn ? { customDepthMaterial: drawnShadow } : {})}
+      frustumCulled={false}
+      castShadow
+    />
+  );
 }
 
 for (const url of new Set(FILES.values())) useGLTF.preload(url, false, true);

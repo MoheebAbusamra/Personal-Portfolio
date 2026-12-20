@@ -1,20 +1,23 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Edges, Text } from '@react-three/drei';
-import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
+import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Vector3, type DirectionalLight } from 'three';
 import { Bay } from './bay/Bay';
 import { DISPLAYS as BAY_DISPLAYS } from './bay/layout';
+import { tickBuild } from './build';
 import { tickCombat } from './combat';
 import { COLORS, SHEET, ZONES } from './config';
-import { isTouch } from './device';
 import { Effects } from './Effects';
-import { Flat, LAYER, ON_FLOOR } from './Floor';
-import { FONT_MONO } from './fonts';
+import { tickEnding } from './ending';
+import { Flat, ON_FLOOR } from './Floor';
+import { Chessboard } from './hub/Chessboard';
+import { Football } from './hub/Football';
+import { Hub } from './hub/Hub';
+import { TitleBlock } from './hub/TitleBlock';
 import { Lab } from './lab/Lab';
 import { DISPLAYS as LAB_DISPLAYS } from './lab/layout';
 import { Player, type Interactable } from './Player';
-import { player, tick, time } from './play';
+import { mode, player, tick, time } from './play';
 import { pose } from './save';
 import { Shots } from './Shots';
 import { DISPLAYS as STUDIO_DISPLAYS } from './studio/layout';
@@ -53,6 +56,8 @@ export function Scene({ projects }: { projects: WorldProject[] }) {
   useFrame((_, dt) => {
     tick(dt);
     tickCombat(time.dt);
+    tickBuild(time.dt);
+    tickEnding(time.dt);
   });
 
   return (
@@ -64,7 +69,9 @@ export function Scene({ projects }: { projects: WorldProject[] }) {
 
       <Ground />
       <Hub />
-      <Ball />
+      <Chessboard />
+      <Football />
+      <TitleBlock />
 
       {ZONES.map((zone) => {
         const inZone = projects.filter((p) => p.pair === zone.id);
@@ -96,9 +103,25 @@ const lit = new Vector3();
  */
 function Sun() {
   const light = useRef<DirectionalLight>(null);
+  const wide = useRef(false);
   useFrame(() => {
     const l = light.current;
     if (!l) return;
+    // from high above the shadows of the whole sheet are in view
+    const far = mode.fly.k > 0.25;
+    if (far !== wide.current) {
+      wide.current = far;
+      const half = far ? halfX + 6 : LIT;
+      Object.assign(l.shadow.camera, { left: -half, right: half, top: half, bottom: -half });
+      l.shadow.camera.far = far ? 260 : 64;
+      l.shadow.camera.updateProjectionMatrix();
+    }
+    if (far) {
+      l.target.position.set(midX, 0, midZ);
+      l.target.updateMatrixWorld();
+      l.position.set(midX, 0, midZ).addScaledVector(SUN, 6);
+      return;
+    }
     // further in the direction the camera looks
     const ahead = player.car ? 12 : 5;
     lit.set(
@@ -203,73 +226,5 @@ function Ground() {
         </Flat>
       ))}
     </>
-  );
-}
-
-/** Spawn pad with the controls drawn on the floor. */
-function Hub() {
-  return (
-    <group>
-      <Flat layer="paint" at={[0, 3]}>
-        <ringGeometry args={[1.3, 1.4, 48]} />
-        <meshBasicMaterial color={COLORS.sand} {...ON_FLOOR} />
-      </Flat>
-      <Text
-        font={FONT_MONO}
-        renderOrder={LAYER.text}
-        position={[0, 0.03, 5.2]}
-        rotation-x={-Math.PI / 2}
-        fontSize={isTouch() ? 0.36 : 0.42}
-        color={COLORS.muted}
-        anchorX="center"
-        textAlign="center"
-        lineHeight={1.6}
-      >
-        {isTouch()
-          ? 'STICK move   TAP shoot\nHOLD strong shot\nROBOT button: car'
-          : 'WASD move   SHIFT faster   Q car\nCLICK shoot   HOLD strong shot\nE open a project   ESC leave'}
-      </Text>
-      {/* direction markers toward each zone */}
-      {ZONES.filter((zone) => zone.id !== 'robots').map((zone) => {
-        const [x, z] = [Math.sign(zone.position[0]) * 5.4, 0];
-        return (
-          <group key={zone.id} position={[x, 0.03, z]}>
-            <Text
-              font={FONT_MONO}
-              renderOrder={LAYER.text}
-              rotation-x={-Math.PI / 2}
-              fontSize={0.34}
-              color={COLORS.cyan}
-              anchorX="center"
-            >
-              {x < 0 ? `< ${zone.name}` : `${zone.name} >`}
-            </Text>
-          </group>
-        );
-      })}
-    </group>
-  );
-}
-
-/** A football the robot can push around the hub. */
-function Ball() {
-  const tag = useMemo<BodyTag>(() => ({ kind: 'ball' }), []);
-  return (
-    <RigidBody
-      colliders={false}
-      position={[3.5, 1, 1]}
-      restitution={0.7}
-      friction={0.6}
-      linearDamping={0.4}
-      angularDamping={0.4}
-      userData={tag}
-    >
-      <BallCollider args={[0.4]} mass={0.45} />
-      <mesh>
-        <icosahedronGeometry args={[0.4, 1]} />
-        <meshStandardMaterial color={COLORS.ink} roughness={0.5} flatShading />
-        <Edges color={COLORS.ground} />
-      </mesh>
-    </RigidBody>
   );
 }

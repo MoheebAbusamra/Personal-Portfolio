@@ -7,7 +7,16 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
-import { AdditiveBlending, CanvasTexture, MathUtils, type Group } from 'three';
+import {
+  AdditiveBlending,
+  CanvasTexture,
+  Color,
+  MathUtils,
+  type Group,
+  type MeshBasicMaterial,
+  type MeshStandardMaterial,
+} from 'three';
+import { built } from './build';
 import { challengeOf, PAD_RADIUS, setNear, useChallenge } from './challenge';
 import { COLORS, type ZoneConfig } from './config';
 import { isTouch } from './device';
@@ -16,7 +25,9 @@ import { FONT_DISPLAY, FONT_MONO } from './fonts';
 import { Piece, type Place } from './models';
 import { player, time } from './play';
 import { sound } from './sound';
+import { useGame } from './store';
 import type { BodyTag, WorldProject } from './types';
+import type { PairId } from '@/data/pairs';
 import { Upright } from './Upright';
 
 const { damp } = MathUtils;
@@ -95,7 +106,7 @@ export function Solids({ hall, more }: { hall: Hall; more: readonly Solid[] }) {
     <RigidBody type="fixed" colliders={false} userData={STATIC}>
       {all.map(([x, z, hx, hz, height, yaw = 0], i) => (
         <CuboidCollider
-          key={i}
+          key={`${i} ${x} ${z}`}
           args={[hx, height / 2, hz]}
           position={[x, height / 2, z]}
           rotation={[0, yaw, 0]}
@@ -120,8 +131,20 @@ export function RampSolids({ at }: { at: readonly Place[] }) {
   );
 }
 
-/** Soft light on the floor. Painted, so it costs nothing. */
-export function LightPools({ at }: { at: readonly (readonly [x: number, z: number, size: number])[] }) {
+/** Soft light on the floor, from the moment the zone is built. Painted, so it costs nothing. */
+export function LightPools({
+  zone,
+  at,
+}: {
+  zone: PairId;
+  at: readonly (readonly [x: number, z: number, size: number])[];
+}) {
+  const pools = useRef<(MeshBasicMaterial | null)[]>([]);
+  useFrame(() => {
+    const k = MathUtils.smoothstep(built[zone], 0.55, 1);
+    // a faint glow is there before, so the way is never dark
+    for (const m of pools.current) if (m) m.opacity = 0.2 + k * 0.5;
+  });
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
     const size = 128;
@@ -143,12 +166,15 @@ export function LightPools({ at }: { at: readonly (readonly [x: number, z: numbe
     <Flat key={i} layer="light" at={[x, z]}>
       <planeGeometry args={[size, size]} />
       <meshBasicMaterial
+        ref={(m) => {
+          pools.current[i] = m;
+        }}
         map={texture}
         {...ON_FLOOR}
         blending={AdditiveBlending}
         toneMapped={false}
         dithering
-        opacity={0.65}
+        opacity={0.2}
       />
     </Flat>
   ));
@@ -191,11 +217,11 @@ export function Gate({ hall, open, name }: { hall: Hall; open: boolean; name: st
     <group position={[x, 0, z]} rotation-y={yaw}>
       {[-1, 1].map((s) => (
         <group key={s} position={[s * (GATE + 0.55), 0, 0]}>
-          <Piece name="gatePost" />
+          <Piece name="gatePost" drawn />
         </group>
       ))}
       <group ref={beam}>
-        <Piece name="gateBeam" />
+        <Piece name="gateBeam" drawn />
         <Text
           font={FONT_DISPLAY}
           position={[0, 4.34, 0.45]}
@@ -216,7 +242,7 @@ export function Gate({ hall, open, name }: { hall: Hall; open: boolean; name: st
               doors.current[i] = g;
             }}
           >
-            <Piece name="gateDoor" />
+            <Piece name="gateDoor" drawn />
           </group>
         ))}
       </group>
@@ -229,12 +255,16 @@ export function Gate({ hall, open, name }: { hall: Hall; open: boolean; name: st
   );
 }
 
+const FLOOR = { drawn: new Color('#0d2040'), hall: new Color('#14305c'), yard: new Color('#112a52') };
+
 /** Hall floor, the yard in front with its lane, and hatching before the gate. */
 export function HallFloor({
+  zone,
   hall,
   yard,
   pad,
 }: {
+  zone: PairId;
   hall: Hall;
   yard: { deep: number; wide: number };
   /** A dashed line leads from the gate to here. */
@@ -250,6 +280,12 @@ export function HallFloor({
       return [x + (pad.x - x) * k, z + (pad.z - z) * k, turn] as const;
     });
   }, [pad, x, z]);
+  const floors = useRef<(MeshStandardMaterial | null)[]>([]);
+  useFrame(() => {
+    floors.current.forEach((m, i) =>
+      m?.color.lerpColors(FLOOR.drawn, i ? FLOOR.yard : FLOOR.hall, built[zone]),
+    );
+  });
   const width = hall.maxX - hall.minX;
   const depth = hall.maxZ - hall.minZ;
   /** From the gate's own axes to the floor. */
@@ -260,11 +296,11 @@ export function HallFloor({
     <>
       <Flat layer="area" at={[(hall.minX + hall.maxX) / 2, (hall.minZ + hall.maxZ) / 2]}>
         <planeGeometry args={[width, depth]} />
-        <meshStandardMaterial color="#14305c" roughness={0.85} {...ON_FLOOR} />
+        <meshStandardMaterial ref={(m) => void (floors.current[0] = m)} roughness={0.85} {...ON_FLOOR} />
       </Flat>
       <Flat layer="area" at={at(0, middle)} turn={yaw}>
         <planeGeometry args={[yard.wide, yard.deep]} />
-        <meshStandardMaterial color="#112a52" roughness={0.9} {...ON_FLOOR} />
+        <meshStandardMaterial ref={(m) => void (floors.current[1] = m)} roughness={0.9} {...ON_FLOOR} />
       </Flat>
       {[-1, 1].map((s) => (
         <group key={s}>
@@ -306,6 +342,7 @@ export function HallSign({
   open: boolean;
   at: readonly [x: number, z: number];
 }) {
+  const done = useGame((s) => s.results[zone.id] !== undefined);
   const text = (y: number, size: number, color: string, words: string, font = FONT_MONO) => (
     <Text
       renderOrder={LAYER.text}
@@ -328,7 +365,11 @@ export function HallSign({
         -0.75,
         0.32,
         open ? COLORS.cyan : COLORS.sand,
-        open ? 'open: walk in' : `locked: beat the ${zone.targets.length} problems to open`,
+        open
+          ? done
+            ? 'built: walk in'
+            : 'open: finish the ring inside to build it'
+          : `locked: beat the ${zone.targets.length} problems to open`,
       )}
     </group>
   );

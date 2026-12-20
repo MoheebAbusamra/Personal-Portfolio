@@ -5,6 +5,7 @@ Builds the models of the three zones: scenery, problems and what their challenge
     python tools/zones/make.py lab preview out.png  a picture of every piece
 
 The zones are bay (Robotics Bay), lab (Data Science Lab) and studio (Product Studio).
+The fourth file, hub, holds the chessmen and the football for the finished world.
 """
 import importlib.util
 import pathlib

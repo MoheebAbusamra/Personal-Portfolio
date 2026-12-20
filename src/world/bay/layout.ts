@@ -26,6 +26,9 @@ export const YARD_BARRIERS: readonly Place[] = [
   [3.1, 9.4, -0.06],
 ];
 
+/** They make way for the chessboard and for the roads to both corners once everything is built. */
+export const YARD_BARRIERS_LEFT = YARD_BARRIERS.filter(([x, z]) => z < 5 && !(Math.abs(x) > 14 && z === -12));
+
 /** Rising away from the visitor, for the car. */
 export const RAMPS: readonly Place[] = [
   [-10.4, -7.5, Math.PI],

@@ -9,6 +9,7 @@ import { leaveChallenge, openChallenge, register } from '../challenge';
 import { PAINT, spawnBurst } from '../fx';
 import { kick, mode, orders } from '../play';
 import { sound } from '../sound';
+import { useGame } from '../store';
 import { BOOKING_PAD, KIOSKS, STAGE } from './layout';
 
 export const ROUNDS = 2;
@@ -139,9 +140,13 @@ export function startRound() {
 }
 
 export function nextRound() {
-  const { round } = useBooking.getState();
+  const { round, broke, sent } = useBooking.getState();
   clear();
-  if (round + 1 >= ROUNDS) return useBooking.setState({ stage: 'end' });
+  if (round + 1 >= ROUNDS) {
+    useGame.getState().finishChallenge({ products: { broke, sent } });
+    useBooking.setState({ stage: 'end' });
+    return;
+  }
   useBooking.setState({ stage: 'brief', round: round + 1, ...fresh, slots: allFree() });
   sound.rise();
 }

@@ -47,7 +47,7 @@ export function Shots() {
         spawnBurst(b, 1, 1, { size: 0.16, life: 0.25, weight: 0 });
         for (const foe of foes) {
           const near = Math.hypot(foe.x - b.x, foe.z - b.z) < foe.radius + 0.45 + step / 2;
-          if (!foe.alive || !near) continue;
+          if (!foe.alive || foe.through || !near) continue;
           const from = { fromX: b.x - b.dx * 4, fromZ: b.z - b.dz * 4 };
           if (foe.hit({ kind: 'charged', damage: b.damage, dx: b.dx, dz: b.dz, ...from }) === 'dodged')
             continue;

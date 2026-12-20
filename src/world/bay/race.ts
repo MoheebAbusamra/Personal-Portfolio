@@ -8,6 +8,7 @@ import { leaveChallenge, register } from '../challenge';
 import { PAINT, spawnBurst, spawnRing } from '../fx';
 import { kick, mode, orders, player, wrapAngle } from '../play';
 import { sound } from '../sound';
+import { useGame } from '../store';
 import { boxesFor, COURSE, passable, WALLS, type Box } from './course';
 import { RACE_PAD } from './layout';
 import { bumpRival, carBox, createRival, parkRival, SKILL, stepRival, type Rival } from './rival';
@@ -138,6 +139,9 @@ export function startRound() {
 export function nextRound() {
   const { round } = useRace.getState();
   if (round + 1 >= ROUNDS) {
+    const { results } = useRace.getState();
+    const won = results.filter((r) => r.robot === null || r.you < r.robot).length;
+    useGame.getState().finishChallenge({ robots: { won, rounds: ROUNDS } });
     useRace.setState({ stage: 'end' });
     return;
   }

@@ -5,6 +5,7 @@
  */
 import { PLAYER, ZONES } from './config';
 import { FROM_GAME_KEY } from './save-keys';
+import type { PairId } from '@/data/pairs';
 
 const KEY = 'ma:game';
 
@@ -17,9 +18,28 @@ export interface Pose {
 /** Goes up when the floor plan changes, so nobody continues inside a wall. */
 const PLAN = 3;
 
+/** What the visitor reached in the three challenges. A zone is built once it has one. */
+export interface Results {
+  /** Rounds won against the delivery robot. */
+  robots?: { won: number; rounds: number };
+  /** The cutoff they chose, and what its mistakes cost on the real number of people. */
+  tables?: { cutoff: number; cost: number };
+  /** Students in one slot of the simple page, and requests against the real rule. */
+  products?: { broke: number; sent: number };
+}
+
+export interface Progress {
+  destroyed: ReadonlySet<string>;
+  results: Results;
+  /** The final scene was shown. */
+  finished: boolean;
+}
+
 interface Save {
   plan: number;
   destroyed: string[];
+  results: Results;
+  finished: boolean;
   pose: Pose;
 }
 
@@ -31,6 +51,16 @@ export const pose: Pose = spawnPose();
 const KNOWN = new Set(ZONES.flatMap((z) => z.targets.map((_, i) => `${z.id}:${i}`)));
 const isNumber = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
+/** Only complete results with real numbers count. */
+function readResults(raw: unknown): Results {
+  const from = (raw ?? {}) as Record<PairId, Record<string, unknown> | undefined>;
+  const shape = { robots: ['won', 'rounds'], tables: ['cutoff', 'cost'], products: ['broke', 'sent'] };
+  const good = Object.entries(shape).filter(([zone, keys]) =>
+    keys.every((k) => isNumber(from[zone as PairId]?.[k])),
+  );
+  return Object.fromEntries(good.map(([zone]) => [zone, from[zone as PairId]]));
+}
+
 export function loadGame(): Save | null {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<Save> | null;
@@ -39,15 +69,24 @@ export function loadGame(): Save | null {
     const destroyed = raw.destroyed.filter((id) => KNOWN.has(id));
     const p = raw.pose;
     const ok = raw.plan === PLAN && p && isNumber(p.x) && isNumber(p.z) && isNumber(p.yaw);
-    return { plan: PLAN, destroyed, pose: ok ? { x: p.x, z: p.z, yaw: p.yaw } : spawnPose() };
+    const results = readResults(raw.results);
+    const finished = raw.finished === true && Object.keys(results).length === ZONES.length;
+    return {
+      plan: PLAN,
+      destroyed,
+      results,
+      finished,
+      pose: ok ? { x: p.x, z: p.z, yaw: p.yaw } : spawnPose(),
+    };
   } catch {
     return null;
   }
 }
 
-export function saveGame(destroyed: ReadonlySet<string>): void {
+export function saveGame({ destroyed, results, finished }: Progress): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ plan: PLAN, destroyed: [...destroyed], pose } satisfies Save));
+    const save: Save = { plan: PLAN, destroyed: [...destroyed], results, finished, pose };
+    localStorage.setItem(KEY, JSON.stringify(save));
   } catch {
     // private windows can refuse storage, the game still plays
   }

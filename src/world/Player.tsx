@@ -24,9 +24,10 @@ import {
   type PerspectiveCamera,
 } from 'three';
 import { bumpCars } from './bay/race';
-import { addCombo, firstFoe, foes, hurtPlayer, shotPassed, throwBolt, useCombat } from './combat';
+import { addCombo, firstFoe, foes, hurtPlayer, pickers, shotPassed, throwBolt, useCombat } from './combat';
 import { CAMERA, PLAYER } from './config';
 import { isTouch } from './device';
+import { overview } from './ending';
 import { PAINT, spawnBurst, spawnFlash, spawnRing, spawnScorch, spawnTracer, spawnTrack } from './fx';
 import { input } from './input';
 import { calm, kick, mode, orders, player, shake, time, wrapAngle } from './play';
@@ -80,6 +81,8 @@ const muzzle = new Vector3();
 const hitPoint = new Vector3();
 const camTarget = new Vector3();
 const lookAt = new Vector3();
+const flyAt = new Vector3();
+const flyLook = new Vector3();
 const ndc = new Vector2();
 const raycaster = new Raycaster();
 const aimPlane = new Plane(new Vector3(0, 1, 0), -PLAYER.muzzleHeight);
@@ -117,6 +120,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     chase: 0,
     above: 0,
     staged: 0,
+    wide: 0,
     camera: null as Vector3 | null,
     look: new Vector3(pose.x, 0.6, pose.z),
   });
@@ -385,7 +389,8 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     // narrow screens stand further back, so there is something to see left and right
     const wide = size.width < size.height ? 1.6 : 1;
     // leans in while the parts fold
-    const closer = wide * (calm ? 1 : 1 - Math.sin(Math.PI * a.morph) * 0.2);
+    s.wide = damp(s.wide, mode.wide ? 1 : 0, 1.6, dt);
+    const closer = wide * (1 + s.wide * 0.75) * (calm ? 1 : 1 - Math.sin(Math.PI * a.morph) * 0.2);
     const back = (CAMERA.chase.distance * closer) / wide;
     camTarget.set(
       next.x + lerp(CAMERA.offset[0], Math.sin(s.camYaw) * back, c),
@@ -393,7 +398,14 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       next.z + lerp(CAMERA.offset[2] * closer, Math.cos(s.camYaw) * back, c),
     );
     const ahead = CAMERA.chase.lookAhead * c;
-    lookAt.set(next.x + Math.sin(s.yaw) * ahead, next.y + 0.6 - c * 0.7, next.z + Math.cos(s.yaw) * ahead);
+    // and what lies in the south is not hidden behind the buttons
+    const south = s.wide * 2.4 * (1 - c);
+    camTarget.z += south;
+    lookAt.set(
+      next.x + Math.sin(s.yaw) * ahead,
+      next.y + 0.6 - c * 0.7,
+      next.z + Math.cos(s.yaw) * ahead + south,
+    );
     s.staged = damp(s.staged, mode.stage ? 1 : 0, 3.2, dt);
     if (mode.stage) {
       // the usual angle, but the camera stands still and far enough away to see the whole stage
@@ -428,7 +440,16 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       mode.overhead || s.above > 0.05 || mode.stage || s.staged > 0.02 ? 1 - Math.exp(-7 * dt) : 1,
     );
     camera.position.copy(s.camera);
-    camera.lookAt(s.look);
+    flyLook.copy(s.look);
+    const { k: flown } = mode.fly;
+    if (flown > 0) {
+      overview(flyAt, lookAt, size.width, size.height);
+      const e = ease(ease(flown));
+      camera.position.lerp(flyAt, e);
+      // turns to the whole sheet a little earlier than it gets there
+      flyLook.lerp(lookAt, ease(Math.min(1, flown * 1.25)));
+    }
+    camera.lookAt(flyLook);
     const shaking = shake.level ** 2;
     if (shaking > 0.0005) {
       const t = time.now * 37;
@@ -438,8 +459,9 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     }
     if (scene.fog instanceof Fog) {
       const away = Math.max(s.above, size.width < size.height ? s.staged * 0.6 : 0);
-      scene.fog.near = FOG.near + away * 60;
-      scene.fog.far = FOG.far + away * 90;
+      const clear = ease(Math.min(1, flown * 2));
+      scene.fog.near = FOG.near + away * 60 + clear * 500;
+      scene.fog.far = FOG.far + away * 90 + clear * 900;
     }
   });
 
@@ -495,12 +517,21 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     const s = state.current;
     s.ramRest -= dt;
     for (const foe of foes) {
-      if (!foe.alive || s.airborne) continue;
+      if (!foe.alive || foe.loose || s.airborne) continue;
       const dx = foe.x - (pos.x + move.x);
       const dz = foe.z - (pos.z + move.z);
       const d = Math.hypot(dx, dz) || 1;
       const reach = foe.radius + (isCar ? 1.05 : 0.7);
       if (d >= reach) continue;
+      // light things fall over and hardly slow it down
+      if (isCar && foe.through && Math.abs(s.v) > 3) {
+        const way = Math.sign(s.v);
+        const push = { dx: Math.sin(s.yaw) * way, dz: Math.cos(s.yaw) * way, fromX: pos.x, fromZ: pos.z };
+        foe.hit({ kind: 'ram', damage: 1, ...push });
+        s.v *= 0.95;
+        kick(0.12);
+        continue;
+      }
       if (isCar && s.v > CAR.ram && s.ramRest <= 0) {
         s.ramRest = 0.6;
         const hit = { kind: 'ram', damage: 5, dx: dx / d, dz: dz / d, fromX: pos.x, fromZ: pos.z } as const;
@@ -573,7 +604,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     for (const foe of foes) {
       const dx = foe.x - muzzle.x;
       const dz = foe.z - muzzle.z;
-      if (!foe.alive || foe.hidden || Math.hypot(dx, dz) > 24) continue;
+      if (!foe.alive || foe.hidden || foe.through || Math.hypot(dx, dz) > 24) continue;
       const off = wrapAngle(Math.atan2(dx, dz) - yawNow);
       if (Math.abs(off) < best) [best, turn] = [Math.abs(off), off];
     }
@@ -584,6 +615,18 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     takeAim(from, yaw, aimed);
     useGame.getState().shoot();
     sound.shot();
+
+    if (aimed) {
+      for (const pick of pickers) {
+        const found = pick(raycaster.ray);
+        if (!found) continue;
+        hitPoint.set(found.x, found.y, found.z);
+        spawnTracer(muzzle, hitPoint, 1);
+        spawnBurst(hitPoint, 6, 4, { color: PAINT.hot, size: 0.08, life: 0.35 });
+        found.hit();
+        return;
+      }
+    }
 
     const hit = world.castRayAndGetNormal(
       new rapier.Ray(muzzle, aimDir),

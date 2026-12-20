@@ -24,7 +24,7 @@ import { mode, player, time } from '../play';
 import { useGame } from '../store';
 import type { WorldProject } from '../types';
 import { BayFoes } from './Foes';
-import { BELT_Z, DISPLAYS, HALL, RACE_PAD, RAMPS, YARD_BARRIERS } from './layout';
+import { BELT_Z, DISPLAYS, HALL, RACE_PAD, RAMPS, YARD_BARRIERS, YARD_BARRIERS_LEFT } from './layout';
 import { RaceFloor } from './RaceFloor';
 
 const Q = Math.PI / 2;
@@ -65,14 +65,18 @@ const BELTS: Place[] = [
   [13, BELT_Z],
 ];
 
-const SOLIDS: readonly Solid[] = [
-  ...YARD_BARRIERS.map(([x, z, yaw = 0]): Solid => [x, z, 1.5, 0.34, 1.1, yaw]),
+const barriers = (at: readonly Place[]) => at.map(([x, z, yaw = 0]): Solid => [x, z, 1.5, 0.34, 1.1, yaw]);
+
+const FIXED: readonly Solid[] = [
   ...SIDE_SHELVES.map(([x, z]): Solid => [x, z, 2.1, 0.55, 2.6]),
   ...CRATES.filter(([, , , y = 0]) => y === 0).map(([x, z, yaw = 0, , s = 1]): Solid => {
     return [x, z, 0.45 * s, 0.45 * s, 1.5, yaw];
   }),
   ...LAMPS.map(([x, z]): Solid => [x, z, 0.3, 0.3, 3]),
 ];
+
+const SOLIDS = [...FIXED, ...barriers(YARD_BARRIERS)];
+const SOLIDS_LEFT = [...FIXED, ...barriers(YARD_BARRIERS_LEFT)];
 
 const LIGHTS = [
   ...underLamps(LAMPS),
@@ -82,18 +86,19 @@ const LIGHTS = [
 
 export function Bay({ zone, projects }: { zone: ZoneConfig; projects: WorldProject[] }) {
   const open = useGame((s) => s.unlocked.has(zone.id));
+  const finished = useGame((s) => s.finished);
   return (
     <group>
-      <HallFloor hall={HALL} yard={{ deep: 16, wide: 30 }} pad={RACE_PAD} />
+      <HallFloor zone={zone.id} hall={HALL} yard={{ deep: 16, wide: 30 }} pad={RACE_PAD} />
       <Pieces name="wall" at={WALLS} />
       <Pieces name="lamp" at={LAMPS} />
-      <LightPools at={LIGHTS} />
-      <Pieces name="barrier" at={YARD_BARRIERS} />
+      <LightPools zone={zone.id} at={LIGHTS} />
+      <Pieces name="barrier" at={finished ? YARD_BARRIERS_LEFT : YARD_BARRIERS} />
       <Pieces name="ramp" at={RAMPS} />
       <Pieces name="shelf" at={SIDE_SHELVES} />
       <Pieces name="crate" at={CRATES} />
       <Pieces name="conveyor" at={BELTS} />
-      <Solids hall={HALL} more={SOLIDS} />
+      <Solids hall={HALL} more={finished ? SOLIDS_LEFT : SOLIDS} />
       <RampSolids at={RAMPS} />
       <Gate hall={HALL} open={open} name={zone.name} />
       <Machines />
@@ -165,15 +170,15 @@ function Machines() {
         <group key={x} position={[x, 0, BELT_Z + 1.75]}>
           <group scale={0.82}>
             <group ref={keep(`base${i}`)}>
-              <Piece name="armBase" />
+              <Piece name="armBase" drawn />
               <group ref={keep(`lower${i}`)} position={[0, 1.2, 0]}>
-                <Piece name="armLower" />
+                <Piece name="armLower" drawn />
                 <group ref={keep(`upper${i}`)} position={[0, 1.7, 0]}>
-                  <Piece name="armUpper" />
+                  <Piece name="armUpper" drawn />
                   <group ref={keep(`grip${i}`)} position={[0, 0, 1.5]}>
-                    <Piece name="armGrip" />
+                    <Piece name="armGrip" drawn />
                     <group ref={keep(`load${i}`)} position={[0, -1.3, 0]} scale={0.62}>
-                      <Piece name="crate" />
+                      <Piece name="crate" drawn />
                     </group>
                   </group>
                 </group>
@@ -182,7 +187,7 @@ function Machines() {
           </group>
         </group>
       ))}
-      <MovingPieces name="crate" count={BELT_CRATES} place={rideBelt} />
+      <MovingPieces name="crate" count={BELT_CRATES} place={rideBelt} drawn />
     </>
   );
 }

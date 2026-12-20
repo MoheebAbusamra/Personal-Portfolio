@@ -92,6 +92,10 @@ npx @gltf-transform/cli meshopt public/models/lab.glb public/models/lab.glb --le
 - `src/world/combat.ts` and `src/world/Player.tsx` hold the blaster, the combo and the car.
 - `src/world/Floor.tsx` holds the order of everything painted on the floor. New floor paint goes through it, or it flickers.
 - `src/world/sound.ts` makes every sound in code, so there are no audio files.
+- Halls are line drawings until their challenge has a result. `src/world/build.ts` runs that, the shader is `drawnPaintFor` in `src/world/robot/material.ts`.
+- `src/world/ending.ts` runs the final scene, `EndingHud.tsx` draws the card and the picture to save.
+- `src/world/hub` holds the middle of the finished world: the chess puzzles (`mate.ts`), the football pitch and the signature. Their models come from `python tools/zones/make.py hub`.
+- To see the ending without playing, run this in the console of `npm run dev`: `__game.startEnding()`.
 - Raise `PLAN` in `src/world/save.ts` when walls move, so nobody continues inside one.
 
 ## Copy rules

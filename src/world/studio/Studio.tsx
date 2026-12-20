@@ -60,10 +60,10 @@ export function Studio({ zone, projects }: { zone: ZoneConfig; projects: WorldPr
   const open = useGame((s) => s.unlocked.has(zone.id));
   return (
     <group>
-      <HallFloor hall={HALL} yard={{ deep: 15, wide: 24 }} pad={BOOKING_PAD} />
+      <HallFloor zone={zone.id} hall={HALL} yard={{ deep: 15, wide: 24 }} pad={BOOKING_PAD} />
       <Pieces name="wall" at={WALLS} />
       <Pieces name="lamp" at={LAMPS} />
-      <LightPools at={LIGHTS} />
+      <LightPools zone={zone.id} at={LIGHTS} />
       <Pieces name="barrier" at={BARRIERS} />
       <Pieces name="plant" at={PLANTS} />
       <Pieces name="desk" at={DESKS} />

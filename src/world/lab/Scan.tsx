@@ -84,7 +84,7 @@ export function Scan() {
   return (
     <>
       <group position={[STAGE.x + ARCH, 0, STAGE.belt]}>
-        <Piece name="scanner" />
+        <Piece name="scanner" drawn />
       </group>
       <Beam />
       <MovingPieces name="person" count={PEOPLE} place={ride} tint={tintRider} seen={near} />

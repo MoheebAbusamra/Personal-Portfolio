@@ -7,6 +7,8 @@ import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react
 import { RaceHud } from './bay/RaceHud';
 import { challengeOf, openChallenge, useChallenge } from './challenge';
 import { useCombat } from './combat';
+import { startEnding, useEnding } from './ending';
+import { EndingHud } from './EndingHud';
 import { ScanHud } from './lab/ScanHud';
 import { ZONES } from './config';
 import { input, setJoystick } from './input';
@@ -21,17 +23,20 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
   const unlocked = useGame((s) => s.unlocked);
   const destroyed = useGame((s) => s.destroyed);
   const nearId = useGame((s) => s.nearProject);
+  const results = useGame((s) => s.results);
   const lastUnlocked = useGame((s) => s.lastUnlocked);
   const start = useGame((s) => s.start);
   const reset = useGame((s) => s.reset);
   const form = useGame((s) => s.form);
   const nearZone = useChallenge((s) => s.near);
   const challenge = challengeOf(nearZone);
-  const busy = useChallenge((s) => s.active !== null);
+  const challenged = useChallenge((s) => s.active !== null);
+  const ending = useEnding((s) => s.stage !== 'off');
+  const busy = challenged || ending;
+  const finished = useGame((s) => s.finished);
   const muted = useMuted();
 
   const near = projects.find((p) => p.id === nearId) ?? null;
-  const allOpen = unlocked.size === ZONES.length;
   const total = ZONES.reduce((n, z) => n + z.targets.length, 0);
   const solved = destroyed.size;
   const lastZone = ZONES.find((z) => z.id === lastUnlocked);
@@ -92,7 +97,9 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
                 <span className="hud__zone-short" aria-hidden="true">
                   {zone.short}
                 </span>
-                <span className="hud__zone-state">{open ? 'open' : `${cleared}/${zone.targets.length}`}</span>
+                <span className="hud__zone-state">
+                  {results[zone.id] ? 'built' : open ? 'open' : `${cleared}/${zone.targets.length}`}
+                </span>
               </li>
             );
           })}
@@ -113,13 +120,17 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
         </div>
       </header>
 
+      {phase === 'playing' && finished && !busy && (
+        <button type="button" className="hud__btn hud__card" onClick={startEnding}>
+          Your results
+        </button>
+      )}
+
       {phase === 'playing' && !busy && <Combo />}
 
       <p className="hud__toast" role="status" aria-live="polite">
-        {phase === 'playing' && lastZone
-          ? allOpen
-            ? 'All three zones are open. Walk up to any project to read it.'
-            : `${lastZone.name} is open.`
+        {phase === 'playing' && lastZone && !results[lastZone.id]
+          ? `The ${lastZone.name} is open. Finish the challenge inside to build it.`
           : ''}
       </p>
 
@@ -136,6 +147,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
 
       <RaceHud fleet={projects.find((p) => p.id === 'factory-fleet')} />
       <BookingHud office={projects.find((p) => p.id === 'officeours')} />
+      <EndingHud projects={projects} />
       <ScanHud census={projects.find((p) => p.id === 'census-income')} />
 
       {near && !busy && (
@@ -245,7 +257,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
         </div>
       )}
 
-      {phase === 'playing' && (
+      {phase === 'playing' && !ending && (
         <button
           type="button"
           className="hud__faster"
@@ -277,7 +289,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
         </button>
       )}
 
-      {phase === 'playing' && <Joystick />}
+      {phase === 'playing' && !ending && <Joystick />}
     </div>
   );
 }

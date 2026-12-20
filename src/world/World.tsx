@@ -12,6 +12,9 @@ import { CAMERA, PLAYER } from './config';
 import { Hud } from './Hud';
 import { bindKeyboard, input } from './input';
 import { stepX, useScan } from './lab/scan';
+import { keepPlaying, skipToCard, startEnding, useEnding } from './ending';
+import { chess } from './hub/chess';
+import { ball } from './hub/football';
 import { mode, orders, player } from './play';
 import { pose, saveGame } from './save';
 import { Quality } from './Quality';
@@ -32,8 +35,14 @@ function hasWebGL() {
 
 const exit = () => window.location.assign('/');
 
-/** Escape first leaves the challenge, then the game. */
-const escape = () => (useChallenge.getState().active ? leaveChallenge() : exit());
+/** Escape first leaves the challenge or the final scene, then the game. */
+const escape = () => {
+  const { stage } = useEnding.getState();
+  if (useChallenge.getState().active) leaveChallenge();
+  else if (stage === 'rise') skipToCard();
+  else if (stage === 'card') keepPlaying();
+  else if (stage === 'off') exit();
+};
 
 // Dev only: lets automated checks drive the game state from the console.
 if (import.meta.env.DEV) {
@@ -54,6 +63,10 @@ if (import.meta.env.DEV) {
       stepX,
       useBooking,
       slotX,
+      useEnding,
+      startEnding,
+      chess,
+      ball,
     },
   });
 }
@@ -68,7 +81,7 @@ export default function World({ projects }: { projects: WorldProject[] }) {
   useEffect(() => {
     const save = () => {
       const game = useGame.getState();
-      if (game.phase === 'playing') saveGame(game.destroyed);
+      if (game.phase === 'playing') saveGame(game);
     };
     window.addEventListener('pagehide', save);
     document.addEventListener('visibilitychange', save);
@@ -122,7 +135,7 @@ export default function World({ projects }: { projects: WorldProject[] }) {
           camera={{
             fov: 45,
             near: 0.1,
-            far: 200,
+            far: 700,
             position: [
               pose.x + CAMERA.offset[0],
               PLAYER.spawn[1] + CAMERA.offset[1],

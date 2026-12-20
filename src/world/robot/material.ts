@@ -4,12 +4,16 @@
  * means one draw call per part, and new paint needs no new model.
  */
 import {
+  Color,
   DataTexture,
+  MeshDepthMaterial,
   MeshStandardMaterial,
   NearestFilter,
   PMREMGenerator,
+  RGBADepthPacking,
   SRGBColorSpace,
   type Texture,
+  type WebGLProgramParametersWithUniforms,
   type WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -92,3 +96,96 @@ function createPaint(gl: WebGLRenderer): MeshStandardMaterial {
     vertexColors: true,
   });
 }
+
+/**
+ * Scenery starts as a drawing: dark faces and the worn edges as bright lines.
+ * Around the middle of each zone everything within `reach` is solid. The three
+ * entries are the Data Science Lab, the Product Studio and the Robotics Bay.
+ */
+export const drawing = {
+  middle: { value: [-51, 2, 52, 2, 0, -25] },
+  reach: { value: [0, 0, 0] },
+};
+
+const PLACE_VERTEX = /* glsl */ `
+  vec4 drawnAt = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+    drawnAt = instanceMatrix * drawnAt;
+  #endif
+  vDrawnAt = (modelMatrix * drawnAt).xyz;
+`;
+
+const SOLID = /* glsl */ `
+  uniform vec2 drawnMiddle[3];
+  uniform float drawnReach[3];
+  varying vec3 vDrawnAt;
+  /** Metres inside the solid part, negative where it is still a drawing. */
+  float solidBy() {
+    // the zones meet at these lines, see the layouts
+    int zone = vDrawnAt.z < -16.0 ? 2 : vDrawnAt.x > 16.6 ? 1 : vDrawnAt.x < -16.6 ? 0 : 2;
+    float ragged = sin(vDrawnAt.y * 2.7 + vDrawnAt.x * 1.9) * 0.4 + sin(vDrawnAt.z * 2.3) * 0.4;
+    for (int i = 0; i < 3; i++) {
+      if (i == zone) return drawnReach[i] - distance(vDrawnAt.xz, drawnMiddle[i]) + ragged;
+    }
+    return 1.0;
+  }
+`;
+
+function draw(shader: WebGLProgramParametersWithUniforms) {
+  shader.uniforms.drawnMiddle = drawing.middle;
+  shader.uniforms.drawnReach = drawing.reach;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vDrawnAt;')
+    .replace('#include <project_vertex>', `#include <project_vertex>\n${PLACE_VERTEX}`);
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${SOLID}`);
+}
+
+const drawn = new WeakMap<WebGLRenderer, MeshStandardMaterial>();
+
+/** The same paint for everything that is a drawing until its zone is built. */
+export function drawnPaintFor(gl: WebGLRenderer): MeshStandardMaterial {
+  const known = drawn.get(gl);
+  if (known) return known;
+  const material = paintFor(gl).clone();
+  material.onBeforeCompile = (shader) => {
+    draw(shader);
+    shader.uniforms.drawnFace = { value: new Color('#0c2347') };
+    shader.uniforms.drawnLine = { value: new Color('#5cc8ff') };
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        'varying vec3 vDrawnAt;',
+        'varying vec3 vDrawnAt;\nuniform vec3 drawnFace;\nuniform vec3 drawnLine;',
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        /* glsl */ `
+        float solid = solidBy();
+        if (solid < 1.2) {
+          float slot = floor(vMapUv.x * 16.0);
+          // the uneven slots up to nine are worn edges, eleven and twelve are lights
+          float line = slot < 10.0 ? mod(slot, 2.0) : slot > 10.5 && slot < 12.5 ? 0.55 : 0.0;
+          vec3 up = inverseTransformDirection(normal, viewMatrix);
+          vec3 face = drawnFace * (0.75 + 0.55 * up.y + 0.25 * up.x);
+          vec3 sketch = mix(face, drawnLine * 0.8, line * 0.85);
+          outgoingLight = mix(sketch, outgoingLight, step(0.0, solid));
+          // the edge between the two glows
+          outgoingLight += drawnLine * 2.2 * (1.0 - smoothstep(0.0, 1.2, abs(solid)));
+        }
+        #include <opaque_fragment>`,
+      );
+  };
+  material.customProgramCacheKey = () => 'drawn';
+  drawn.set(gl, material);
+  return material;
+}
+
+/** A drawing throws no shadow. */
+export const drawnShadow = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
+drawnShadow.onBeforeCompile = (shader) => {
+  draw(shader);
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <map_fragment>',
+    'if (solidBy() < 0.0) discard;\n#include <map_fragment>',
+  );
+};
+drawnShadow.customProgramCacheKey = () => 'drawnShadow';
