@@ -13,6 +13,7 @@ import { input, setJoystick } from './input';
 import { markLeavingForProject } from './save';
 import { sound, useMuted } from './sound';
 import { useGame } from './store';
+import { BookingHud } from './studio/BookingHud';
 import type { WorldProject } from './types';
 
 export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: () => void }) {
@@ -134,6 +135,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
       )}
 
       <RaceHud fleet={projects.find((p) => p.id === 'factory-fleet')} />
+      <BookingHud office={projects.find((p) => p.id === 'officeours')} />
       <ScanHud census={projects.find((p) => p.id === 'census-income')} />
 
       {near && !busy && (

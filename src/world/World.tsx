@@ -17,6 +17,7 @@ import { pose, saveGame } from './save';
 import { Quality } from './Quality';
 import { Scene } from './Scene';
 import { useGame } from './store';
+import { slotX, useBooking } from './studio/booking';
 import type { WorldProject } from './types';
 import './world.css';
 
@@ -51,6 +52,8 @@ if (import.meta.env.DEV) {
       run,
       ghost,
       stepX,
+      useBooking,
+      slotX,
     },
   });
 }
