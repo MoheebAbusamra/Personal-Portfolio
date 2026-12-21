@@ -2,7 +2,8 @@
 /**
  * One project in a pair. Clean mode: a white sheet with the project's own
  * accent on its edge. Blueprint mode: an outlined drawing with a figure number.
- * The whole sheet is one link (stretched from the title) to its case study.
+ * The whole sheet is one link (stretched from the title) to its case study,
+ * and grows into it (see "project card to case study" in global.css).
  */
 import type { CollectionEntry } from 'astro:content';
 import Dual from '@/components/ui/Dual.astro';
@@ -18,7 +19,7 @@ const trackTitle = tracks.find((t) => t.id === track)?.title ?? '';
 const kicker = team ? `${trackTitle} · team project` : trackTitle;
 ---
 
-<article class="sheet" style={`--p: ${accent}`}>
+<article class="sheet" style={`--p: ${accent}; view-transition-name: case-${project.id}`}>
   <p class="sheet__fig">
     <Dual clean={kicker} bp={`fig. ${figure}`} />
   </p>
@@ -45,6 +46,7 @@ const kicker = team ? `${trackTitle} · team project` : trackTitle;
 
 <style>
   .sheet {
+    view-transition-class: case;
     position: relative;
     display: flex;
     flex-direction: column;

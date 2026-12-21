@@ -168,3 +168,33 @@ a:hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- project card to case study ----------
+   A card on the Work page and the top of its case study share a name, so the
+   card grows into the page and takes on its colours. It works backwards too.
+   The menu stays on top, in place. */
+.pill-nav {
+  view-transition-name: menu;
+}
+
+::view-transition-group(.case) {
+  animation-duration: 0.52s;
+  animation-timing-function: var(--ease-in-out);
+}
+
+::view-transition-image-pair(.case) {
+  overflow: clip;
+}
+
+::view-transition-old(.case),
+::view-transition-new(.case) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  animation-duration: 0.3s;
+}
+
+::view-transition-group(menu) {
+  z-index: 1;
+  animation: none;
+}
