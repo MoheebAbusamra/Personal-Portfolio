@@ -108,9 +108,7 @@ function Hub() {
         textAlign="center"
         lineHeight={1.6}
       >
-        {
-          'WASD move   SHIFT sprint   Q transform\nMOUSE aim   CLICK or SPACE fire\nE open a project   ESC leave'
-        }
+        {'WASD move   SHIFT sprint   Q car\nMOUSE aim   CLICK or SPACE fire\nE open a project   ESC leave'}
       </Text>
       {/* direction markers toward each zone */}
       {ZONES.map((zone) => {

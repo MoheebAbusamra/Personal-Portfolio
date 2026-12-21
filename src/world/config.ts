@@ -48,7 +48,7 @@ export const ZONES: readonly ZoneConfig[] = [
   {
     id: 'products',
     name: 'Product Studio',
-    about: 'full stack apps people book',
+    about: 'full stack products in production',
     position: [21, -16],
     targets: [
       { label: 'bug', kind: 'bug' },
@@ -87,6 +87,9 @@ export const PLAYER = {
 };
 
 export const CAMERA = {
+  /** Robot form: fixed angle from above, so the pointer can aim on the ground. */
   offset: [0, 12, 10.5] as [number, number, number],
   follow: 5,
+  /** Car form: behind and above the car, turning with it. */
+  chase: { distance: 8.5, height: 4.2, lookAhead: 4 },
 };

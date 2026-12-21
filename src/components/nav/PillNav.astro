@@ -11,10 +11,13 @@ import { nav, profile } from '@/data/site';
 import './pill-nav.css';
 
 interface Props {
-  /** Pages without in-page sections (errors, case studies) link back to the home page. */
   items?: typeof nav;
 }
 const { items = nav } = Astro.props;
+
+// Case studies live under /work, so they light up Work.
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isCurrent = (href: string) => href.startsWith('/') && (path === href || path.startsWith(`${href}/`));
 ---
 
 <header class="site-header">
@@ -29,8 +32,13 @@ const { items = nav } = Astro.props;
       <span class="pill-nav__mark" aria-hidden="true"></span>
       <ul class="pill-nav__list" role="list">
         {items.map((item) => (
-          <li class:list={['pill-nav__slot', { 'v-bp': item.technicalOnly }]}>
-            <a class="pill-nav__item" href={item.href} data-spy={item.href.split('#')[1]}>
+          <li class="pill-nav__slot">
+            <a
+              class="pill-nav__item"
+              href={item.href}
+              aria-current={isCurrent(item.href) ? 'page' : undefined}
+              data-footer-link={item.href === '#contact' ? '' : undefined}
+            >
               <span class="pill-nav__fill" aria-hidden="true" />
               <span class="pill-nav__face">
                 <Dual clean={item.label} bp={item.labelBlueprint} />
@@ -83,8 +91,8 @@ const { items = nav } = Astro.props;
   <div class="pill-nav__panel" id="pill-nav-panel" data-pill-panel hidden>
     <ul role="list">
       {items.map((item) => (
-        <li class:list={{ 'v-bp': item.technicalOnly }}>
-          <a class="pill-nav__row" href={item.href}>
+        <li>
+          <a class="pill-nav__row" href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
             <Dual clean={item.label} bp={item.labelBlueprint} />
           </a>
         </li>

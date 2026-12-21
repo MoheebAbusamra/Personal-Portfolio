@@ -51,7 +51,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
             );
           })}
         </ol>
-        <a className="hud__btn" href="/#work" data-astro-reload>
+        <a className="hud__btn" href="/work" data-astro-reload>
           skip the game
         </a>
       </header>
@@ -85,7 +85,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
               Three zones. Nine problems.
             </h1>
             <p className="hud__intro-text">
-              Each zone holds two projects behind a wall. Shoot the bugs and problems outside it to open the
+              Each zone holds its projects behind a wall. Shoot the bugs and problems outside it to open the
               gate, then walk up to a project to read it. Press Q to turn into a car and drive between zones.
             </p>
             <dl className="hud__keys">
@@ -137,7 +137,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
               >
                 {phase === 'loading' ? 'loading world' : 'Start'}
               </button>
-              <a className="hud__btn" href="/#work" data-astro-reload>
+              <a className="hud__btn" href="/work" data-astro-reload>
                 Skip to the work
               </a>
             </div>
@@ -154,7 +154,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
         >
           {form === 'car' ? 'car' : 'robot'}
           <span className="hud__transform-hint">
-            transform <kbd>Q</kbd>
+            {form === 'car' ? 'W S drive, A D steer, mouse looks' : 'transform'} <kbd>Q</kbd>
           </span>
         </button>
       )}

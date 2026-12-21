@@ -1,7 +1,7 @@
 /*
  * Design tokens. Two modes share one set of names, so components only ever read
  * var(--*) and never ask which mode is active.
- *   clean     : baby blue page, butter yellow surfaces, burgundy accent, Schibsted Grotesk
+ *   clean     : baby blue page, ice blue surfaces, navy ink and a lime highlight, Schibsted Grotesk
  *   blueprint : navy drafting sheet, cyan grid, IBM Plex Mono and Sans Condensed
  */
 
@@ -52,23 +52,24 @@
 
   --bg: #cfe4f4; /* baby blue */
   --bg-sunk: #bcd7ec;
-  --bg-raised: #fde49e; /* butter yellow surfaces */
-  --ink: #141f38;
-  --ink-muted: #3d4c63;
-  --ink-faint: #5a6a82;
-  --line: #141f38;
-  --line-soft: rgb(20 31 56 / 0.16);
-  --accent: #7b1e3a; /* burgundy */
-  --accent-ink: #7b1e3a;
-  --on-accent: #fde49e;
-  --ring: #7b1e3a;
+  --bg-raised: #e6f0fa; /* ice blue surfaces */
+  --ink: #0f1d3a;
+  --ink-muted: #3a4a66;
+  --ink-faint: #56667f;
+  --line: #0f1d3a;
+  --line-soft: rgb(15 29 58 / 0.16);
+  --accent: #1c2f6b; /* navy */
+  --accent-ink: #1c2f6b;
+  --on-accent: #c8f560; /* lime */
+  --ring: #1c2f6b;
+  --lime: #c8f560;
 
-  --card-bg: #7b1e3a;
-  --card-ink: #fde49e;
-  --card-muted: #f2d3c8;
-  --card-role: #fde49e;
-  --card-slot: #631830;
-  --card-shadow: 0 40px 60px -30px rgb(20 31 56 / 0.5);
+  --card-bg: #0f1d3a;
+  --card-ink: #e6f0fa;
+  --card-muted: #a9bdd8;
+  --card-role: #c8f560;
+  --card-slot: #1c2f6b;
+  --card-shadow: 0 40px 60px -30px rgb(15 29 58 / 0.55);
 
   --font-display: var(--font-grotesk);
   --font-body: var(--font-grotesk);
@@ -81,7 +82,7 @@
 
   /* tile flip covers (the colour this mode shows while tiles turn) */
   --tile-a: #cfe4f4;
-  --tile-b: #fde49e;
+  --tile-b: #c8f560;
 }
 
 /* ---------- blueprint mode ---------- */

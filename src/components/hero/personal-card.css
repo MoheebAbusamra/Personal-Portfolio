@@ -1,15 +1,14 @@
+/* The stage keeps the card's ID-1 proportions and holds the leader line anchors. */
 .pcard-stage {
   --card-w: min(440px, 84vw);
   position: relative;
   width: var(--card-w);
   aspect-ratio: 85.6 / 54;
-  perspective: 1100px;
 }
 
 .pcard-pose {
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
 }
 
 .pcard-anchor {
@@ -21,49 +20,128 @@
   pointer-events: none;
 }
 
+/* ---------- the surface, with the spotlight layers (src/lib/spotlight.ts) ---------- */
 .pcard {
-  --tilt-x: 0deg;
-  --tilt-y: 0deg;
-  --flip: 0deg;
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
-  transform: rotateX(var(--tilt-x)) rotateY(calc(var(--flip) + var(--tilt-y)));
-  transition: transform 0.7s var(--ease-out);
-  cursor: grab;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  background: var(--card-bg);
+  color: var(--card-ink);
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
 }
 
-.pcard[data-dragging] {
-  cursor: grabbing;
-  transition: none;
+.spotlight__light,
+.spotlight__grain,
+.spotlight__border,
+.spotlight__edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
 }
 
-.pcard[data-tracking] {
-  transition: transform 0.12s linear;
+.spotlight__light,
+.spotlight__grain {
+  z-index: -1;
+  opacity: 0;
 }
 
+.spotlight__grain {
+  background-size: 160px 160px;
+  mix-blend-mode: overlay;
+}
+
+.spotlight__border,
+.spotlight__edge {
+  z-index: 1;
+  padding: 1px;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.spotlight__border {
+  background: color-mix(in srgb, var(--card-ink) 14%, transparent);
+}
+
+.spotlight__edge {
+  opacity: 0;
+}
+
+/* ---------- faces: flat, they crossfade ---------- */
 .pcard__face {
   position: absolute;
   inset: 0;
   display: flex;
   gap: clamp(14px, 5%, 22px);
   padding: clamp(14px, 5.5%, 24px);
-  border-radius: var(--radius-l);
-  background: var(--card-bg);
-  color: var(--card-ink);
-  box-shadow: var(--card-shadow);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  overflow: hidden;
+  transition:
+    opacity 0.45s var(--ease-out),
+    transform 0.45s var(--ease-out),
+    filter 0.45s var(--ease-out);
+}
+
+.pcard[data-flipped='true'] .pcard__front,
+.pcard[data-flipped='false'] .pcard__back {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  filter: blur(6px);
+  pointer-events: none;
 }
 
 .pcard__back {
   flex-direction: column;
   justify-content: space-between;
-  transform: rotateY(180deg);
+  padding: clamp(20px, 7%, 30px);
+}
+
+/* hatched band around the edge, with lime corner ticks */
+.pcard__back::before,
+.pcard__back::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+
+.pcard__back::before {
+  inset: 0;
+  padding: 9px;
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--card-ink) 16%, transparent) 0 1px,
+    transparent 1px 7px
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.pcard__back::after {
+  inset: 9px;
+  border: 1px solid color-mix(in srgb, var(--card-ink) 22%, transparent);
+  border-radius: calc(var(--radius-l) - 9px);
+  background:
+    linear-gradient(var(--card-role), var(--card-role)) top left / 14px 2px,
+    linear-gradient(var(--card-role), var(--card-role)) top left / 2px 14px,
+    linear-gradient(var(--card-role), var(--card-role)) bottom right / 14px 2px,
+    linear-gradient(var(--card-role), var(--card-role)) bottom right / 2px 14px;
+  background-repeat: no-repeat;
+}
+
+.pcard__back > * {
+  position: relative;
+  z-index: 1;
 }
 
 /* ---------- front ---------- */
@@ -121,17 +199,67 @@
 .pcard__lines {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
   padding: 0;
   list-style: none;
   font-family: var(--font-mono);
-  font-size: clamp(10.5px, 2.8vw, 13px);
+  font-size: clamp(9.5px, 2.45vw, 13px);
   line-height: 1.3;
   color: var(--card-muted);
   overflow-wrap: anywhere;
 }
 
+.pcard__lines li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .pcard__lines li {
+    gap: 5px;
+  }
+
+  .pcard__lines .icon {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+.pcard__lines a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.pcard__lines a:hover {
+  color: var(--card-ink);
+  text-decoration: underline;
+}
+
+.pcard__lines .icon {
+  color: var(--card-role);
+}
+
 /* ---------- back ---------- */
+.pcard__back-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pcard__sig {
+  width: 54px;
+  height: auto;
+  color: var(--card-role);
+}
+
+.pcard__city {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .pcard__back-title {
   font-family: var(--font-label);
   font-weight: 700;
@@ -143,9 +271,10 @@
 
 .pcard__stats {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: max-content;
   grid-auto-flow: column;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 14px;
 }
 
 .pcard__stats dt {
@@ -165,7 +294,7 @@
   font-family: var(--font-mono);
   font-weight: 500;
   font-size: 11px;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .pcard__actions {
@@ -177,8 +306,9 @@
 .pcard__actions a {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   min-height: 36px;
-  padding: 0 16px;
+  padding: 0 14px 0 12px;
   border-radius: var(--radius-pill);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card-ink) 30%, transparent);
   color: var(--card-ink);
@@ -191,7 +321,8 @@
 }
 
 .pcard__actions a:hover {
-  background: var(--card-ink);
+  background: var(--card-role);
+  box-shadow: none;
   color: var(--card-bg);
 }
 
@@ -214,8 +345,9 @@
 }
 
 /* ---------- blueprint: the card as a technical drawing ---------- */
-:root[data-mode='blueprint'] .pcard__face {
-  border: 1px dashed var(--cyan);
+:root[data-mode='blueprint'] .pcard {
+  border-radius: 0;
+  outline: 1px dashed var(--cyan);
   background: rgb(11 27 54 / 0.72);
 }
 
@@ -251,6 +383,16 @@
 :root[data-mode='blueprint'] .pcard__role {
   font-family: var(--font-mono);
   font-size: 13px;
+}
+
+:root[data-mode='blueprint'] .pcard__actions a {
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+:root[data-mode='blueprint'] .pcard__actions a:hover {
+  color: #0b1b36;
 }
 
 :root[data-mode='blueprint'] .pcard__stats dd {
@@ -303,7 +445,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pcard {
-    transition: none;
+  .pcard__face {
+    transition: opacity 0.2s linear;
+    transform: none !important;
+    filter: none !important;
   }
 }

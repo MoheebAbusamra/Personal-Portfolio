@@ -15,9 +15,9 @@
   --pn-pad: 4px;
   --pn-inner: 36px;
   --pn-x: 16px;
-  --pn-surface: rgb(253 228 158 / 0.85);
-  --pn-edge: rgb(20 31 56 / 0.1);
-  --pn-shadow: 0 10px 30px -14px rgb(20 31 56 / 0.35);
+  --pn-surface: rgb(230 240 250 / 0.82);
+  --pn-edge: rgb(15 29 58 / 0.1);
+  --pn-shadow: 0 10px 30px -14px rgb(15 29 58 / 0.35);
   --pn-fill-bg: var(--ink);
   --pn-fill-ink: var(--bg);
   --pn-roll: calc(var(--pn-inner) / 2 + 0.7em);
@@ -199,12 +199,12 @@
   opacity: 1;
 }
 
-.pill-nav__item[aria-current] .pill-nav__face {
+.pill-nav__item[data-active] .pill-nav__face {
   color: var(--on-accent);
   transition: color 0.3s ease;
 }
 
-:root[data-mode='blueprint'] .pill-nav__item[aria-current] .pill-nav__face {
+:root[data-mode='blueprint'] .pill-nav__item[data-active] .pill-nav__face {
   color: var(--cyan);
 }
 
@@ -226,9 +226,10 @@
   transition: transform 0.15s ease;
 }
 
-:root[data-mode='clean'] .play-link {
-  background: var(--ink);
-  color: var(--bg-raised);
+/* case studies keep their own accent */
+:root[data-mode='clean'] body:not([data-case]) .play-link {
+  background: var(--lime);
+  color: var(--ink);
 }
 
 :root[data-mode='blueprint'] .play-link {
@@ -374,6 +375,11 @@
   font-family: var(--font-label);
   font-weight: 500;
   text-decoration: none;
+}
+
+.pill-nav__row[aria-current='page'] {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .pill-nav__row:hover {

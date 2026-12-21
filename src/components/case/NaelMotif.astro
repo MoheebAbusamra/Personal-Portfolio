@@ -1,0 +1,188 @@
+---
+/**
+ * Nael Yafi Studio: the studio's two portfolio decks fanned like cards, each
+ * cover a line drawing of a room, beside the 360 degree panorama strip that
+ * pans on its own. Navy and gold from the live site.
+ */
+import '@fontsource/cinzel/500.css';
+import '@fontsource-variable/josefin-sans';
+
+const decks = [
+  { name: 'Interiors', rooms: ['Foyer', 'Kitchen', 'Dining'] },
+  { name: 'Exteriors', rooms: ['Villa', 'Landscape', 'Facade'] },
+] as const;
+---
+
+<div class="ny" aria-hidden="true">
+  <div class="ny__decks">
+    {decks.map((deck, d) => (
+      <figure class:list={['ny__deck', `ny__deck--${d === 0 ? 'left' : 'right'}`]}>
+        <div class="ny__fan">
+          {deck.rooms.map((room, i) => (
+            <div class="ny__card" style={`--i: ${deck.rooms.length - 1 - i}`}>
+              <svg viewBox="0 0 120 90" class="ny__room">
+                {d === 0 ? (
+                  <g>
+                    <path d="M10 76 H110 M24 76 V24 Q60 4 96 24 V76" />
+                    <path d="M44 76 V44 Q60 32 76 44 V76" />
+                    <path d="M30 68 h22 v-8 h-22 z M82 50 v26 M78 50 h8" />
+                  </g>
+                ) : (
+                  <g>
+                    <path d="M8 76 H112 M20 76 V36 L60 14 L100 36 V76" />
+                    <path d="M34 76 V52 H52 V76 M66 46 H88 V60 H66 Z" />
+                    <circle cx="104" cy="62" r="8" />
+                  </g>
+                )}
+              </svg>
+              <span>{room}</span>
+            </div>
+          ))}
+        </div>
+        <figcaption>{deck.name}</figcaption>
+      </figure>
+    ))}
+  </div>
+
+  <div class="ny__pano">
+    <div class="ny__strip">
+      {[0, 1].map(() => (
+        <svg viewBox="0 0 480 80" preserveAspectRatio="none">
+          <path d="M0 64 H480 M30 64 V20 H90 V64 M130 64 V30 Q160 14 190 30 V64 M240 64 V24 H300 V64 M250 34 H290 M340 64 V40 H420 V64 M352 40 V30 H408 V40" />
+        </svg>
+      ))}
+    </div>
+    <span class="ny__compass">360°</span>
+  </div>
+</div>
+
+<style>
+  .ny {
+    display: grid;
+    gap: var(--space-l);
+    padding: var(--space-l);
+    border: 1px solid rgb(235 199 29 / 0.35);
+    background: radial-gradient(circle at 50% 0%, rgb(235 199 29 / 0.08), transparent 60%);
+  }
+
+  .ny__decks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-l);
+  }
+
+  .ny__deck {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-s);
+    margin: 0;
+  }
+
+  .ny__deck figcaption {
+    color: #ebc71d;
+    font-family: 'Josefin Sans Variable', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+
+  .ny__fan {
+    position: relative;
+    width: min(180px, 100%);
+    aspect-ratio: 4 / 5;
+  }
+
+  .ny__card {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 10px;
+    border: 1px solid rgb(235 199 29 / 0.6);
+    background: #06365a;
+    box-shadow: 0 18px 30px -18px rgb(0 0 0 / 0.8);
+    transform-origin: 50% 110%;
+    transform: rotate(calc(var(--i) * var(--fan) * 1deg)) scale(calc(1 - var(--i) * 0.05));
+    opacity: calc(1 - var(--i) * 0.25);
+    transition: transform 0.6s var(--ease-out);
+  }
+
+  .ny__deck--left .ny__card {
+    --fan: -8;
+  }
+
+  .ny__deck--right .ny__card {
+    --fan: 8;
+  }
+
+  .ny__deck:hover .ny__card {
+    transform: rotate(calc(var(--i) * var(--fan) * 2deg)) scale(calc(1 - var(--i) * 0.05));
+  }
+
+  .ny__room {
+    width: 78%;
+    fill: none;
+    stroke: #ebc71d;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+  }
+
+  .ny__card span {
+    color: #f3f3f9;
+    font-family: 'Cinzel', serif;
+    font-size: 15px;
+  }
+
+  .ny__pano {
+    position: relative;
+    height: 96px;
+    border-block: 1px solid rgb(243 243 249 / 0.2);
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+  }
+
+  .ny__strip {
+    display: flex;
+    width: 200%;
+    height: 100%;
+    animation: ny-pan 24s linear infinite;
+  }
+
+  .ny__strip svg {
+    width: 50%;
+    height: 100%;
+    fill: none;
+    stroke: rgb(243 243 249 / 0.55);
+    stroke-width: 1.2;
+  }
+
+  .ny__compass {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border: 1px solid #ebc71d;
+    border-radius: 50%;
+    background: #002b49;
+    color: #ebc71d;
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    transform: translate(-50%, -50%);
+  }
+
+  @keyframes ny-pan {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ny__strip {
+      animation: none;
+    }
+  }
+</style>

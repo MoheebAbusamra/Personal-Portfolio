@@ -42,10 +42,10 @@ src/
   components/
     nav/              pill nav with the mode switch (adapted from react-bits PillNav)
     hero/             personal card, callouts and leader lines
-    sections/         work pairs, experience, chess and football, contact
+    sections/         work groups, experience, chess and football, the contact footer
     ui/Dual.astro     text that reads differently per mode
   layouts/            Base and ErrorLayout
-  pages/              home, /work/[slug], 404, 503
+  pages/              home, /work, /work/[slug], /experience, 404, 503
   styles/             tokens (both modes), global, flip overlay
 scripts/check-copy.mjs  fails the build on em dashes, and on semicolons in copy
 ```

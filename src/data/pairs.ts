@@ -1,5 +1,5 @@
 /**
- * Featured projects come in pairs grouped by context. The same pairs become the
+ * Featured projects come in groups by context, mostly pairs. The same pairs become the
  * three zones of game mode, so `pair` is shared with the world later on.
  */
 export const PAIRS = {
@@ -9,9 +9,10 @@ export const PAIRS = {
     blurb: 'Two models on messy real data. One sorts people, one predicts minutes.',
   },
   products: {
-    title: 'Products people book',
+    title: 'Products in production',
     titleBlueprint: 'zone_02 / product studio',
-    blurb: 'Two booking platforms. One for university office hours, one for paid expert sessions.',
+    blurb:
+      'Three live products. Office hours for a university, paid sessions with experts, and the site of an award winning interior design studio.',
   },
   robots: {
     title: 'Robots that learn',

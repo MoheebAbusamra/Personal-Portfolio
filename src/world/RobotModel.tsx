@@ -14,7 +14,7 @@
 import { useRef, type RefObject, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Edges } from '@react-three/drei';
-import { MathUtils, type Group, type Mesh } from 'three';
+import { MathUtils, type Group } from 'three';
 import { COLORS } from './config';
 
 export interface RobotAnim {
@@ -24,17 +24,22 @@ export interface RobotAnim {
   sinceFire: number;
   /** 0 is the robot, 1 the car. */
   morph: number;
+  /** Signed speed along the heading in m/s, so wheels roll backwards in reverse. */
+  forward: number;
+  /** Front wheel angle in radians, positive turns left. */
+  steer: number;
 }
 
 const lerp = MathUtils.lerp;
 /** Ease the blend so parts start and land softly. */
 const ease = (t: number) => t * t * (3 - 2 * t);
 const CAR_SCALE = 1.3;
-const WHEELS: [number, number, number][] = [
-  [-0.52, 0.26, 0.72],
-  [0.52, 0.26, 0.72],
-  [-0.52, 0.26, -0.72],
-  [0.52, 0.26, -0.72],
+const WHEEL_R = 0.26;
+const WHEELS: { at: [number, number, number]; front: boolean }[] = [
+  { at: [-0.52, WHEEL_R, 0.72], front: true },
+  { at: [0.52, WHEEL_R, 0.72], front: true },
+  { at: [-0.52, WHEEL_R, -0.72], front: false },
+  { at: [0.52, WHEEL_R, -0.72], front: false },
 ];
 
 const PANEL = '#13294f';
@@ -85,6 +90,7 @@ export function RobotModel({ anim }: { anim: RefObject<RobotAnim> }) {
   const elbowL = useRef<Group>(null);
   const phase = useRef(0);
   const stride = useRef(0);
+  const roll = useRef(0);
 
   useFrame((state, dt) => {
     const { speed, sinceFire } = anim.current;
@@ -136,13 +142,21 @@ export function RobotModel({ anim }: { anim: RefObject<RobotAnim> }) {
       elbowL.current.rotation.x = lerp(-0.35 - s * 0.3, 0, m);
     }
 
-    // chassis and wheels grow in, wheels roll with ground speed
-    if (chassis.current) chassis.current.scale.setScalar(Math.max(m, 0.001));
+    // chassis and wheels grow in. Wheels roll with the signed speed and the
+    // front pair turns with the steering. The chassis leans out of a turn.
+    const { forward, steer } = anim.current;
+    if (chassis.current) {
+      chassis.current.scale.setScalar(Math.max(m, 0.001));
+      const lean = -steer * Math.min(Math.abs(forward) / 12, 1) * 0.18 * m;
+      chassis.current.rotation.z += (lean - chassis.current.rotation.z) * Math.min(1, dt * 8);
+    }
+    roll.current += (forward * dt) / WHEEL_R;
     if (wheels.current) {
-      wheels.current.children.forEach((w) => {
+      wheels.current.children.forEach((w, i) => {
         w.scale.setScalar(Math.max(m, 0.001));
-        const tire = w.children[0] as Mesh | undefined;
-        if (tire) tire.rotation.x += (speed * dt) / 0.26;
+        w.rotation.y = WHEELS[i]?.front ? steer : 0;
+        const spin = w.children[0];
+        if (spin) spin.rotation.x = roll.current;
       });
     }
   });
@@ -162,13 +176,23 @@ export function RobotModel({ anim }: { anim: RefObject<RobotAnim> }) {
       </group>
       <group ref={wheels}>
         {WHEELS.map((w, i) => (
-          <group key={i} position={w}>
+          <group key={i} position={w.at}>
+            {/* steering group (y) holds the rolling group (x) */}
             <group>
               <mesh rotation={[0, 0, Math.PI / 2]}>
-                <cylinderGeometry args={[0.26, 0.26, 0.18, 18]} />
+                <cylinderGeometry args={[WHEEL_R, WHEEL_R, 0.2, 20]} />
                 <meshStandardMaterial color="#0a1428" roughness={0.9} />
                 <Edges color={COLORS.cyan} threshold={30} />
               </mesh>
+              {/* spokes on both faces, so the roll is visible */}
+              {[-0.105, 0.105].map((x) =>
+                [0, Math.PI / 3, (2 * Math.PI) / 3].map((a) => (
+                  <mesh key={`${x}-${a}`} position={[x, 0, 0]} rotation={[a, 0, 0]}>
+                    <boxGeometry args={[0.012, WHEEL_R * 1.7, 0.05]} />
+                    <meshBasicMaterial color={a === 0 ? COLORS.orange : COLORS.cyan} toneMapped={false} />
+                  </mesh>
+                )),
+              )}
             </group>
           </group>
         ))}

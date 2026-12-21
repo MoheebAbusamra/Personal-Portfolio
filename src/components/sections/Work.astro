@@ -22,7 +22,7 @@ const pairs = PAIR_IDS.map((id, i) => ({
       index="01"
       title="Selected work"
       titleBlueprint="Selected work"
-      lede="Six projects in three pairs. Each pair shares a problem space, so you can compare how I approached them."
+      lede="Seven projects in three groups. Each group shares a problem space, so you can compare how I approached them."
     />
 
     {pairs.map((pair) => (
@@ -36,13 +36,15 @@ const pairs = PAIR_IDS.map((id, i) => ({
           </h3>
           <p class="pair__blurb">{pair.blurb}</p>
         </header>
-        <div class="pair__grid">
+        <div class="pair__grid" data-count={pair.projects.length}>
           {pair.projects.map((project, i) => (
             <ProjectSheet project={project} figure={`${Number(pair.number)}.${i + 1}`} />
           ))}
-          <span class="pair__join" aria-hidden="true">
-            +
-          </span>
+          {pair.projects.length === 2 && (
+            <span class="pair__join" aria-hidden="true">
+              +
+            </span>
+          )}
         </div>
       </section>
     ))}
@@ -113,6 +115,21 @@ const pairs = PAIR_IDS.map((id, i) => ({
       color: var(--ink-muted);
       font-family: var(--font-mono);
       transform: translate(-50%, -50%);
+    }
+
+    .pair__grid[data-count='3'] > :last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (min-width: 1180px) {
+    .pair__grid[data-count='3'] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-l);
+    }
+
+    .pair__grid[data-count='3'] > :last-child {
+      grid-column: auto;
     }
   }
 

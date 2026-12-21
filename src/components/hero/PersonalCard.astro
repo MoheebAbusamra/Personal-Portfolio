@@ -1,16 +1,21 @@
 ---
 /**
  * The Personal Card. ID-1 proportions (85.6 x 54 mm), like a real badge.
- * Clean mode: a graphite ID card. Blueprint mode: the same card as a technical
+ * Clean mode: a navy ID card. Blueprint mode: the same card as a technical
  * drawing with its real measurements.
  *
+ * The card stays flat. A spotlight follows the pointer across it and lights
+ * the nearest edge (src/lib/spotlight.ts). Flipping crossfades the two faces.
+ *
  * Layers:
- *   .pcard-pose   holds the leader line anchors, so they stay put while the
- *                 card itself flips.
- *   .pcard        the 3D body that tilts with the pointer and flips on drag or click.
+ *   .pcard-pose   holds the leader line anchors
+ *   .pcard        the surface: spotlight layers around the two faces
  */
 import { Image } from 'astro:assets';
 import Dual from '@/components/ui/Dual.astro';
+import FlagEgypt from '@/components/ui/FlagEgypt.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { SIGNATURE } from '@/components/ui/signature';
 import portrait from '@/assets/portrait.jpg';
 import { profile } from '@/data/site';
 import './personal-card.css';
@@ -24,7 +29,10 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
     <span class="pcard-anchor" data-anchor="data" style="--ax: 97%; --ay: 46%"></span>
     <span class="pcard-anchor" data-anchor="fullstack" style="--ax: 9%; --ay: 96%"></span>
 
-    <div class="pcard" data-pcard-body>
+    <div class="pcard" data-pcard-body data-flipped="false">
+      <span class="spotlight__light" aria-hidden="true"></span>
+      <span class="spotlight__grain" aria-hidden="true"></span>
+
       <!-- front -->
       <div class="pcard__face pcard__front" data-face="front">
         <div class="pcard__photo">
@@ -52,9 +60,20 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
             </p>
           </div>
           <ul class="pcard__lines" role="list">
-            <li class="v-clean">{profile.email}</li>
-            <li class="v-clean">{githubLabel}</li>
-            <li class="v-clean">{profile.location}</li>
+            <li class="v-clean">
+              <Icon name="mail" size={14} />
+              <a href={`mailto:${profile.email}`}>{profile.email}</a>
+            </li>
+            <li class="v-clean">
+              <Icon name="github" size={14} />
+              <a href={profile.github} rel="me noopener" target="_blank">
+                {githubLabel}
+              </a>
+            </li>
+            <li class="v-clean">
+              <FlagEgypt size={11} />
+              {profile.location}
+            </li>
             <li class="v-bp">stack: python, ts, three.js</li>
             <li class="v-bp">gpa: 4.0 / 4.0</li>
             <li class="v-bp">status: open to work</li>
@@ -64,9 +83,14 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
 
       <!-- back -->
       <div class="pcard__face pcard__back" data-face="back" inert>
-        <p class="pcard__back-title">
-          <Dual clean="Details" bp="SPEC SHEET" />
-        </p>
+        <div class="pcard__back-head">
+          <p class="pcard__back-title">
+            <Dual clean="Details" bp="SPEC SHEET" />
+          </p>
+          <svg class="pcard__sig" viewBox={SIGNATURE.viewBox} aria-hidden="true">
+            <path d={SIGNATURE.d} fill="currentColor"></path>
+          </svg>
+        </div>
         <dl class="pcard__stats">
           <div>
             <dt>GPA</dt>
@@ -80,7 +104,9 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
           </div>
           <div class="v-clean">
             <dt>Based in</dt>
-            <dd>Cairo</dd>
+            <dd class="pcard__city">
+              Cairo <FlagEgypt size={13} />
+            </dd>
           </div>
           <div class="v-bp">
             <dt>chess.com</dt>
@@ -92,13 +118,25 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
           </div>
         </dl>
         <div class="pcard__actions">
-          <a href={`mailto:${profile.email}`}>Email</a>
-          <a href={profile.github} rel="me noopener" target="_blank">
-            GitHub
+          <a href={`mailto:${profile.email}`}>
+            <Icon name="mail" size={16} /> Email
           </a>
-          {profile.resumeUrl && <a href={profile.resumeUrl}>CV</a>}
+          <a href={profile.github} rel="me noopener" target="_blank">
+            <Icon name="github" size={16} /> GitHub
+          </a>
+          {profile.resumeUrl && (
+            <a href={profile.resumeUrl}>
+              <Icon name="cv" size={16} /> CV
+            </a>
+          )}
+          <a class="v-bp" href={profile.chessCom} rel="noopener" target="_blank">
+            <Icon name="chess" size={16} /> Chess
+          </a>
         </div>
       </div>
+
+      <span class="spotlight__border" aria-hidden="true"></span>
+      <span class="spotlight__edge" aria-hidden="true"></span>
     </div>
   </div>
 

@@ -1,14 +1,15 @@
 /**
  * The player: a kinematic capsule moved by Rapier's character controller,
  * a follow camera, aiming at the pointer on the ground, and hitscan shooting.
- * Q transforms the robot into a faster car that steers where it drives and
- * cannot shoot.
+ * Q transforms the robot into a faster car that cannot shoot. The car drives
+ * like one: W and S for throttle and brake, A and D to steer, and a chase
+ * camera behind it that the mouse swings around.
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CapsuleCollider, RigidBody, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import type { Collider, KinematicCharacterController } from '@dimforge/rapier3d-compat';
-import { Group, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { Group, MathUtils, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { CAMERA, PLAYER } from './config';
 import { input } from './input';
 import { spawnBurst, spawnTracer } from './fx';
@@ -25,7 +26,18 @@ export interface Interactable {
 
 const GRAVITY = 24;
 const TURN_RATE = 14;
-const CAR_TURN_RATE = 7;
+/** Car handling. */
+const CAR = {
+  accel: 16,
+  brake: 30,
+  drag: 1.6,
+  reverse: 6,
+  /** Front wheel lock in radians. */
+  maxSteer: 0.55,
+  wheelbase: 1.9,
+  /** Mouse swings the chase camera this far around the car, in radians. */
+  look: 1.1,
+};
 const REACH = 3.4;
 const MUZZLE = new Vector3(0.42, PLAYER.muzzleHeight, 1.0);
 
@@ -40,6 +52,8 @@ const lookAt = new Vector3();
 const ndc = new Vector2();
 const raycaster = new Raycaster();
 const aimPlane = new Plane(new Vector3(0, 1, 0), -PLAYER.muzzleHeight);
+const lerp = MathUtils.lerp;
+const ease = (t: number) => t * t * (3 - 2 * t);
 
 export function Player({ interactables }: { interactables: Interactable[] }) {
   const { world, rapier } = useRapier();
@@ -48,8 +62,8 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
   const collider = useRef<Collider>(null);
   const model = useRef<Group>(null);
   const controller = useRef<KinematicCharacterController | null>(null);
-  const anim = useRef<RobotAnim>({ speed: 0, sinceFire: 10, morph: 0 });
-  const state = useRef({ vy: 0, yaw: 0, cooldown: 0, car: false });
+  const anim = useRef<RobotAnim>({ speed: 0, sinceFire: 10, morph: 0, forward: 0, steer: 0 });
+  const state = useRef({ vy: 0, yaw: 0, cooldown: 0, car: false, v: 0, camYaw: Math.PI, chase: 0 });
   const playing = useGame((s) => s.phase === 'playing');
 
   const tag = useMemo<BodyTag>(() => ({ kind: 'player' }), []);
@@ -90,17 +104,30 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     const morphing = a.morph > 0.02 && a.morph < 0.98;
     const isCar = a.morph >= 0.98;
 
-    // ---- movement (slowed while the parts move) ----
-    move.set(playing ? input.move.x : 0, 0, playing ? input.move.z : 0);
-    if (move.lengthSq() > 1) move.normalize();
-    const speed = isCar
-      ? input.sprint
-        ? PLAYER.carSprint
-        : PLAYER.carSpeed
-      : input.sprint
-        ? PLAYER.sprint
-        : PLAYER.speed;
-    move.multiplyScalar(speed * dt * (morphing ? 0.3 : 1));
+    // ---- movement ----
+    const throttle = playing ? -input.move.z : 0;
+    const steerIn = playing ? -input.move.x : 0;
+    if (isCar) {
+      // a simple bicycle model: speed along the heading, yaw from the steering angle
+      const top = input.sprint ? PLAYER.carSprint : PLAYER.carSpeed;
+      if (throttle > 0) s.v += (s.v < 0 ? CAR.brake : CAR.accel) * throttle * dt;
+      else if (throttle < 0) s.v += (s.v > 0 ? CAR.brake : CAR.accel) * throttle * dt;
+      s.v -= s.v * CAR.drag * dt * (throttle === 0 ? 1 : 0.25);
+      s.v = Math.min(top, Math.max(-CAR.reverse, s.v));
+      if (throttle === 0 && Math.abs(s.v) < 0.05) s.v = 0;
+      a.steer += (steerIn * CAR.maxSteer - a.steer) * Math.min(1, dt * 8);
+      s.yaw += (s.v / CAR.wheelbase) * Math.tan(a.steer) * dt;
+      move.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)).multiplyScalar(s.v * dt);
+    } else {
+      s.v *= Math.max(0, 1 - dt * 6);
+      a.steer *= Math.max(0, 1 - dt * 8);
+      move.set(playing ? input.move.x : 0, 0, playing ? input.move.z : 0);
+      if (move.lengthSq() > 1) move.normalize();
+      move.multiplyScalar((input.sprint ? PLAYER.sprint : PLAYER.speed) * dt * (morphing ? 0.3 : 1));
+      // while the parts fold, the car coasts out of its speed
+      move.x += Math.sin(s.yaw) * s.v * dt;
+      move.z += Math.cos(s.yaw) * s.v * dt;
+    }
     s.vy -= GRAVITY * dt;
     move.y = s.vy * dt;
 
@@ -110,10 +137,14 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     const next = { x: pos.x + done.x, y: pos.y + done.y, z: pos.z + done.z };
     if (next.y < -20) Object.assign(next, { x: PLAYER.spawn[0], y: PLAYER.spawn[1], z: PLAYER.spawn[2] });
     rb.setNextKinematicTranslation(next);
-    anim.current.speed = Math.hypot(done.x, done.z) / dt;
+    const ground = Math.hypot(done.x, done.z) / dt;
+    a.speed = ground;
+    // a wall stops the car instead of letting the wheels spin on
+    if (isCar && Math.abs(s.v) > ground + 1) s.v = Math.sign(s.v) * ground;
+    a.forward = isCar ? s.v : ground;
 
     // ---- aim: the pointer on the muzzle-height plane, else the walking direction.
-    // The car always faces where it drives. ----
+    // The car's heading comes from its steering above. ----
     let hasAim = false;
     if (input.pointer.active && a.morph < 0.02) {
       ndc.set(input.pointer.x, input.pointer.y);
@@ -127,11 +158,11 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     } else {
       aimDir.set(Math.sin(s.yaw), 0, Math.cos(s.yaw));
     }
-    if (aimDir.lengthSq() > 0.04) {
+    if (!isCar && aimDir.lengthSq() > 0.04) {
       const targetYaw = Math.atan2(aimDir.x, aimDir.z);
       let delta = targetYaw - s.yaw;
       delta = Math.atan2(Math.sin(delta), Math.cos(delta));
-      s.yaw += delta * Math.min(1, dt * (a.morph > 0.5 ? CAR_TURN_RATE : TURN_RATE));
+      s.yaw += delta * Math.min(1, dt * TURN_RATE);
     }
     if (model.current) model.current.rotation.y = s.yaw;
 
@@ -158,10 +189,22 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     }
     useGame.getState().setNearProject(near);
 
-    // ---- follow camera ----
-    camTarget.set(next.x + CAMERA.offset[0], next.y + CAMERA.offset[1], next.z + CAMERA.offset[2]);
-    camera.position.lerp(camTarget, 1 - Math.exp(-CAMERA.follow * dt));
-    lookAt.set(next.x, next.y + 0.6, next.z);
+    // ---- camera: top down over the robot, a chase camera behind the car ----
+    s.chase += ((s.car ? 1 : 0) - s.chase) * Math.min(1, dt * 2.5);
+    const look = input.pointer.active ? input.pointer.x * CAR.look : 0;
+    let dYaw = s.yaw + Math.PI + look - s.camYaw;
+    dYaw = Math.atan2(Math.sin(dYaw), Math.cos(dYaw));
+    s.camYaw += dYaw * Math.min(1, dt * 4);
+    const c = ease(s.chase);
+    const back = CAMERA.chase.distance;
+    camTarget.set(
+      next.x + lerp(CAMERA.offset[0], Math.sin(s.camYaw) * back, c),
+      next.y + lerp(CAMERA.offset[1], CAMERA.chase.height, c),
+      next.z + lerp(CAMERA.offset[2], Math.cos(s.camYaw) * back, c),
+    );
+    camera.position.lerp(camTarget, 1 - Math.exp(-CAMERA.follow * (1 + c) * dt));
+    const ahead = CAMERA.chase.lookAhead * c;
+    lookAt.set(next.x + Math.sin(s.yaw) * ahead, next.y + 0.6 + c * 0.4, next.z + Math.cos(s.yaw) * ahead);
     camera.lookAt(lookAt);
   });
 

@@ -105,7 +105,7 @@ function NoWebGL() {
           WebGL is off or not supported here. The work is all on the main page.
         </p>
         <div className="hud__intro-actions">
-          <a className="hud__start" href="/#work" data-astro-reload>
+          <a className="hud__start" href="/work" data-astro-reload>
             See the work
           </a>
         </div>

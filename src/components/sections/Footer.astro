@@ -1,37 +1,471 @@
 ---
+/**
+ * The footer is the contact section, so every page ends with it and the nav's
+ * Contact item jumps here. A ticker of what I do, the email as the headline
+ * (hover ripples its letters, a button copies it), icon links, Cairo's local
+ * time, and the signature.
+ */
 import Dual from '@/components/ui/Dual.astro';
+import FlagEgypt from '@/components/ui/FlagEgypt.astro';
+import Icon, { type IconName } from '@/components/ui/Icon.astro';
+import { SIGNATURE } from '@/components/ui/signature';
 import { profile } from '@/data/site';
 
 const year = new Date().getFullYear();
+const ticker = ['AI engineering', 'Data science', 'Full stack', 'Open to work', 'Based in Cairo'];
+const tickerBp = ['ai_engineering', 'data_science', 'full_stack', 'status: open', 'loc: cairo'];
+const links: { label: string; href: string; icon: IconName; external: boolean }[] = [
+  { label: 'GitHub', href: profile.github, icon: 'github', external: true },
+  { label: 'Chess.com', href: profile.chessCom, icon: 'chess', external: true },
+];
+if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, icon: 'cv', external: false });
 ---
 
-<footer class="footer">
-  <div class="wrap footer__inner">
+<footer class="footer" id="contact" aria-labelledby="contact-title" data-footer>
+  <div class="footer__ticker" aria-hidden="true">
+    <div class="footer__track">
+      {[0, 1].map(() => (
+        <span class="footer__run">
+          {ticker.map((item, i) => (
+            <span class="footer__tick">
+              <Dual clean={item} bp={tickerBp[i] ?? item} />
+              <span class="footer__star">✦</span>
+            </span>
+          ))}
+        </span>
+      ))}
+    </div>
+  </div>
+
+  <div class="wrap footer__main">
+    <p class="footer__label" data-reveal>
+      <Dual clean="Contact" bp="sheet 04 / contact" />
+    </p>
+    <h2 id="contact-title" class="footer__title" data-reveal>
+      <Dual clean="Building something with AI, data or the web?" bp="open a channel" />
+    </h2>
+
+    <div class="footer__mail-row" data-reveal>
+      <a class="footer__mail" href={`mailto:${profile.email}`} aria-label={`Email ${profile.email}`}>
+        <Icon name="mail" size={28} />
+        <span class="footer__mail-text" aria-hidden="true">
+          {[...profile.email].map((ch, i) => (
+            <span style={`--i: ${i}`}>{ch}</span>
+          ))}
+        </span>
+      </a>
+      <button class="footer__copy" type="button" data-copy={profile.email}>
+        <span data-copy-label>Copy</span>
+      </button>
+    </div>
+
+    <ul class="footer__links" role="list" data-reveal>
+      {links.map((link) => (
+        <li>
+          <a href={link.href} {...(link.external ? { rel: 'me noopener', target: '_blank' } : {})}>
+            <Icon name={link.icon} size={18} />
+            {link.label}
+            <Icon name="arrow" size={14} class="footer__arrow" />
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <div class="footer__meta" data-reveal>
+      <p class="footer__where">
+        <FlagEgypt size={14} />
+        {profile.location}
+        <span class="footer__clock">
+          <span class="footer__pulse" aria-hidden="true"></span>
+          <time data-cairo-time>--:--</time>
+          <span class="footer__tz">local time</span>
+        </span>
+      </p>
+      <svg class="footer__sig" viewBox={SIGNATURE.viewBox} aria-hidden="true">
+        <path d={SIGNATURE.d} fill="currentColor"></path>
+      </svg>
+    </div>
+  </div>
+
+  <div class="wrap footer__base">
     <p>
       © {year} {profile.name}
     </p>
-    <p class="footer__built">
+    <p>
       <Dual clean="Built with Astro, GSAP and Three.js" bp="astro + gsap + three.js / hosted on cloudflare" />
     </p>
+    <a class="footer__top" href="#main">
+      <Dual clean="Back to top" bp="cd ~" />
+    </a>
   </div>
 </footer>
 
+<script>
+  import { initFooter } from './footer';
+  document.addEventListener('astro:page-load', initFooter);
+</script>
+
 <style>
   .footer {
-    padding-block: var(--space-l);
+    position: relative;
+    margin-top: var(--space-2xl);
+    padding-bottom: var(--space-m);
     border-top: 1px solid var(--line-soft);
+    background: var(--bg-sunk);
+    overflow: hidden;
+  }
+
+  /* ---------- ticker ---------- */
+  .footer__ticker {
+    padding-block: 14px;
+    border-bottom: 1px solid var(--line-soft);
+    background: var(--accent);
+    color: var(--on-accent);
+    overflow: hidden;
+  }
+
+  .footer__track {
+    display: flex;
+    width: max-content;
+    animation: footer-ticker 32s linear infinite;
+  }
+
+  .footer:hover .footer__track {
+    animation-play-state: paused;
+  }
+
+  .footer__run {
+    display: flex;
+  }
+
+  .footer__tick {
+    display: inline-flex;
+    align-items: center;
+    gap: 28px;
+    padding-right: 28px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--step-1);
+    white-space: nowrap;
+  }
+
+  .footer__star {
+    font-size: 0.7em;
+    opacity: 0.8;
+  }
+
+  @keyframes footer-ticker {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* ---------- main ---------- */
+  .footer__main {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-m);
+    padding-block: var(--space-2xl) var(--space-xl);
+    text-align: center;
+  }
+
+  .footer__label {
+    font-family: var(--font-mono);
     font-size: var(--step--1);
     color: var(--ink-muted);
   }
 
-  .footer__inner {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-2xs) var(--space-m);
+  .footer__title {
+    max-width: 18ch;
+    font-size: var(--step-4);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
   }
 
-  :root[data-mode='blueprint'] .footer {
+  .footer__mail-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-s);
+  }
+
+  .footer__mail {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--step-3);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .footer__mail .icon {
+    color: var(--accent-ink);
+  }
+
+  .footer__mail-text {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .footer__mail-text span {
+    display: inline-block;
+    transition: transform 0.4s var(--ease-out);
+  }
+
+  .footer__mail:hover .footer__mail-text span,
+  .footer__mail:focus-visible .footer__mail-text span {
+    animation: footer-ripple 0.6s var(--ease-out) both;
+    animation-delay: calc(var(--i) * 18ms);
+  }
+
+  @keyframes footer-ripple {
+    40% {
+      transform: translateY(-0.22em);
+      color: var(--accent-ink);
+    }
+  }
+
+  .footer__copy {
+    min-height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-family: var(--font-label);
+    font-weight: 600;
+    font-size: var(--step--1);
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+
+  .footer__copy:hover {
+    transform: translateY(-1px);
+  }
+
+  .footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2xs);
+    padding: 0;
+    list-style: none;
+  }
+
+  .footer__links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-raised);
+    box-shadow: inset 0 0 0 1px var(--line-soft);
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      background 0.25s ease,
+      color 0.25s ease,
+      transform 0.25s var(--ease-out);
+  }
+
+  .footer__links a:hover {
+    background: var(--ink);
+    color: var(--bg);
+    transform: translateY(-2px);
+  }
+
+  .footer__links :global(.footer__arrow) {
+    opacity: 0.5;
+    transition: transform 0.25s var(--ease-out);
+  }
+
+  .footer__links a:hover :global(.footer__arrow) {
+    opacity: 1;
+    transform: translate(2px, -2px);
+  }
+
+  .footer__meta {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-s);
+    margin-top: var(--space-s);
+  }
+
+  .footer__where {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--ink-muted);
+  }
+
+  .footer__clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    box-shadow: inset 0 0 0 1px var(--line-soft);
     font-family: var(--font-mono);
+    font-size: var(--step--1);
+  }
+
+  .footer__pulse {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 0 rgb(34 197 94 / 0.6);
+    animation: footer-pulse 2s ease-out infinite;
+  }
+
+  @keyframes footer-pulse {
+    70% {
+      box-shadow: 0 0 0 8px rgb(34 197 94 / 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgb(34 197 94 / 0);
+    }
+  }
+
+  .footer__tz {
+    color: var(--ink-faint);
+  }
+
+  .footer__sig {
+    width: 140px;
+    height: auto;
+    color: var(--accent-ink);
+  }
+
+  /* the signature writes itself in when the footer comes into view */
+  .footer[data-armed] .footer__sig path {
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 1.6s var(--ease-in-out) 0.3s;
+  }
+
+  .footer[data-in] .footer__sig path {
+    clip-path: inset(0 0 0 0);
+  }
+
+  /* ---------- base ---------- */
+  .footer__base {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2xs) var(--space-m);
+    padding-top: var(--space-m);
+    border-top: 1px solid var(--line-soft);
+    color: var(--ink-muted);
+    font-size: var(--step--1);
+  }
+
+  .footer__top {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* ---------- reveal ---------- */
+  /* hidden only once the script is there to reveal them */
+  .footer[data-armed] [data-reveal] {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.8s var(--ease-out),
+      transform 0.8s var(--ease-out);
+  }
+
+  .footer[data-in] [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .footer[data-in] [data-reveal]:nth-child(2) {
+    transition-delay: 0.08s;
+  }
+  .footer[data-in] [data-reveal]:nth-child(3) {
+    transition-delay: 0.16s;
+  }
+  .footer[data-in] [data-reveal]:nth-child(4) {
+    transition-delay: 0.24s;
+  }
+  .footer[data-in] [data-reveal]:nth-child(5) {
+    transition-delay: 0.32s;
+  }
+
+  /* ---------- blueprint ---------- */
+  :root[data-mode='blueprint'] .footer {
+    background: transparent;
+    font-family: var(--font-mono);
+  }
+
+  :root[data-mode='blueprint'] .footer__ticker {
+    background: transparent;
+    border-block: 1px solid var(--cyan);
+    color: var(--cyan);
+  }
+
+  :root[data-mode='blueprint'] .footer__tick {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: var(--step-0);
+  }
+
+  :root[data-mode='blueprint'] .footer__title {
+    max-width: none;
+    font-family: var(--font-condensed);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  :root[data-mode='blueprint'] .footer__mail {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: var(--step-2);
+  }
+
+  :root[data-mode='blueprint'] .footer__links a,
+  :root[data-mode='blueprint'] .footer__copy,
+  :root[data-mode='blueprint'] .footer__clock {
+    border-radius: 0;
+  }
+
+  :root[data-mode='blueprint'] .footer__links a {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--cyan);
+  }
+
+  :root[data-mode='blueprint'] .footer__links a:hover {
+    background: var(--cyan);
+    color: var(--bg);
+  }
+
+  :root[data-mode='blueprint'] .footer__sig {
+    color: var(--cyan);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .footer__track,
+    .footer__pulse {
+      animation: none;
+    }
+
+    .footer[data-armed] [data-reveal],
+    .footer[data-armed] .footer__sig path {
+      opacity: 1;
+      transform: none;
+      clip-path: none;
+      transition: none;
+    }
   }
 </style>

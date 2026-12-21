@@ -1,8 +1,8 @@
 import { getMode, MODE_EVENT, toggleMode } from '@/lib/mode';
 
 /**
- * Wires the pill nav: mode switch, small-screen menu, and the highlight that follows
- * the section in view. Safe to call on every page load. Listeners from the
+ * Wires the pill nav: mode switch, small-screen menu, and the highlight under
+ * the current page. Safe to call on every page load. Listeners from the
  * previous page are dropped through one AbortController.
  */
 let controller: AbortController | null = null;
@@ -17,7 +17,7 @@ export function initPillNav(): void {
 
   initModeSwitch(nav, signal);
   initMenu(nav, signal);
-  initScrollSpy(nav, signal);
+  initActiveMark(nav, signal);
 }
 
 function initModeSwitch(nav: HTMLElement, signal: AbortSignal): void {
@@ -70,47 +70,46 @@ function initMenu(nav: HTMLElement, signal: AbortSignal): void {
   );
 }
 
-function initScrollSpy(nav: HTMLElement, signal: AbortSignal): void {
-  const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[data-spy]')];
+/**
+ * The highlight sits under the current page's item. While the footer, which
+ * holds the contact details, is on screen it moves to Contact.
+ */
+function initActiveMark(nav: HTMLElement, signal: AbortSignal): void {
   const mark = nav.querySelector<HTMLElement>('.pill-nav__mark');
-  const sections = links
-    .map((link) => document.getElementById(link.dataset['spy'] ?? ''))
-    .filter((el): el is HTMLElement => el !== null);
-  if (!mark || sections.length === 0) return;
+  const links = [...nav.querySelectorAll<HTMLAnchorElement>('.pill-nav__item')];
+  if (!mark) return;
+  const page = links.find((l) => l.getAttribute('aria-current') === 'page') ?? null;
+  const contact = nav.querySelector<HTMLAnchorElement>('[data-footer-link]');
+  let active = page;
 
-  const moveMark = (id: string | null) => {
-    const link = links.find((l) => l.dataset['spy'] === id);
-    links.forEach((l) => l.toggleAttribute('aria-current', l === link));
-    if (!link) {
+  const place = (animate: boolean) => {
+    if (!active) {
       nav.removeAttribute('data-has-active');
       return;
     }
-    const slot = link.parentElement as HTMLElement;
+    const slot = active.parentElement as HTMLElement;
+    mark.style.transition = animate ? '' : 'none';
     mark.style.setProperty('--mark-x', `${slot.offsetLeft}px`);
     mark.style.setProperty('--mark-w', `${slot.offsetWidth}px`);
     nav.setAttribute('data-has-active', '');
+    links.forEach((l) => l.toggleAttribute('data-active', l === active));
   };
+  place(false);
 
-  const visible = new Map<string, number>();
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) visible.set(entry.target.id, entry.intersectionRatio);
-      let best: string | null = null;
-      let bestRatio = 0;
-      for (const [id, ratio] of visible) {
-        if (ratio > bestRatio) [best, bestRatio] = [id, ratio];
-      }
-      moveMark(best);
-    },
-    { rootMargin: '-35% 0px -45% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] },
-  );
-  sections.forEach((section) => observer.observe(section));
-  signal.addEventListener('abort', () => observer.disconnect());
+  const footer = document.getElementById('contact');
+  if (contact && footer) {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        active = entry?.isIntersecting ? contact : page;
+        place(true);
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(footer);
+    signal.addEventListener('abort', () => observer.disconnect());
+  }
 
   // Labels change width between modes, so re-place the highlight.
-  document.addEventListener(
-    MODE_EVENT,
-    () => moveMark(links.find((l) => l.hasAttribute('aria-current'))?.dataset['spy'] ?? null),
-    { signal },
-  );
+  document.addEventListener(MODE_EVENT, () => place(false), { signal });
+  window.addEventListener('resize', () => place(false), { signal });
 }

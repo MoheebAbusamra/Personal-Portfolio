@@ -11,17 +11,19 @@ interface Props {
   title: string;
   titleBlueprint?: string;
   lede?: string;
+  /** h1 when the section is the page, h2 when it sits under one. */
+  as?: 'h1' | 'h2';
 }
-const { id, index, title, titleBlueprint = title, lede } = Astro.props;
+const { id, index, title, titleBlueprint = title, lede, as: Heading = 'h1' } = Astro.props;
 ---
 
 <header class="shead">
   <span class="shead__index" aria-hidden="true">
     <Dual clean={index} bp={`sheet ${index}`} />
   </span>
-  <h2 id={id} class="shead__title">
+  <Heading id={id} class="shead__title">
     <Dual clean={title} bp={titleBlueprint} />
-  </h2>
+  </Heading>
   {lede && <p class="shead__lede">{lede}</p>}
 </header>
 

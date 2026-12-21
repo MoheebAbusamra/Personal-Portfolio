@@ -67,14 +67,12 @@ export const tracks: readonly Track[] = [
 export interface NavItem {
   label: string;
   labelBlueprint: string;
+  /** A page, or `#contact` for the footer, which every page ends with. */
   href: string;
-  /** Shown in technical mode only. */
-  technicalOnly?: boolean;
 }
 
 export const nav: readonly NavItem[] = [
-  { label: 'Work', labelBlueprint: 'work/', href: '/#work' },
-  { label: 'Experience', labelBlueprint: 'log/', href: '/#experience' },
-  { label: 'Off the clock', labelBlueprint: 'chess+soccer/', href: '/#beyond', technicalOnly: true },
-  { label: 'Contact', labelBlueprint: 'contact/', href: '/#contact' },
+  { label: 'Work', labelBlueprint: 'work/', href: '/work' },
+  { label: 'Experience', labelBlueprint: 'log/', href: '/experience' },
+  { label: 'Contact', labelBlueprint: 'contact/', href: '#contact' },
 ];

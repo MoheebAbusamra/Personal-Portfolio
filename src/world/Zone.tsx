@@ -1,12 +1,12 @@
 /**
  * A project zone: a round platform walled in on all sides but one gate. A sign
- * outside names the zone and its two projects, so a visitor knows what is
+ * outside names the zone and its projects, so a visitor knows what is
  * inside before it opens. Three floating "problems" guard the gate. Shoot them
  * all and the gate drops, opening the two project displays inside.
  */
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Edges, Text } from '@react-three/drei';
+import { Billboard, Edges, Text } from '@react-three/drei';
 import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
 import type { Group } from 'three';
 import { COLORS, ZONE_RADIUS, type Problem, type ZoneConfig } from './config';
@@ -140,7 +140,11 @@ export function Zone({
       })}
 
       {projects.map((project, i) => {
-        const [px, pz] = along(zone.position, angle, -1.5, (i === 0 ? -1 : 1) * 2.6);
+        // two pedestals side by side, three in a shallow arc with the middle one set back
+        const spread = projects.length > 2 ? 4.4 : 5.2;
+        const offset = i - (projects.length - 1) / 2;
+        const back = projects.length > 2 && offset === 0 ? 1.8 : 0;
+        const [px, pz] = along(zone.position, angle, -1.5 - back, offset * spread);
         return <Pedestal key={project.id} project={project} position={[px, pz]} facing={angle} open={open} />;
       })}
     </group>
@@ -174,18 +178,20 @@ function Target({ id, problem, position }: { id: string; problem: Problem; posit
     <RigidBody type="fixed" colliders={false} position={[position[0], 1.45, position[1]]} userData={tag}>
       <BallCollider args={[0.8]} />
       <group ref={spinner}>{problem.kind === 'bug' ? <BugModel /> : <IssueModel />}</group>
-      <Text
-        font={FONT_MONO}
-        position={[0, 1.2, 0]}
-        fontSize={0.36}
-        color={problem.kind === 'bug' ? '#ff6b5e' : '#facc15'}
-        anchorX="center"
-        anchorY="middle"
-        outlineWidth={0.03}
-        outlineColor={COLORS.ground}
-      >
-        {problem.kind === 'bug' ? `bug: ${problem.label}` : problem.label}
-      </Text>
+      {/* labels turn to the camera, so they read right from the car's chase view too */}
+      <Billboard position={[0, 1.2, 0]} lockX lockZ>
+        <Text
+          font={FONT_MONO}
+          fontSize={0.36}
+          color={problem.kind === 'bug' ? '#ff6b5e' : '#facc15'}
+          anchorX="center"
+          anchorY="middle"
+          outlineWidth={0.03}
+          outlineColor={COLORS.ground}
+        >
+          {problem.kind === 'bug' ? `bug: ${problem.label}` : problem.label}
+        </Text>
+      </Billboard>
     </RigidBody>
   );
 }
@@ -225,31 +231,33 @@ function Pedestal({
       </RigidBody>
 
       <group ref={glow}>
-        <Text
-          font={FONT_DISPLAY}
-          fontSize={0.42}
-          maxWidth={3.4}
-          textAlign="center"
-          anchorX="center"
-          anchorY="bottom"
-          color={open ? COLORS.ink : COLORS.muted}
-          outlineWidth={0.02}
-          outlineColor={COLORS.ground}
-        >
-          {project.title.toUpperCase()}
-        </Text>
-        <Text
-          font={FONT_MONO}
-          position={[0, -0.3, 0]}
-          fontSize={0.26}
-          anchorX="center"
-          anchorY="top"
-          color={open ? COLORS.cyan : COLORS.muted}
-          outlineWidth={0.015}
-          outlineColor={COLORS.ground}
-        >
-          {open ? `${project.metric.value}  [E] open` : 'locked'}
-        </Text>
+        <Billboard lockX lockZ>
+          <Text
+            font={FONT_DISPLAY}
+            fontSize={0.42}
+            maxWidth={3.4}
+            textAlign="center"
+            anchorX="center"
+            anchorY="bottom"
+            color={open ? COLORS.ink : COLORS.muted}
+            outlineWidth={0.02}
+            outlineColor={COLORS.ground}
+          >
+            {project.title.toUpperCase()}
+          </Text>
+          <Text
+            font={FONT_MONO}
+            position={[0, -0.3, 0]}
+            fontSize={0.26}
+            anchorX="center"
+            anchorY="top"
+            color={open ? COLORS.cyan : COLORS.muted}
+            outlineWidth={0.015}
+            outlineColor={COLORS.ground}
+          >
+            {open ? `${project.metric.value}  [E] open` : 'locked'}
+          </Text>
+        </Billboard>
       </group>
     </group>
   );

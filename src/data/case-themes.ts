@@ -3,7 +3,8 @@
  * design tokens the site uses, so every component on the page follows it
  * without knowing which project it is on. Themes apply in both modes.
  *
- * OfficeOurs and OpenBook take their colours and fonts from the live products.
+ * OfficeOurs, OpenBook and Nael Yafi Studio take their colours and fonts from
+ * the live products.
  * The other four borrow from their world: a census form, a delivery tracker,
  * a physics simulator and a robot map viewer.
  */
@@ -71,6 +72,25 @@ export const CASE_THEMES: Record<string, CaseTheme> = {
     weight: 500,
     radius: '12px',
     shadow: '0 24px 48px -24px rgb(0 0 0 / 0.8)',
+  },
+  'nael-studio': {
+    scheme: 'dark',
+    bg: '#002b49',
+    sunk: '#00233c',
+    raised: '#06365a',
+    ink: '#f3f3f9',
+    muted: '#a9b7c9',
+    accent: '#ebc71d',
+    onAccent: '#002b49',
+    line: '#f3f3f9',
+    lineSoft: 'rgb(243 243 249 / 0.16)',
+    display: "'Cinzel', Georgia, serif",
+    body: "'Josefin Sans Variable', system-ui, sans-serif",
+    label: "'Josefin Sans Variable', system-ui, sans-serif",
+    weight: 500,
+    track: '0.02em',
+    radius: '2px',
+    shadow: '0 30px 60px -30px rgb(0 0 0 / 0.7)',
   },
   'census-income': {
     scheme: 'light',

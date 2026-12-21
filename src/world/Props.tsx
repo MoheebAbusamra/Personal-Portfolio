@@ -256,11 +256,73 @@ function FleetProp() {
   );
 }
 
+/** Nael Yafi Studio: a furnished corner. Armchair on a rug, a floor lamp and framed art, in the studio's navy and gold. */
+function NaelProp() {
+  const navy = '#0f2f4f';
+  const gold = '#ebc71d';
+  const oak = '#b48a5a';
+  return (
+    <group>
+      {/* rug */}
+      <mesh position={[0, 0.02, 0.1]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[1.9, 1.4]} />
+        <meshStandardMaterial color="#e8dcc6" roughness={1} />
+      </mesh>
+      <mesh position={[0, 0.025, 0.1]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.5, 0.53, 40]} />
+        <meshBasicMaterial color={gold} toneMapped={false} />
+      </mesh>
+      {/* armchair */}
+      <group position={[-0.25, 0, 0.1]} rotation={[0, 0.35, 0]}>
+        <Box size={[0.9, 0.32, 0.8]} position={[0, 0.36, 0]} color={navy} />
+        <Box size={[0.9, 0.62, 0.16]} position={[0, 0.78, -0.32]} color={navy} />
+        {[-0.45, 0.45].map((x) => (
+          <Box key={x} size={[0.14, 0.42, 0.8]} position={[x, 0.55, 0]} color={navy} />
+        ))}
+        {[
+          [-0.38, 0.32],
+          [0.38, 0.32],
+          [-0.38, -0.32],
+          [0.38, -0.32],
+        ].map(([x, z]) => (
+          <Box key={`${x}${z}`} size={[0.05, 0.2, 0.05]} position={[x ?? 0, 0.1, z ?? 0]} color={oak} />
+        ))}
+      </group>
+      {/* floor lamp */}
+      <group position={[0.65, 0, -0.35]}>
+        <Box size={[0.3, 0.04, 0.3]} position={[0, 0.02, 0]} color={gold} />
+        <Box size={[0.04, 1.5, 0.04]} position={[0, 0.77, 0]} color={gold} />
+        <mesh position={[0, 1.6, 0]}>
+          <cylinderGeometry args={[0.14, 0.26, 0.3, 20, 1, true]} />
+          <meshStandardMaterial color="#f3efe4" emissive="#f6d98a" emissiveIntensity={0.6} side={2} />
+        </mesh>
+        <pointLight position={[0, 1.45, 0]} color="#ffd58a" intensity={3} distance={4} />
+      </group>
+      {/* framed art */}
+      <group position={[0, 1.45, -0.6]}>
+        <Box size={[1.0, 0.7, 0.05]} color={gold} />
+        <Box size={[0.88, 0.58, 0.06]} position={[0, 0, 0.01]} color={navy} />
+        <Text
+          font={FONT_DISPLAY}
+          position={[0, 0, 0.05]}
+          fontSize={0.18}
+          color={gold}
+          anchorX="center"
+          anchorY="middle"
+        >
+          N Y
+        </Text>
+      </group>
+    </group>
+  );
+}
+
 const PROPS: Record<string, () => ReactNode> = {
   'census-income': CensusProp,
   'delivery-time': DeliveryProp,
   officeours: OfficeOursProp,
   openbook: OpenBookProp,
+  'nael-studio': NaelProp,
   'ppo-mujoco': PpoProp,
   'factory-fleet': FleetProp,
 };
