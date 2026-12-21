@@ -10,6 +10,6 @@
     // Unknown paths get dist/404.html with a 404 status.
     "not_found_handling": "404-page",
     // /work is served from work.html (Astro build.format 'file').
-    "html_handling": "auto-trailing-slash"
-  }
+    "html_handling": "auto-trailing-slash",
+  },
 }
