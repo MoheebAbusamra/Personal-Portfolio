@@ -24,7 +24,17 @@ import {
   type PerspectiveCamera,
 } from 'three';
 import { bumpCars } from './bay/race';
-import { addCombo, firstFoe, foes, hurtPlayer, pickers, shotPassed, throwBolt, useCombat } from './combat';
+import {
+  aimed as aimedAt,
+  addCombo,
+  firstFoe,
+  foes,
+  hurtPlayer,
+  pickers,
+  shotPassed,
+  throwBolt,
+  useCombat,
+} from './combat';
 import { CAMERA, PLAYER } from './config';
 import { isTouch } from './device';
 import { overview } from './ending';
@@ -86,6 +96,8 @@ const flyLook = new Vector3();
 const ndc = new Vector2();
 const raycaster = new Raycaster();
 const aimPlane = new Plane(new Vector3(0, 1, 0), -PLAYER.muzzleHeight);
+const lowPlane = new Plane(new Vector3(0, 1, 0), -0.6);
+const lowPoint = new Vector3();
 const { lerp, damp } = MathUtils;
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -121,6 +133,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     above: 0,
     staged: 0,
     wide: 0,
+    side: 0,
     camera: null as Vector3 | null,
     look: new Vector3(pose.x, 0.6, pose.z),
   });
@@ -390,6 +403,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     const wide = size.width < size.height ? 1.6 : 1;
     // leans in while the parts fold
     s.wide = damp(s.wide, mode.wide ? 1 : 0, 1.6, dt);
+    s.side = damp(s.side, mode.side, 2.2, dt);
     const closer = wide * (1 + s.wide * 0.75) * (calm ? 1 : 1 - Math.sin(Math.PI * a.morph) * 0.2);
     const back = (CAMERA.chase.distance * closer) / wide;
     camTarget.set(
@@ -401,8 +415,10 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     // and what lies in the south is not hidden behind the buttons
     const south = s.wide * 2.4 * (1 - c);
     camTarget.z += south;
+    const side = s.side * (1 - c);
+    camTarget.x += side;
     lookAt.set(
-      next.x + Math.sin(s.yaw) * ahead,
+      next.x + Math.sin(s.yaw) * ahead + side,
       next.y + 0.6 - c * 0.7,
       next.z + Math.cos(s.yaw) * ahead + south,
     );
@@ -593,6 +609,10 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       from.z - MUZZLE.x * sin + MUZZLE.z * cos,
     );
     aimDir.set(sin, 0, cos);
+    // on the ground itself, not at the height of the barrels
+    aimedAt.on = aimed && raycaster.ray.intersectPlane(lowPlane, lowPoint) !== null;
+    aimedAt.x = lowPoint.x;
+    aimedAt.z = lowPoint.z;
     // the barrels sit beside the body, so shots turn in to meet the pointer
     if (aimed && Math.hypot(aimPoint.x - from.x, aimPoint.z - from.z) > 2.5) {
       aimDir.set(aimPoint.x - muzzle.x, 0, aimPoint.z - muzzle.z).normalize();
@@ -604,8 +624,15 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     for (const foe of foes) {
       const dx = foe.x - muzzle.x;
       const dz = foe.z - muzzle.z;
-      if (!foe.alive || foe.hidden || foe.through || Math.hypot(dx, dz) > 24) continue;
+      const away = Math.hypot(dx, dz);
+      if (!foe.alive || foe.hidden || foe.through || away > 24) continue;
       const off = wrapAngle(Math.atan2(dx, dz) - yawNow);
+      // the ball at the robot's feet, while the pointer is on a corner of the goal
+      const seen = wrapAngle(Math.atan2(foe.x - from.x, foe.z - from.z) - yawNow);
+      if (away < (foe.magnet ?? 0) && Math.abs(seen) < 1.2) {
+        turn = off;
+        break;
+      }
       if (Math.abs(off) < best) [best, turn] = [Math.abs(off), off];
     }
     aimDir.set(Math.sin(yawNow + turn), 0, Math.cos(yawNow + turn));

@@ -36,12 +36,17 @@ export interface Foe {
   through?: boolean;
   /** Rolls away instead of standing in the way. */
   loose?: boolean;
+  /** A shot aimed past it from this close still meets it, in metres. */
+  magnet?: number;
   hit: (hit: Hit) => 'hit' | 'blocked' | 'dodged';
   /** A shot passed at this distance. */
   near?: (distance: number) => void;
 }
 
 export const foes = new Set<Foe>();
+
+/** Where the last shot was meant to go on the ground, for things that are kicked there. */
+export const aimed = { on: false, x: 0, z: 0 };
 
 /** The first foe a shot meets on its way, up to `max` metres. */
 export function firstFoe(x: number, z: number, dx: number, dz: number, max: number, width = 0) {

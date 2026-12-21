@@ -2,7 +2,7 @@
  * The football. It lies in the hub from the start and moves to its own pitch
  * once the world is finished, where a keeper guards the west goal.
  */
-import { setTip, type Foe } from '../combat';
+import { aimed, setTip, type Foe } from '../combat';
 import { explode, PAINT, spawnBurst, spawnRing } from '../fx';
 import { kick, player } from '../play';
 import { sound } from '../sound';
@@ -11,8 +11,21 @@ import { PITCH } from './layout';
 
 export const RADIUS = 0.55;
 export const HOME = { x: 3, z: -1.7 };
-/** The goal line of the keeper, and how far it gets from the middle. */
-export const KEEPER = { x: PITCH.x - PITCH.halfX + 0.75, reach: 2.5, pace: 3.3 };
+/**
+ * The keeper's place, and how good it is. A corner is only open while it is
+ * late: it sees the ball with a delay and sways from side to side while it
+ * waits. Every goal makes it a little faster.
+ */
+export const KEEPER = {
+  x: PITCH.x - PITCH.halfX + 0.75,
+  reach: 2.1,
+  pace: 2.8,
+  faster: 0.12,
+  fastest: 3.6,
+  delay: 0.25,
+  sway: 1.2,
+  swayTime: 3,
+};
 
 interface Vector {
   x: number;
@@ -25,14 +38,31 @@ export const ball = {
   y: RADIUS,
   z: HOME.z,
   goals: 0,
+  saves: 0,
   /** Speeds to add, collected until the physics takes them. */
   push: null as Vector | null,
-  /** Seconds until it is put back on its spot. */
+  /** Where it is put back. */
+  spot: HOME as { x: number; z: number },
+  /** Seconds until that happens. */
   reset: 0,
   touched: 0,
 };
 
-export const keeper = { z: PITCH.z, lean: 0 };
+export const keeper = { z: PITCH.z, lean: 0, sees: PITCH.z, clock: 0 };
+/** Where the ball was a moment ago, for the keeper's delay. */
+const past: { at: number; z: number }[] = [];
+
+/**
+ * Which way a shot sends the ball: to the pointer when that lies beyond the
+ * ball, otherwise straight on.
+ */
+function towards(dx: number, dz: number) {
+  const ax = aimed.x - ball.x;
+  const az = aimed.z - ball.z;
+  const far = Math.hypot(ax, az);
+  if (!aimed.on || far < 1.5 || (ax * dx + az * dz) / far < 0.25) return { dx, dz };
+  return { dx: ax / far, dz: az / far };
+}
 
 /** For shots: they push the ball. */
 export const target: Foe = {
@@ -40,8 +70,11 @@ export const target: Foe = {
   alive: true,
   awake: false,
   loose: true,
-  hit: ({ kind, dx, dz }) => {
-    const speed = kind === 'quick' ? 6 : kind === 'charged' ? 17 : 12;
+  hit: (hit) => {
+    const { kind } = hit;
+    const shot = kind === 'quick' || kind === 'charged';
+    const { dx, dz } = shot ? towards(hit.dx, hit.dz) : hit;
+    const speed = kind === 'quick' ? 7 : kind === 'charged' ? 19 : 12;
     ball.push = { x: dx * speed, y: kind === 'quick' ? 1 : 3.4, z: dz * speed };
     sound.kick(kind === 'quick' ? 0.2 : 1);
     return 'hit';
@@ -96,12 +129,36 @@ export function scored(side: 'west' | 'east') {
   sound.deliver(true);
 }
 
-/** The keeper follows the ball, a little slower than a good shot. */
+/** The keeper got it. After a few of those, a word on how to beat it. */
+export function saved() {
+  ball.saves += 1;
+  sound.clank();
+  spawnBurst({ x: ball.x, y: 1, z: ball.z }, 14, 5, { color: PAINT.steel, size: 0.1, life: 0.5 });
+  if (ball.goals === 0 && ball.saves % 3 === 0)
+    setTip('Saved again. Take the ball to one side, then hold for a strong shot into the far corner.');
+}
+
+/** What to do here, said once when the visitor walks onto the pitch. */
+export function welcome() {
+  setTip(
+    'Point at a corner of the goal and shoot the ball there. Hold for a strong shot, the keeper is a bit late.',
+  );
+}
+
+/** The keeper follows the ball as it saw it a moment ago. */
 export function tickKeeper(dt: number) {
   const near = ball.x < PITCH.x + 6 && ball.x > PITCH.x - PITCH.halfX;
-  const goal = near ? Math.max(-KEEPER.reach, Math.min(KEEPER.reach, ball.z - PITCH.z)) : 0;
-  const gap = PITCH.z + goal - keeper.z;
-  const step = Math.sign(gap) * Math.min(Math.abs(gap), KEEPER.pace * dt);
+  keeper.clock += dt;
+  past.push({ at: keeper.clock, z: ball.z });
+  while (past[0] && past[0].at <= keeper.clock - KEEPER.delay) keeper.sees = past.shift()!.z;
+  // it only sways while the ball is slow
+  const moved = Math.abs(ball.z - keeper.sees) / KEEPER.delay;
+  const sway =
+    Math.sin((keeper.clock / KEEPER.swayTime) * Math.PI * 2) * KEEPER.sway * Math.max(0, 1 - moved / 3);
+  const wish = (near ? keeper.sees - PITCH.z : 0) + sway;
+  const gap = PITCH.z + Math.max(-KEEPER.reach, Math.min(KEEPER.reach, wish)) - keeper.z;
+  const pace = Math.min(KEEPER.fastest, KEEPER.pace + ball.goals * KEEPER.faster);
+  const step = Math.sign(gap) * Math.min(Math.abs(gap), pace * dt);
   keeper.z += step;
   keeper.lean += ((step / Math.max(dt, 0.001)) * 0.05 - keeper.lean) * Math.min(1, dt * 8);
 }

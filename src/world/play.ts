@@ -77,6 +77,8 @@ export const mode = {
   fly: { k: 0 },
   /** Stands further back for a moment, to see a zone being built. */
   wide: false,
+  /** Looks this far to the east of the robot, so a goal in the west comes into view when it is negative. */
+  side: 0,
   /** Where up on the screen points on the floor, in radians. Portrait screens turn the course. */
   screenYaw: 0,
 };

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import { BallCollider, CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
-import { CanvasTexture, SRGBColorSpace, type Group } from 'three';
+import { CanvasTexture, MathUtils, SRGBColorSpace, type Group } from 'three';
 import { foes } from '../combat';
 import { COLORS } from '../config';
 import { Flat, LAYER, ON_FLOOR } from '../Floor';
@@ -21,9 +21,11 @@ import {
   kicked,
   onPitch,
   RADIUS,
+  saved,
   scored,
   target,
   tickKeeper,
+  welcome,
 } from './football';
 import { PITCH } from './layout';
 
@@ -59,6 +61,8 @@ export function Pitch() {
 function Ball() {
   const body = useRef<RapierRigidBody>(null);
   const tag = useMemo<BodyTag>(() => ({ kind: 'ball' }), []);
+  /** Seconds since a shot was on its way to the keeper, counted down. */
+  const coming = useRef(0);
   const finished = useGame((s) => s.finished);
   const respawns = useGame((s) => s.respawns);
 
@@ -68,9 +72,11 @@ function Ball() {
   }, []);
 
   useEffect(() => {
-    const spot = finished ? PITCH : HOME;
-    put(body.current, spot.x, spot.z);
+    ball.spot = finished ? PITCH : HOME;
+    put(body.current, ball.spot.x, ball.spot.z);
     ball.goals = 0;
+    ball.saves = 0;
+    target.magnet = finished ? 5.5 : 0;
   }, [finished, respawns]);
 
   useFrame(() => {
@@ -82,17 +88,25 @@ function Ball() {
     Object.assign(target, { x: at.x, y: at.y, z: at.z });
     if (ball.reset > 0) {
       ball.reset -= dt;
-      if (ball.reset <= 0) put(rb, PITCH.x, PITCH.z);
+      if (ball.reset <= 0) put(rb, ball.spot.x, ball.spot.z);
       return;
     }
     const v = rb.linvel();
+    if (v.x < -5) coming.current = 0.25;
+    else if (coming.current > 0) {
+      coming.current -= dt;
+      if (v.x > -1 && Math.abs(at.x - KEEPER.x) < 2.4) {
+        coming.current = 0;
+        saved();
+      }
+    }
     const next = kicked(v, dt);
     if (next) rb.setLinvel(next, true);
     if (ball.push) {
       rb.setLinvel({ x: v.x * 0.3 + ball.push.x, y: ball.push.y, z: v.z * 0.3 + ball.push.z }, true);
       ball.push = null;
     }
-    if (at.y < -5) put(rb, HOME.x, HOME.z);
+    if (at.y < -5) put(rb, ball.spot.x, ball.spot.z);
     if (!onPitch()) return;
     const side = goalAt(at);
     if (side) {
@@ -138,12 +152,19 @@ function put(rb: RapierRigidBody | null, x: number, z: number) {
 
 function Keeper() {
   const ref = useRef<Group>(null);
+  const greeted = useRef(false);
   useFrame(() => {
     if (onPitch()) {
       tickKeeper(time.dt);
       const { x, z, halfX, halfZ } = PITCH;
       // both goals matter, so the camera stands back
-      if (Math.abs(player.x - x) < halfX + 2 && Math.abs(player.z - z) < halfZ + 2) mode.wide = true;
+      if (Math.abs(player.x - x) < halfX + 2 && Math.abs(player.z - z) < halfZ + 2) {
+        mode.wide = true;
+        // the goal to shoot at should be on the screen
+        mode.side = MathUtils.clamp((KEEPER.x - player.x) * 0.45, -6.5, 0);
+        if (!greeted.current) welcome();
+        greeted.current = true;
+      }
     }
     ref.current?.position.set(KEEPER.x, 0, keeper.z);
     ref.current?.rotation.set(keeper.lean, Math.PI / 2, 0, 'YXZ');
@@ -265,9 +286,10 @@ function Lines() {
 
 /** The score, and the place Moheeb plays on the field: the 6, in front of the defence. */
 function Words() {
-  const [goals, setGoals] = useState(0);
+  const [score, setScore] = useState('0  :  0');
   useFrame(() => {
-    if (goals !== ball.goals && Math.abs(player.x - PITCH.x) < 40) setGoals(ball.goals);
+    const now = `${ball.goals}  :  ${ball.saves}`;
+    if (score !== now && Math.abs(player.x - PITCH.x) < 40) setScore(now);
   });
   const six = PITCH.x + 6.4;
   return (
@@ -311,7 +333,7 @@ function Words() {
           anchorX="center"
           anchorY="top"
         >
-          {`YOUR GOALS  ${goals}`}
+          {`YOU  ${score}  KEEPER`}
         </Text>
       </group>
     </>

@@ -46,6 +46,7 @@ export function tickBuild(dt: number) {
     drawing.reach.value[i] = built[zone] === 0 ? -9 : built[zone] === 1 ? 999 : ease(built[zone]) * REACH;
   });
   mode.wide = growing;
+  mode.side = 0;
 }
 
 function begin(zone: PairId) {
