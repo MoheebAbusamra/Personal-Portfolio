@@ -4,27 +4,10 @@ import { CaseStudy, LeaveButton, Panel } from '../Panel';
 import type { WorldProject } from '../types';
 import { bookAgain, nextRound, ROUNDS, RUSH, startRound, useBooking } from './booking';
 
-const TEXT = [
-  {
-    name: 'A simple page',
-    brief:
-      'This booking page looks if the slot is free, then saves the booking half a second later. Get two students into the same slot.',
-    keys: 'Click fast, or hold for a strong shot that sends five requests at once.',
-    touch: 'Tap fast, or hold for a strong shot that sends five requests at once.',
-  },
-  {
-    name: 'The database holds the rule',
-    brief: `Now the storage itself allows one booking for each slot, whoever asks first. You have ${RUSH} seconds, and two kiosks fire with you. Cancelled slots open again. Try to book one twice.`,
-    keys: 'Shoot the slots as fast as you can.',
-    touch: 'Tap the slots as fast as you can.',
-  },
-] as const;
-
 const Leave = () => <LeaveButton>Leave</LeaveButton>;
 
 export function BookingHud({ office }: { office: WorldProject | undefined }) {
-  const { stage, round, sent, refused, booked, most, broke, note, left } = useBooking();
-  const text = TEXT[round]!;
+  const { stage, round, sent, refused, saved, broke, note, left } = useBooking();
 
   // Enter or E presses the panel's main button
   useEffect(() => {
@@ -40,6 +23,14 @@ export function BookingHud({ office }: { office: WorldProject | undefined }) {
   }, [stage]);
 
   if (stage === 'off') return null;
+  const main = (words: string, onClick: () => void) => (
+    <div className="race__actions">
+      <button type="button" className="hud__start" onClick={onClick} autoFocus>
+        {words}
+      </button>
+      <Leave />
+    </div>
+  );
 
   return (
     <>
@@ -47,19 +38,27 @@ export function BookingHud({ office }: { office: WorldProject | undefined }) {
         <>
           <div className="race__clock">
             <dl className="race__times">
+              {round === 0 && (
+                <div>
+                  <dt>presses</dt>
+                  <dd>{sent}</dd>
+                </div>
+              )}
               <div>
-                <dt>requests</dt>
-                <dd>{sent}</dd>
-              </div>
-              <div data-who="robot">
-                <dt>{round === 0 ? 'in the slot' : 'refused'}</dt>
-                <dd>{round === 0 ? most : refused}</dd>
+                <dt>saved</dt>
+                <dd>{saved}</dd>
               </div>
               {round > 0 && (
-                <div data-who="robot">
-                  <dt>seconds</dt>
-                  <dd>{left}</dd>
-                </div>
+                <>
+                  <div data-who="robot">
+                    <dt>refused</dt>
+                    <dd>{refused}</dd>
+                  </div>
+                  <div data-who="robot">
+                    <dt>seconds</dt>
+                    <dd>{left}</dd>
+                  </div>
+                </>
               )}
             </dl>
             <Leave />
@@ -70,71 +69,75 @@ export function BookingHud({ office }: { office: WorldProject | undefined }) {
         </>
       )}
 
-      {stage === 'brief' && (
-        <Panel aside kicker={`round ${round + 1} of ${ROUNDS}`} title={text.name}>
-          <p>{text.brief}</p>
-          <p className="race__small">
-            <span className="hud__keyboard-only">{text.keys}</span>
-            <span className="hud__touch-only">{text.touch}</span>
+      {stage === 'brief' && round === 0 && (
+        <Panel aside kicker={`round 1 of ${ROUNDS}`} title="Press Book twice.">
+          <p>
+            You’re a student booking office hours at 11:00. The page is slow and nothing seems to happen, so
+            you press Book again. Can you get the same request in twice?
           </p>
-          <div className="race__actions">
-            <button type="button" className="hud__start" onClick={startRound} autoFocus>
-              Open the bookings
-            </button>
-            <Leave />
-          </div>
+          <p className="race__small">
+            <span className="hud__keyboard-only">
+              Each shot at the slot is one press. Shoot again before the first one is saved.
+            </span>
+            <span className="hud__touch-only">
+              Each tap on the slot is one press. Tap again before the first one is saved.
+            </span>
+          </p>
+          {main('Open the page', startRound)}
         </Panel>
       )}
 
       {stage === 'result' && (
-        <Panel
-          low
-          kicker={`round ${round + 1} of ${ROUNDS}: ${text.name.toLowerCase()}`}
-          title={
-            round === 0
-              ? `You broke it. ${broke} students, one slot.`
-              : `${sent} requests. No slot was booked twice.`
-          }
-        >
+        <Panel low kicker="you broke the page" title={`Your request got in ${broke} times.`}>
+          <ol className="race__steps">
+            <li>You pressed. The page found no earlier request and began to save.</li>
+            <li>You pressed again. The first wasn’t saved yet, so the page still found nothing.</li>
+            <li>
+              {broke === 2 ? 'Both' : `All ${broke}`} were saved, so the instructor gets {broke} copies.
+            </li>
+          </ol>
+          {main('Now with the fix', nextRound)}
+        </Panel>
+      )}
+
+      {stage === 'brief' && round > 0 && (
+        <Panel aside kicker={`round 2 of ${ROUNDS}`} title="Now with one rule.">
           <p>
-            {round === 0
-              ? 'Every request looked before the first one was saved, so all of them saw a free slot.'
-              : `${booked} bookings went through and ${refused} requests bounced off.`}
+            The page no longer looks first. The database, the place that keeps the requests, now has a rule:
+            one request for each student and time. It checks while it saves, so there’s no gap to slip
+            through.
           </p>
-          <div className="race__actions">
-            <button type="button" className="hud__start" onClick={nextRound} autoFocus>
-              {round + 1 < ROUNDS ? 'Next round' : 'See the result'}
-            </button>
-            <Leave />
-          </div>
+          <p className="race__small">Press Book as often as you can for {RUSH} seconds.</p>
+          {main('Try it again', startRound)}
         </Panel>
       )}
 
       {stage === 'end' && (
-        <Panel wide kicker={`you sent ${sent} requests`} title="Two students can’t take the same slot.">
+        <Panel wide kicker="what it means" title="One request, however often you press.">
           <table className="race__table">
             <thead>
               <tr>
-                <th scope="col">who holds the rule</th>
-                <th scope="col">students in one slot</th>
+                <th scope="col">who checks</th>
+                <th scope="col">your request got in</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th scope="row">the page</th>
-                <td>{broke}</td>
+                <th scope="row">the page, before it saves</th>
+                <td>{broke} times</td>
               </tr>
               <tr>
-                <th scope="row">the database</th>
-                <td data-won="true">1</td>
+                <th scope="row">the database, while it saves</th>
+                <td data-won="true">
+                  once, in {sent} {sent === 1 ? 'press' : 'presses'}
+                </td>
               </tr>
             </tbody>
           </table>
           {office && (
             <p>
-              {office.title} uses the same idea. There a PostgreSQL index refuses a second open request from
-              the same student for a slot, however fast they press. The real project has{' '}
-              <strong>{office.metric.value}</strong> {office.metric.label}.
+              {office.title} works like the second one. A slow connection and an impatient student never fill
+              an instructor’s inbox with copies.
             </p>
           )}
           <div className="race__actions">

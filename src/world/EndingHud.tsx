@@ -1,7 +1,7 @@
 /** The card at the end: what the visitor reached beside the real results, to keep, and a way to write. */
 import { SIGNATURE } from '@/components/ui/signature';
 import { profile } from '@/data/site';
-import { TEST } from '@/lib/cutoff';
+import { MISS, TEST, TEST_POINTS } from '@/lib/cutoff';
 import { COLORS } from './config';
 import { keepPlaying, skipToCard, useEnding } from './ending';
 import { Panel } from './Panel';
@@ -27,14 +27,14 @@ function rowsFor(results: Results, projects: WorldProject[]): Row[] {
       real: `${metric('factory-fleet')} success in validation`,
     },
     {
-      what: 'Set the cutoff',
-      you: tables ? `mistakes cost ${number(tables.cost)}` : 'not played',
-      real: `the model costs ${number(TEST.cost)}`,
+      what: 'Who gets the call?',
+      you: tables ? `${number(TEST.high * MISS - tables.cost)} points` : 'not played',
+      real: `the model makes ${number(TEST_POINTS)}`,
     },
     {
       what: 'Break my booking',
-      you: products ? `${products.broke} students in one slot` : 'not played',
-      real: 'OfficeOurs never allows two',
+      you: products ? `${products.broke} copies of one request` : 'not played',
+      real: 'OfficeOurs keeps only one',
     },
   ];
 }

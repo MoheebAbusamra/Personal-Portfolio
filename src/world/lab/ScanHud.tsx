@@ -1,58 +1,67 @@
 /** The scanner's panels and its running count. */
 import { useEffect } from 'react';
-import { NOBODY, onTest, cutoffAt, TEST } from '@/lib/cutoff';
+import { cutoffAt, MISS, NOBODY, onTest, TEST, TEST_POINTS } from '@/lib/cutoff';
 import { CaseStudy, LeaveButton, Panel } from '../Panel';
 import type { WorldProject } from '../types';
-import { HIGH, nextRound, PEOPLE, ROUNDS, scanAgain, startRound, useScan } from './scan';
+import { HIGH, PEOPLE, scanAgain, startRound, useScan } from './scan';
 
-const TEXT = [
-  {
-    name: 'Be right',
-    brief: `${PEOPLE} people ride past a scanner that gives each one a score. From your cutoff on, they get a call. Only ${HIGH} of them earn more than $50k, and those are the ones to reach. This round counts how often you decide right.`,
-  },
-  {
-    name: 'Count the cost',
-    brief:
-      'A new crowd and a new rule. A missed high earner costs 5, a wasted call costs 1. Keep the total as low as you can.',
-  },
-] as const;
-
-const percent = (k: number) => `${(k * 100).toFixed(1)}%`;
-const number = (n: number) => n.toLocaleString('en-US');
+const percent = (k: number) => `${Math.round(k * 100)}%`;
+const number = (n: number) => n.toLocaleString('en-US').replace('-', '−');
+const points = (n: number) => `${number(n)} ${Math.abs(n) === 1 ? 'point' : 'points'}`;
 const Leave = () => <LeaveButton>Leave</LeaveButton>;
 
 export function ScanHud({ census }: { census: WorldProject | undefined }) {
-  const { stage, round, results } = useScan();
-  const text = TEXT[round]!;
+  const { stage, round, practice, note } = useScan();
 
   // Enter or E presses the panel's main button
   useEffect(() => {
-    if (stage !== 'brief' && stage !== 'result') return;
+    if (stage !== 'brief') return;
     const onKey = (e: KeyboardEvent) => {
       const focused = document.activeElement instanceof HTMLButtonElement;
       if (e.repeat || (e.code !== 'KeyE' && (e.code !== 'Enter' || focused))) return;
-      if (stage === 'brief') startRound();
-      else nextRound();
+      startRound();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [stage]);
 
   if (stage === 'off') return null;
-  const last = results[round];
-  const mine = onTest(cutoffAt(results[ROUNDS - 1]?.cutoff ?? 0));
-
   return (
     <>
-      {stage === 'run' && <Count />}
-
-      {stage === 'brief' && (
-        <Panel aside kicker={`round ${round + 1} of ${ROUNDS}`} title={text.name}>
-          <p>{text.brief}</p>
-          <p className="race__small">
-            <span className="hud__keyboard-only">Shoot a plate on the scale to move the cutoff there.</span>
-            <span className="hud__touch-only">Tap a plate on the scale to move the cutoff there.</span>
+      {stage === 'run' && (
+        <>
+          <Count />
+          <p className="hud__tip" role="status">
+            {note}
           </p>
+        </>
+      )}
+
+      {stage === 'brief' && round === 0 && (
+        <Panel aside kicker="practice" title="Who gets the call?">
+          <p>
+            A bank wants to call people who earn over $50k. It can’t see what they earn, so a model guesses
+            how likely it is. You draw the line, and everyone right of it gets a call.{' '}
+            <span className="hud__keyboard-only">Shoot a plate to move the line there.</span>
+            <span className="hud__touch-only">Tap a plate to move the line there.</span>
+          </p>
+          <Rules />
+          <div className="race__actions">
+            <button type="button" className="hud__start" onClick={startRound} autoFocus>
+              Start the practice
+            </button>
+            <Leave />
+          </div>
+        </Panel>
+      )}
+
+      {stage === 'brief' && round === 1 && (
+        <Panel aside kicker={`practice done, ${points(practice)}`} title={`Now ${PEOPLE} people.`}>
+          <p>
+            Only {HIGH} of them earn a lot. Watch where the gold cubes land and move your line whenever you
+            like. Make as many points as you can.
+          </p>
+          <Rules />
           <div className="race__actions">
             <button type="button" className="hud__start" onClick={startRound} autoFocus>
               Start the belt
@@ -62,115 +71,100 @@ export function ScanHud({ census }: { census: WorldProject | undefined }) {
         </Panel>
       )}
 
-      {stage === 'result' && last && (
-        <Panel
-          low
-          kicker={`round ${round + 1} of ${ROUNDS}: ${text.name.toLowerCase()}`}
-          title={
-            round === 0
-              ? `You were right ${percent(last.outcome.accuracy)} of the time.`
-              : `Your mistakes cost ${last.outcome.cost}.`
-          }
-        >
-          <p>
-            {round === 0
-              ? `You reached ${last.outcome.found} of the ${HIGH} high earners. Calling nobody is right ${percent(1 - HIGH / PEOPLE)} of the time and reaches none of them.`
-              : `You missed ${last.outcome.missed} and wasted ${last.outcome.wasted} calls. Calling nobody costs ${HIGH * 5}, calling everyone costs ${PEOPLE - HIGH}.`}
-          </p>
-          <div className="race__actions">
-            <button type="button" className="hud__start" onClick={nextRound} autoFocus>
-              {round + 1 < ROUNDS ? 'Next round' : 'See the result'}
-            </button>
-            <Leave />
-          </div>
-        </Panel>
-      )}
-
-      {stage === 'end' && (
-        <Panel wide kicker={`your cutoff on ${number(TEST.people)} people`} title={verdict(mine.cost)}>
-          <table className="race__table">
-            <thead>
-              <tr>
-                <th scope="col">who decides</th>
-                <th scope="col">right</th>
-                <th scope="col">cost</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">call nobody</th>
-                <td>{percent(NOBODY.accuracy)}</td>
-                <td>{number(NOBODY.cost)}</td>
-              </tr>
-              <tr>
-                <th scope="row">you</th>
-                <td>{percent(mine.accuracy)}</td>
-                <td data-won="true">{number(mine.cost)}</td>
-              </tr>
-              <tr>
-                <th scope="row">Moheeb’s model</th>
-                <td>89.7%</td>
-                <td>{number(TEST.cost)}</td>
-              </tr>
-            </tbody>
-          </table>
-          <p>
-            Calling nobody is right more often than the model and costs more than twice as much. That is why
-            the model was chosen by the cost of its mistakes.
-          </p>
-          <p className="race__small">
-            The people on the belt are made up. The last row is the project’s real test result, and the scores
-            here are shaped to match it.
-          </p>
-          <div className="race__actions">
-            {census && <CaseStudy project={census} />}
-            <button type="button" className="hud__btn" onClick={scanAgain}>
-              Play again
-            </button>
-            <Leave />
-          </div>
-        </Panel>
-      )}
+      {stage === 'end' && <End census={census} />}
     </>
   );
 }
 
-function verdict(cost: number) {
-  const more = cost / TEST.cost - 1;
-  if (more < 0.01) return 'You found the model’s own cutoff.';
-  if (more < 0.1) return `Only ${Math.round(more * 100)}% more expensive than the model.`;
-  return 'Accuracy was the wrong goal.';
+function Rules() {
+  return (
+    <ul className="scan__rules">
+      <li data-kind="high">
+        a call to a high earner <strong>+{MISS}</strong>
+      </li>
+      <li data-kind="low">
+        a call to anyone else <strong>−1</strong>
+      </li>
+    </ul>
+  );
+}
+
+function End({ census }: { census: WorldProject | undefined }) {
+  const { result, best, cutoff } = useScan();
+  if (!result || !best) return null;
+  const rows = [
+    { who: 'call nobody', right: 1 - HIGH / PEOPLE, points: 0 },
+    { who: 'call everyone', right: HIGH / PEOPLE, points: HIGH * MISS - (PEOPLE - HIGH) },
+    { who: 'you', right: result.accuracy, points: result.points },
+    { who: 'the best single line', right: best.accuracy, points: best.points },
+  ];
+  return (
+    <Panel
+      wide
+      kicker={`you reached ${result.found} of ${HIGH} high earners`}
+      title={`You made ${points(result.points)}.`}
+    >
+      <table className="race__table">
+        <thead>
+          <tr>
+            <th scope="col">with these {PEOPLE} people</th>
+            <th scope="col">right decisions</th>
+            <th scope="col">points</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.who}>
+              <th scope="row">{r.who}</th>
+              <td>{percent(r.right)}</td>
+              <td data-won={r.who === 'you'}>{number(r.points)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        <strong>What it means:</strong> calling nobody is right {percent(1 - HIGH / PEOPLE)} of the time and
+        makes nothing. So being right often is the wrong goal. Moheeb chose the model by what its calls are
+        worth.
+      </p>
+      <p className="race__small">
+        On the project’s {number(TEST.people)} test people your last line would make about{' '}
+        {number(onTest(cutoffAt(cutoff)).points)} points, calling nobody {number(NOBODY.points)}, and Moheeb’s
+        model made {number(TEST_POINTS)}. The people on the belt are made up to match it.
+      </p>
+      <div className="race__actions">
+        {census && <CaseStudy project={census} />}
+        <button type="button" className="hud__btn" onClick={scanAgain}>
+          Play again
+        </button>
+        <Leave />
+      </div>
+    </Panel>
+  );
 }
 
 function Count() {
   const { round, scanned, found, missed, wasted } = useScan();
-  const right = scanned ? 1 - (missed + wasted) / scanned : 1;
+  const made = found * MISS - wasted;
   return (
-    <div className="race__clock">
+    <div className="race__clock scan__clock">
       <dl className="race__times">
-        {round === 0 ? (
-          <div>
-            <dt>right</dt>
-            <dd>{(right * 100).toFixed(0)}%</dd>
-          </div>
-        ) : (
-          <div>
-            <dt>cost</dt>
-            <dd key={missed} className="race__hit">
-              {missed * 5 + wasted}
-            </dd>
-          </div>
-        )}
-        <div data-who="robot">
-          <dt>reached</dt>
+        <div>
+          <dt>points</dt>
+          <dd>{number(made)}</dd>
+        </div>
+        <div>
+          <dt>gold reached</dt>
           <dd>
             {found} of {found + missed}
           </dd>
         </div>
       </dl>
-      <p className="race__small">
-        {PEOPLE - scanned} people left, {missed} missed, {wasted} wasted
-      </p>
+      <ul className="scan__key">
+        <li data-kind="high">earns a lot</li>
+        <li data-kind="low">doesn’t</li>
+      </ul>
+      {round > 0 && <p className="race__small">{PEOPLE - scanned} people left</p>}
       <Leave />
     </div>
   );

@@ -10,6 +10,7 @@
 /** A missed high earner costs five wasted contacts. That is the project's own assumption. */
 export const MISS = 5;
 export const TEST = { people: 28778, high: 2475, cost: 5468 };
+export const TEST_POINTS = TEST.high * MISS - TEST.cost;
 
 /** How far apart the two groups are, in widths of the curve. */
 const APART = 2.012;
@@ -42,6 +43,8 @@ export interface Outcome {
   /** Calls to people who are not. */
   wasted: number;
   cost: number;
+  /** The same trade counted upwards: five for a high earner reached, minus one for a wasted call. */
+  points: number;
   accuracy: number;
 }
 
@@ -51,6 +54,7 @@ export function outcome(people: number, high: number, missed: number, wasted: nu
     missed,
     wasted,
     cost: missed * MISS + wasted,
+    points: (high - missed) * MISS - wasted,
     accuracy: 1 - (missed + wasted) / people,
   };
 }

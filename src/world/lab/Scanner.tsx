@@ -45,7 +45,7 @@ const LOOK: Record<Verdict | 'new', Color> = {
   wasted: new Color(0.5, 0.95, 1.9),
   fine: new Color(0.42, 0.46, 0.55),
 };
-const CUBE_HIGH = new Color('#ffdf9a').multiplyScalar(1.5);
+const CUBE_HIGH = new Color('#ffcf6b').multiplyScalar(1.15);
 const CUBE_LOW = new Color('#2f6db3');
 
 const near = () => player.x < -24;
@@ -266,20 +266,22 @@ function Scale() {
       <group ref={marker}>
         <Piece name="marker" />
       </group>
-      <ScaleText half={half} on={stage !== 'off'} />
+      <ScaleText half={half} />
+      <Sides on={stage !== 'off'} half={half} />
     </group>
   );
 }
 
-function ScaleText({ half, on }: { half: number; on: boolean }) {
-  const text = (x: number, words: string, anchor: 'left' | 'center' | 'right', color: string) => (
+/** What the scale measures. */
+function ScaleText({ half }: { half: number }) {
+  const text = (x: number, words: string, anchor: 'left' | 'right') => (
     <Text
       renderOrder={LAYER.text}
       font={FONT_MONO}
       position={[STAGE.x + x, 0.03, STAGE.scale + 0.62]}
       rotation-x={-Math.PI / 2}
-      fontSize={0.34 * Math.max(0.8, size.k)}
-      color={color}
+      fontSize={size.k === 1 ? 0.36 : 0.3}
+      color={COLORS.muted}
       anchorX={anchor}
       anchorY="top"
     >
@@ -288,31 +290,68 @@ function ScaleText({ half, on }: { half: number; on: boolean }) {
   );
   return (
     <>
-      {text(-half, 'call everyone', 'left', COLORS.muted)}
-      {text(half, 'call nobody', 'right', COLORS.muted)}
-      {on && size.k === 1 && text(0, 'shoot the scale', 'center', COLORS.sand)}
+      {text(-half, 'less likely to earn a lot', 'left')}
+      {text(half, 'more likely', 'right')}
     </>
   );
 }
 
-const WORDS = { missed: 'missed: 5', wasted: 'wasted: 1' } as const;
+/** Which side of the line gets a call. It moves with the line. */
+function Sides({ on, half }: { on: boolean; half: number }) {
+  const ref = useRef<Group>(null);
+  useFrame(() => {
+    if (!ref.current) return;
+    const edge = stepX(useScan.getState().cutoff) - 0.35 * size.k;
+    const room = half - 2.6;
+    const x = clamp(edge, STAGE.x - room, STAGE.x + room - 0.6);
+    ref.current.position.x = damp(ref.current.position.x || x, x, 16, time.dt);
+  });
+  if (!on) return null;
+  const side = (words: string, x: number, anchor: 'left' | 'right', color: string) => (
+    <Text
+      renderOrder={LAYER.text}
+      font={FONT_DISPLAY}
+      position={[x, 0, 0]}
+      rotation-x={-Math.PI / 2}
+      fontSize={0.56}
+      color={color}
+      anchorX={anchor}
+      anchorY="top"
+    >
+      {words}
+    </Text>
+  );
+  return (
+    <group ref={ref} position={[0, 0.03, STAGE.scale + 1.2]}>
+      {side('no call', -0.2, 'right', COLORS.muted)}
+      {side('gets a call', 0.2, 'left', COLORS.sand)}
+    </group>
+  );
+}
 
-/** What a mistake costs, rising above the arch. */
+const WORDS = {
+  found: { words: '+5', size: 1, color: COLORS.sand },
+  wasted: { words: '-1', size: 0.7, color: COLORS.cyan },
+  missed: { words: 'missed', size: 0.7, color: '#ff8a7d' },
+} as const;
+const KINDS = ['found', 'wasted', 'missed'] as const;
+
+/** What a call was worth, rising above the arch. */
 function Notes() {
   const groups = useRef<(Group | null)[]>([]);
   useFrame(() => {
-    const used = { missed: 0, wasted: 0 };
+    const used = { found: 0, missed: 0, wasted: 0 };
     for (const g of groups.current) if (g) g.visible = false;
     for (const n of belt.notes) {
       const slot = used[n.kind]++;
-      const g = groups.current[(n.kind === 'missed' ? 0 : 3) + slot];
+      const g = groups.current[KINDS.indexOf(n.kind) * 3 + slot];
       if (slot > 2 || !g) continue;
       g.visible = true;
       g.position.set(STAGE.x + ARCH + 1.6, 3.6 + n.age * 1.4, STAGE.belt + 0.6);
     }
   });
-  return Array.from({ length: 6 }, (_, i) => {
-    const kind = i < 3 ? 'missed' : 'wasted';
+  return Array.from({ length: 9 }, (_, i) => {
+    const look = WORDS[KINDS[Math.floor(i / 3)]!];
     return (
       <group
         key={i}
@@ -324,13 +363,13 @@ function Notes() {
         <Upright>
           <Text
             font={FONT_DISPLAY}
-            fontSize={kind === 'missed' ? 0.8 : 0.55}
-            color={kind === 'missed' ? '#ff8a7d' : COLORS.cyan}
+            fontSize={look.size}
+            color={look.color}
             anchorX="left"
             outlineWidth={0.04}
             outlineColor={COLORS.ground}
           >
-            {WORDS[kind]}
+            {look.words}
           </Text>
         </Upright>
       </group>

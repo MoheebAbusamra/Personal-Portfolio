@@ -24,7 +24,7 @@ export interface Results {
   robots?: { won: number; rounds: number };
   /** The cutoff they chose, and what its mistakes cost on the real number of people. */
   tables?: { cutoff: number; cost: number };
-  /** Students in one slot of the simple page, and requests against the real rule. */
+  /** Copies of one request on the simple page, and presses against the real rule. */
   products?: { broke: number; sent: number };
 }
 

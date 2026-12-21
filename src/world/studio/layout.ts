@@ -80,7 +80,6 @@ export const LAMPS: readonly Place[] = [
   [47, 12.9, Math.PI],
   [56.3, 12.9, Math.PI],
 ];
-/** They send requests along with the visitor. */
 export const KIOSKS: readonly Place[] = [
   [STAGE.x - 9.2, -3.6, 0.9],
   [STAGE.x + 9.2, -3.6, -0.9],

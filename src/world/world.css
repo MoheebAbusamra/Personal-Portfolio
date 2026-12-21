@@ -609,6 +609,77 @@
   margin-top: 0.5rem;
 }
 
+/* what happened, one step after the other */
+.race__steps {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 var(--space-xs);
+  padding-left: 1.6em;
+  font-size: var(--step-0);
+  line-height: 1.45;
+}
+
+.race__steps li::marker {
+  color: var(--accent);
+}
+
+/* the two kinds of people on the scale, in the colours of their cubes */
+.scan__rules,
+.scan__key {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scan__rules {
+  display: grid;
+  gap: 0.3rem;
+  font-size: var(--step-0);
+}
+
+.scan__rules li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.scan__rules strong {
+  margin-left: auto;
+  font-family: var(--font-condensed);
+  font-size: var(--step-1);
+}
+
+.scan__key {
+  display: flex;
+  gap: var(--space-s);
+  font-size: var(--step--1);
+}
+
+/* below the scale, clear of the people who wait */
+@media (min-width: 861px) {
+  .scan__clock {
+    top: 54%;
+  }
+}
+
+.scan__key li {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+:is(.scan__rules, .scan__key) li::before {
+  content: '';
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+  background: #3f86d6;
+}
+
+:is(.scan__rules, .scan__key) li[data-kind='high']::before {
+  background: #ffdf9a;
+}
+
 .race__place {
   display: none;
 }
@@ -911,7 +982,7 @@
     font-size: var(--step-1);
   }
 
-  .race__clock .race__small {
+  :is(.race__clock .race__small, .race__clock .scan__key) {
     display: none;
   }
 

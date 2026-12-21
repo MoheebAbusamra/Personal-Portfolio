@@ -1,8 +1,8 @@
-/** The booking wall: time slots to shoot at, and the requests that stick or bounce off. */
+/** The booking wall: the slot to press, and the requests that stick or bounce off. */
 import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
-import { Color, MathUtils, Object3D, type Group, type InstancedMesh } from 'three';
+import { Color, MathUtils, Object3D, type Group, type InstancedMesh, type Mesh } from 'three';
 import { foes, type Foe } from '../combat';
 import { COLORS } from '../config';
 import { FONT_DISPLAY, FONT_MONO } from '../fonts';
@@ -12,9 +12,11 @@ import {
   CARDS,
   FACE,
   inPlay,
-  request,
+  press,
+  progress,
   show,
   slotX,
+  timeOf,
   tickBooking,
   TIMES,
   useBooking,
@@ -33,11 +35,11 @@ const GREY = new Color('#8fa0b8');
 const LEAN = -MathUtils.degToRad(14);
 const near = () => player.x > 24;
 
-const SAYS: Record<SlotState, readonly [words: string, color: string]> = {
-  free: ['free', COLORS.cyan],
-  saving: ['looks free', COLORS.cyan],
-  booked: ['booked', COLORS.sand],
-  double: ['double booked', '#ff8a7d'],
+const SAYS: Record<SlotState, readonly [words: (saved: number) => string, color: string]> = {
+  free: [() => 'book', COLORS.cyan],
+  saving: [() => 'saving...', COLORS.cyan],
+  booked: [() => '1 request', COLORS.sand],
+  double: [(saved) => `${saved} copies`, '#ff8a7d'],
 };
 
 export function BookingWall() {
@@ -47,24 +49,22 @@ export function BookingWall() {
 
   useEffect(() => {
     if (!on) return;
-    const slots = Array.from({ length: show.count }, (_, i): Foe => {
-      return {
-        x: slotX(i),
-        z: STAGE.wall + 0.2,
-        y: FACE.y,
-        radius: 1.15,
-        alive: true,
-        awake: false,
-        group: 'wall',
-        hit: (hit) => {
-          request(i, hit.kind === 'quick' ? 1 : 5);
-          return 'hit';
-        },
-      };
-    });
-    for (const s of slots) foes.add(s);
+    const button: Foe = {
+      x: STAGE.x,
+      z: STAGE.wall + 0.2,
+      y: FACE.y,
+      radius: 1.15,
+      alive: true,
+      awake: false,
+      group: 'wall',
+      hit: () => {
+        press();
+        return 'hit';
+      },
+    };
+    foes.add(button);
     return () => {
-      for (const s of slots) foes.delete(s);
+      foes.delete(button);
     };
   }, [on]);
 
@@ -80,18 +80,25 @@ export function BookingWall() {
 
 function Slot({ index }: { index: number }) {
   const group = useRef<Group>(null);
+  const bar = useRef<Mesh>(null);
   const running = useBooking((s) => s.stage !== 'off');
-  const state = useBooking((s) => s.slots[index]) ?? 'free';
-  // round one is about the middle slot, the others wait in the dark
-  const active = useBooking((s) => s.stage === 'off' || s.round > 0) || inPlay(index);
+  const saved = useBooking((s) => s.saved);
+  const slot = useBooking((s) => s.slot);
+  const active = inPlay(index);
+  const state = active ? slot : 'free';
   const rise = useRef(1);
   useFrame(() => {
     const g = group.current;
     if (!g) return;
     const there = index < show.count && (!running || active);
     rise.current = damp(rise.current, there ? 1 : 0, 5, time.dt);
-    const hit = wall.shake[index] ?? 9;
-    const shake = running ? Math.max(0, 1 - hit / 0.25) : 0;
+    const shake = running ? Math.max(0, 1 - wall.shake / 0.25) : 0;
+    if (bar.current) {
+      const done = active && running ? progress() : 0;
+      bar.current.visible = done > 0;
+      bar.current.scale.x = Math.max(0.001, done);
+      bar.current.position.x = -0.9 + done * 0.9;
+    }
     g.visible = near() && rise.current > 0.02;
     g.position.set(slotX(index), (rise.current - 1) * 3.4, STAGE.wall - shake * 0.12);
     g.rotation.x = -shake * 0.06;
@@ -109,18 +116,22 @@ function Slot({ index }: { index: number }) {
           anchorX="center"
           anchorY="middle"
         >
-          {TIMES[index]}
+          {timeOf(index)}
         </Text>
         <Text
           font={FONT_MONO}
-          position={[0, -0.94, 0.17]}
-          fontSize={0.27}
+          position={[0, -0.84, 0.17]}
+          fontSize={0.32}
           color={color}
           anchorX="center"
           anchorY="middle"
         >
-          {words}
+          {words(saved)}
         </Text>
+        <mesh ref={bar} position={[0, -0.56, 0.18]} visible={false}>
+          <planeGeometry args={[1.8, 0.12]} />
+          <meshBasicMaterial color={COLORS.cyan} toneMapped={false} />
+        </mesh>
       </group>
     </group>
   );
@@ -154,7 +165,7 @@ function Cards() {
         const size = (alone ? 1.9 : 1) * (1 + Math.max(0, 0.4 - c.age) * 1.4);
         const lift = 0.2 + (c.state === 'saving' ? 0.25 + Math.sin(c.age * 24) * 0.05 : 0);
         dummy.position.set(
-          slotX(c.slot) + sx,
+          STAGE.x + sx,
           1.62 + sy * Math.cos(LEAN) - lift * Math.sin(LEAN),
           STAGE.wall + sy * Math.sin(LEAN) + lift * Math.cos(LEAN),
         );
@@ -163,12 +174,9 @@ function Cards() {
         mesh.setColorAt(i, c.state === 'saving' ? CYAN : c.place > 0 ? RED : SAND);
       } else {
         dummy.position.set(c.x, c.y, c.z);
-        if (c.state === 'fly') dummy.rotation.set(c.age * 9, 0, c.age * 4);
-        else {
-          dummy.rotation.set(c.age * 8 + i, c.age * 6, i);
-          dummy.scale.setScalar(Math.max(0.001, Math.min(1, (1.5 - c.age) * 2.5)));
-        }
-        mesh.setColorAt(i, c.state === 'fly' ? CYAN : GREY);
+        dummy.rotation.set(c.age * 8 + i, c.age * 6, i);
+        dummy.scale.setScalar(Math.max(0.001, Math.min(1, (1.5 - c.age) * 2.5)));
+        mesh.setColorAt(i, GREY);
       }
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
