@@ -13,7 +13,6 @@ export const profile = {
   tagline: 'I build AI systems, data products and the software that ships them.',
   taglineBlueprint: 'builds ai systems, data products and the software that ships them',
   email: 'abusamramoheeb@gmail.com',
-  /** PLACEHOLDER: confirm city. The resumes only say Egypt and El-Shorouk City. */
   location: 'Cairo, Egypt',
   github: 'https://github.com/MoheebAbusamra',
   githubHandle: 'MoheebAbusamra',

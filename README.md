@@ -73,11 +73,10 @@ No em dashes. No semicolons in written copy. No filler. `npm run check:copy` enf
 
 Search the code for `PLACEHOLDER`:
 
-- Portrait photo for the Personal Card (`profile.photo` in `src/data/site.ts`)
-- City (currently Cairo, Egypt)
-- LinkedIn URL and the resume PDF
-- Football details (position, team)
 - Real domain (`astro.config.mjs` and `public/robots.txt`)
+- LinkedIn URL (`profile.linkedin` in `src/data/site.ts`), once the account is back
+
+The public resume at `public/Moheeb-Abusamra-Resume.pdf` has the phone number removed on purpose. Keep it that way when replacing it.
 
 ## Credits
 
