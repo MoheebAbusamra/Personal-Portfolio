@@ -46,13 +46,13 @@ export async function flipTiles({ to, origin, onCovered }: FlipOptions): Promise
       const ring = Math.max(Math.abs(col - startCol), Math.abs(row - startRow));
       const parity = (row + col) % 2;
       tiles.push({ el, delay: (ring * 2 + parity) * STEP_MS });
-      board.append(el);
+      board.appendChild(el);
     }
   }
 
   let covered = false;
   root.dataset['flipping'] = '';
-  document.body.append(board);
+  document.body.appendChild(board);
 
   try {
     await Promise.all(

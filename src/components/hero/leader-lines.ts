@@ -55,7 +55,8 @@ export function initLeaderLines(): void {
       // Only the first drawing animates. Redraws on resize should not replay it.
       const delay = first ? `${0.3 + i * 0.15}s` : '0s';
       for (const el of [path, dot]) el.style.setProperty('--delay', delay);
-      svg.append(path, dot);
+      svg.appendChild(path);
+      svg.appendChild(dot);
       const len = path.getTotalLength();
       path.style.setProperty('--len', String(len));
       if (!first) {

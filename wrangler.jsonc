@@ -1,0 +1,15 @@
+// Cloudflare Workers static assets. The site is fully static (Astro output: 'static'),
+// so there is no Worker script and no adapter: Cloudflare serves ./dist as is.
+// Having this file also stops `wrangler deploy` from auto-adding the Astro adapter.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "personal-portfolio",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths get dist/404.html with a 404 status.
+    "not_found_handling": "404-page",
+    // /work is served from work.html (Astro build.format 'file').
+    "html_handling": "auto-trailing-slash"
+  }
+}
