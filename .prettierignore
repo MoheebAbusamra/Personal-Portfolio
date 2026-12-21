@@ -1,0 +1,6 @@
+dist
+.astro
+node_modules
+package-lock.json
+# inline spans must stay on one line (whitespace matters)
+src/components/ui/Dual.astro

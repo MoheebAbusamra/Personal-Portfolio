@@ -1,0 +1,205 @@
+---
+/**
+ * One project in a pair. Clean mode: a white sheet with the project's own
+ * accent on its edge. Blueprint mode: an outlined drawing with a figure number.
+ * The whole sheet is one link (stretched from the title) to its case study.
+ */
+import type { CollectionEntry } from 'astro:content';
+import Dual from '@/components/ui/Dual.astro';
+import { tracks } from '@/data/site';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  figure: string;
+}
+const { project, figure } = Astro.props;
+const { title, summary, metric, stack, accent, team, track } = project.data;
+const trackTitle = tracks.find((t) => t.id === track)?.title ?? '';
+const kicker = team ? `${trackTitle} · team project` : trackTitle;
+---
+
+<article class="sheet" style={`--p: ${accent}`}>
+  <p class="sheet__fig">
+    <Dual clean={kicker} bp={`fig. ${figure}`} />
+  </p>
+  <h3 class="sheet__title">
+    <a href={`/work/${project.id}`}>{title}</a>
+  </h3>
+  <p class="sheet__summary">{summary}</p>
+  <p class="sheet__metric">
+    <span class="sheet__value">{metric.value}</span>
+    <span class="sheet__label">{metric.label}</span>
+  </p>
+  <ul class="sheet__stack" role="list" aria-label="Built with">
+    {stack.map((item) => (
+      <li>{item}</li>
+    ))}
+  </ul>
+  <span class="sheet__more" aria-hidden="true">
+    <Dual clean="Read the case study" bp="open ./case-study" />
+    <svg viewBox="0 0 16 16" width="16" height="16">
+      <path d="M3 8h10M9 4l4 4-4 4"></path>
+    </svg>
+  </span>
+</article>
+
+<style>
+  .sheet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+    padding: var(--space-l);
+    border-radius: var(--radius-l);
+    background: var(--bg);
+    box-shadow:
+      inset 0 0 0 1px var(--line-soft),
+      inset 0 4px 0 var(--p);
+    transition:
+      transform 0.4s var(--ease-out),
+      box-shadow 0.4s var(--ease-out);
+  }
+
+  .sheet:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      inset 0 0 0 1px var(--line-soft),
+      inset 0 4px 0 var(--p),
+      0 30px 50px -30px rgb(22 24 29 / 0.35);
+  }
+
+  .sheet:has(a:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 4px;
+  }
+
+  .sheet__fig {
+    font-family: var(--font-label);
+    font-size: var(--step--1);
+    color: var(--ink-muted);
+  }
+
+  .sheet__title {
+    font-size: var(--step-3);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .sheet__title a {
+    text-decoration: none;
+    outline: none;
+  }
+
+  /* stretch the title link over the whole sheet */
+  .sheet__title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .sheet__summary {
+    color: var(--ink-muted);
+  }
+
+  .sheet__metric {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    margin-top: auto;
+    padding-top: var(--space-s);
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .sheet__value {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-3);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .sheet__label {
+    flex: 1 1 12ch;
+    font-size: var(--step--1);
+    color: var(--ink-muted);
+  }
+
+  .sheet__stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sheet__stack li {
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-sunk);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .sheet__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: var(--step--1);
+  }
+
+  .sheet__more svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    transition: transform 0.3s var(--ease-out);
+  }
+
+  .sheet:hover .sheet__more {
+    color: var(--accent-ink);
+  }
+
+  .sheet:hover .sheet__more svg {
+    transform: translateX(4px);
+  }
+
+  /* ---------- blueprint ---------- */
+  :root[data-mode='blueprint'] .sheet {
+    border-radius: 0;
+    background: rgb(11 27 54 / 0.6);
+    box-shadow: inset 0 0 0 1px var(--line-soft);
+  }
+
+  :root[data-mode='blueprint'] .sheet:hover {
+    box-shadow: inset 0 0 0 1px var(--cyan);
+  }
+
+  :root[data-mode='blueprint'] .sheet__fig {
+    color: var(--cyan);
+  }
+
+  :root[data-mode='blueprint'] .sheet__title,
+  :root[data-mode='blueprint'] .sheet__value {
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+
+  :root[data-mode='blueprint'] .sheet__summary {
+    font-size: var(--step--1);
+  }
+
+  :root[data-mode='blueprint'] .sheet__stack li {
+    border-radius: 0;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--line-soft);
+  }
+
+  :root[data-mode='blueprint'] .sheet:hover .sheet__more {
+    color: var(--accent);
+  }
+</style>

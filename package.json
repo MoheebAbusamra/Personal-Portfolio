@@ -1,0 +1,39 @@
+{
+  "name": "moheeb-portfolio",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Moheeb Abusamra's portfolio. A clean mode for reading and a blueprint mode for playing.",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "npm run check:copy && astro check && astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "check:copy": "node scripts/check-copy.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/react": "^7.1.10",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
+    "astro": "^7.5.2",
+    "gsap": "^3.15.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "^6.0.3"
+  }
+}

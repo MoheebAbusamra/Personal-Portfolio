@@ -1,0 +1,139 @@
+---
+import Dual from '@/components/ui/Dual.astro';
+import { profile } from '@/data/site';
+---
+
+<section class="contact" aria-labelledby="contact-title" id="contact">
+  <div class="wrap contact__inner">
+    <p class="label">
+      <Dual clean="04 · Contact" bp="sheet 04 / contact" />
+    </p>
+    <h2 id="contact-title" class="contact__title">
+      <Dual clean="Building something with AI, data or the web?" bp="open a channel" />
+    </h2>
+    <a class="contact__mail" href={`mailto:${profile.email}`}>
+      {profile.email}
+    </a>
+    <ul class="contact__links" role="list">
+      <li>
+        <a href={profile.github} rel="me noopener" target="_blank">
+          GitHub
+        </a>
+      </li>
+      {profile.linkedin && (
+        <li>
+          <a href={profile.linkedin} rel="me noopener" target="_blank">
+            LinkedIn
+          </a>
+        </li>
+      )}
+      <li>
+        <a href={profile.chessCom} rel="noopener" target="_blank">
+          Chess.com
+        </a>
+      </li>
+      {profile.resumeUrl && (
+        <li>
+          <a href={profile.resumeUrl}>Resume</a>
+        </li>
+      )}
+    </ul>
+    <p class="contact__where">{profile.location}</p>
+  </div>
+</section>
+
+<style>
+  .contact {
+    padding-block: var(--space-3xl);
+  }
+
+  .contact__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-m);
+    text-align: center;
+  }
+
+  .contact__title {
+    max-width: 18ch;
+    font-size: var(--step-4);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .contact__mail {
+    position: relative;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--step-2);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .contact__mail::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -4px;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0.3);
+    transform-origin: left;
+    transition: transform 0.5s var(--ease-out);
+  }
+
+  .contact__mail:hover::after,
+  .contact__mail:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .contact__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2xs);
+    padding: 0;
+    list-style: none;
+  }
+
+  .contact__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 20px;
+    border-radius: var(--radius-pill);
+    box-shadow: inset 0 0 0 1px var(--line-soft);
+    font-weight: 600;
+    text-decoration: none;
+    transition: box-shadow 0.2s ease;
+  }
+
+  .contact__links a:hover {
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+
+  .contact__where {
+    color: var(--ink-muted);
+    font-size: var(--step--1);
+  }
+
+  :root[data-mode='blueprint'] .contact__title {
+    max-width: none;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  :root[data-mode='blueprint'] .contact__mail {
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+
+  :root[data-mode='blueprint'] .contact__links a {
+    border-radius: 0;
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+</style>

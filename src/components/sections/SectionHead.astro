@@ -1,0 +1,78 @@
+---
+/**
+ * Section heading, centred like the hero. In blueprint mode it reads as a
+ * drawing title block: a sheet number and an uppercase title.
+ */
+import Dual from '@/components/ui/Dual.astro';
+
+interface Props {
+  id: string;
+  index: string;
+  title: string;
+  titleBlueprint?: string;
+  lede?: string;
+}
+const { id, index, title, titleBlueprint = title, lede } = Astro.props;
+---
+
+<header class="shead">
+  <span class="shead__index" aria-hidden="true">
+    <Dual clean={index} bp={`sheet ${index}`} />
+  </span>
+  <h2 id={id} class="shead__title">
+    <Dual clean={title} bp={titleBlueprint} />
+  </h2>
+  {lede && <p class="shead__lede">{lede}</p>}
+</header>
+
+<style>
+  .shead {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-2xl);
+    text-align: center;
+  }
+
+  .shead__index {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--radius-pill);
+    box-shadow: inset 0 0 0 1px var(--line-soft);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--ink-muted);
+  }
+
+  .shead__title {
+    font-size: var(--step-4);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .shead__lede {
+    max-width: 52ch;
+    color: var(--ink-muted);
+    font-size: var(--step-1);
+  }
+
+  :root[data-mode='blueprint'] .shead__index {
+    border-radius: 0;
+    box-shadow: inset 0 0 0 1px var(--cyan);
+    color: var(--cyan);
+  }
+
+  :root[data-mode='blueprint'] .shead__title {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  :root[data-mode='blueprint'] .shead__lede {
+    font-size: var(--step-0);
+  }
+</style>

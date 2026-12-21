@@ -1,0 +1,13 @@
+---
+/**
+ * Text that reads differently per mode. Only the active mode's span is
+ * displayed, so assistive tech never hears both.
+ */
+interface Props {
+  clean: string;
+  bp: string;
+}
+const { clean, bp } = Astro.props;
+---
+
+<span class="v-clean">{clean}</span><span class="v-bp">{bp}</span>

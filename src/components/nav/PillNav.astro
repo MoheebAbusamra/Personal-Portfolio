@@ -1,0 +1,82 @@
+---
+/**
+ * Pill navigation with the mode switch built in.
+ * Adapted from react-bits PillNav (DavidHDev/react-bits): the circular fill that
+ * rises from below on hover and the rolling label. Rebuilt as plain HTML and CSS
+ * with a small script, so clean mode ships no React.
+ */
+import Dual from '@/components/ui/Dual.astro';
+import { nav, profile } from '@/data/site';
+import './pill-nav.css';
+
+interface Props {
+  /** Pages without in-page sections (errors, case studies) link back to the home page. */
+  items?: typeof nav;
+}
+const { items = nav } = Astro.props;
+---
+
+<header class="site-header">
+  <nav class="pill-nav" aria-label="Main" data-pill-nav>
+    <a class="pill-nav__logo" href="/" aria-label={`${profile.name}, home`}>
+      <span aria-hidden="true">{profile.initials}</span>
+    </a>
+
+    <div class="pill-nav__bar">
+      <ul class="pill-nav__list" role="list">
+        {items.map((item) => (
+          <li class="pill-nav__slot">
+            <a class="pill-nav__item" href={item.href} data-spy={item.href.split('#')[1]}>
+              <span class="pill-nav__fill" aria-hidden="true" />
+              <span class="pill-nav__face">
+                <Dual clean={item.label} bp={item.labelBlueprint} />
+              </span>
+              <span class="pill-nav__face-alt" aria-hidden="true">
+                <Dual clean={item.label} bp={item.labelBlueprint} />
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <span class="pill-nav__dot" aria-hidden="true"></span>
+    </div>
+
+    <button class="mode-switch" type="button" role="switch" aria-checked="false" data-mode-switch>
+      <span class="mode-switch__label">
+        <Dual clean="Blueprint" bp="blueprint" />
+      </span>
+      <span class="mode-switch__track" aria-hidden="true">
+        <span class="mode-switch__knob"></span>
+      </span>
+    </button>
+
+    <button
+      class="pill-nav__burger"
+      type="button"
+      aria-expanded="false"
+      aria-controls="pill-nav-panel"
+      data-pill-burger
+    >
+      <span class="visually-hidden">Menu</span>
+      <span class="pill-nav__line pill-nav__line--top" aria-hidden="true"></span>
+      <span class="pill-nav__line pill-nav__line--bottom" aria-hidden="true"></span>
+    </button>
+  </nav>
+
+  <div class="pill-nav__panel" id="pill-nav-panel" data-pill-panel hidden>
+    <ul role="list">
+      {items.map((item) => (
+        <li>
+          <a class="pill-nav__row" href={item.href}>
+            <Dual clean={item.label} bp={item.labelBlueprint} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</header>
+
+<script>
+  import { initPillNav } from './pill-nav';
+  document.addEventListener('astro:page-load', initPillNav);
+</script>

@@ -1,0 +1,37 @@
+---
+import Dual from '@/components/ui/Dual.astro';
+import { profile } from '@/data/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <p>
+      © {year} {profile.name}
+    </p>
+    <p class="footer__built">
+      <Dual clean="Built with Astro, GSAP and Three.js" bp="astro + gsap + three.js / hosted on cloudflare" />
+    </p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    padding-block: var(--space-l);
+    border-top: 1px solid var(--line-soft);
+    font-size: var(--step--1);
+    color: var(--ink-muted);
+  }
+
+  .footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2xs) var(--space-m);
+  }
+
+  :root[data-mode='blueprint'] .footer {
+    font-family: var(--font-mono);
+  }
+</style>

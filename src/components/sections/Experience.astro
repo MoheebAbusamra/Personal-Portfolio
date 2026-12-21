@@ -1,0 +1,139 @@
+---
+import SectionHead from './SectionHead.astro';
+import { experience } from '@/data/experience';
+import { profile } from '@/data/site';
+---
+
+<section class="xp" aria-labelledby="xp-title" id="experience">
+  <div class="wrap">
+    <SectionHead id="xp-title" index="02" title="Experience" titleBlueprint="Changelog" />
+
+    <ol class="xp__list" role="list">
+      {experience.map((role) => (
+        <li class="xp__item">
+          <p class="xp__when">{role.when}</p>
+          <div class="xp__body">
+            <h3 class="xp__title">{role.title}</h3>
+            <p class="xp__org">
+              {role.link ? (
+                <a href={role.link} rel="noopener" target="_blank">
+                  {role.org}
+                </a>
+              ) : (
+                role.org
+              )}
+              <span class="xp__where">{role.where}</span>
+            </p>
+            <ul class="xp__points" role="list">
+              {role.points.map((point) => (
+                <li>{point}</li>
+              ))}
+            </ul>
+          </div>
+        </li>
+      ))}
+      <li class="xp__item">
+        <p class="xp__when">Since Sep 2023</p>
+        <div class="xp__body">
+          <h3 class="xp__title">{profile.education.degree}</h3>
+          <p class="xp__org">
+            {profile.education.school}
+            <span class="xp__where">
+              GPA {profile.education.gpa}, {profile.education.rank}
+            </span>
+          </p>
+        </div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<style>
+  .xp {
+    padding-block: var(--space-3xl);
+  }
+
+  .xp__list {
+    max-width: 880px;
+    margin-inline: auto;
+    padding: 0;
+    list-style: none;
+  }
+
+  .xp__item {
+    display: grid;
+    gap: var(--space-2xs) var(--space-l);
+    padding-block: var(--space-l);
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .xp__item:last-child {
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .xp__when {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--ink-muted);
+  }
+
+  .xp__title {
+    font-size: var(--step-1);
+    font-weight: 700;
+  }
+
+  .xp__org {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-s);
+    margin-top: 4px;
+  }
+
+  .xp__where {
+    color: var(--ink-muted);
+  }
+
+  .xp__points {
+    display: grid;
+    gap: var(--space-2xs);
+    margin-top: var(--space-s);
+    padding: 0;
+    list-style: none;
+    color: var(--ink-muted);
+  }
+
+  .xp__points li {
+    position: relative;
+    padding-left: 1.25rem;
+  }
+
+  .xp__points li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.7em;
+    width: 0.5rem;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  @media (min-width: 720px) {
+    .xp__item {
+      grid-template-columns: 10rem minmax(0, 1fr);
+    }
+  }
+
+  :root[data-mode='blueprint'] .xp__when {
+    color: var(--cyan);
+  }
+
+  :root[data-mode='blueprint'] .xp__title {
+    font-size: var(--step-2);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  :root[data-mode='blueprint'] .xp__points {
+    font-size: var(--step--1);
+  }
+</style>

@@ -1,0 +1,60 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import ModeBootstrap from '@/components/mode/ModeBootstrap.astro';
+import PillNav from '@/components/nav/PillNav.astro';
+import Footer from '@/components/sections/Footer.astro';
+import { profile } from '@/data/site';
+import '@/styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Error pages hide the nav and pin the mode. */
+  bare?: boolean;
+  noindex?: boolean;
+  /** Pin a mode and ignore the visitor's stored choice (error pages are always blueprint). */
+  forceMode?: 'clean' | 'blueprint';
+}
+
+const {
+  title,
+  description = `${profile.name}. AI engineer, data scientist and full stack developer. ${profile.tagline}`,
+  bare = false,
+  noindex = false,
+  forceMode,
+} = Astro.props;
+
+const pageTitle = title ? `${title} · ${profile.name}` : `${profile.name} · AI engineer`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en" data-mode={forceMode ?? 'clean'} data-mode-locked={forceMode ? '' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {!forceMode && <ModeBootstrap />}
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <ClientRouter fallback="swap" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">
+      Skip to content
+    </a>
+    {!bare && <PillNav />}
+    <main id="main">
+      <slot />
+    </main>
+    {!bare && <Footer />}
+  </body>
+</html>

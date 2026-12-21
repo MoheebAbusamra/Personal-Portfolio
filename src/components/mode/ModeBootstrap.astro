@@ -1,0 +1,24 @@
+---
+/**
+ * Sets <html data-mode> before first paint from the stored choice, and puts it
+ * back after each client-side navigation (the router swaps <html> attributes).
+ * Inline and tiny on purpose: it must run before CSS paints.
+ */
+import { STORAGE_KEY } from '@/lib/mode';
+---
+
+<script is:inline define:vars={{ key: STORAGE_KEY }}>
+  (function () {
+    function apply() {
+      // Pages that pin their mode (error pages) keep it.
+      if (document.documentElement.hasAttribute('data-mode-locked')) return;
+      var mode = null;
+      try {
+        mode = localStorage.getItem(key);
+      } catch (e) {}
+      document.documentElement.dataset.mode = mode === 'blueprint' ? 'blueprint' : 'clean';
+    }
+    apply();
+    document.addEventListener('astro:after-swap', apply);
+  })();
+</script>

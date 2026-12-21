@@ -1,0 +1,342 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import Dual from '@/components/ui/Dual.astro';
+import { PAIRS } from '@/data/pairs';
+
+export async function getStaticPaths() {
+  const projects = (await getCollection('projects')).sort((a, b) =>
+    a.data.pair === b.data.pair ? a.data.order - b.data.order : a.data.pair.localeCompare(b.data.pair),
+  );
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: {
+      project,
+      partner: projects.find((p) => p.data.pair === project.data.pair && p.id !== project.id),
+    },
+  }));
+}
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  partner: CollectionEntry<'projects'> | undefined;
+}
+
+const { project, partner } = Astro.props;
+const { title, summary, metric, stack, links, team, accent, year, pair } = project.data;
+const { Content } = await render(project);
+const pairInfo = PAIRS[pair];
+---
+
+<Base title={title} description={summary}>
+  <article class="case" style={`--p: ${accent}`}>
+    <header class="case__head wrap">
+      <a class="case__back" href={`/#${pair}`}>
+        <Dual clean={`Back to ${pairInfo.title.toLowerCase()}`} bp="cd .." />
+      </a>
+      <p class="label">
+        <Dual clean={pairInfo.title} bp={pairInfo.titleBlueprint} />
+      </p>
+      <h1 class="case__title">{title}</h1>
+      <p class="case__summary">{summary}</p>
+
+      <dl class="case__facts">
+        <div class="case__metric">
+          <dt>{metric.label}</dt>
+          <dd>{metric.value}</dd>
+        </div>
+        <div>
+          <dt>Year</dt>
+          <dd>{year}</dd>
+        </div>
+        <div>
+          <dt>Team</dt>
+          <dd>{team ?? 'Solo'}</dd>
+        </div>
+      </dl>
+
+      <div class="case__links">
+        {links.live && (
+          <a class="btn btn--solid" href={links.live} rel="noopener" target="_blank">
+            Open the live site
+          </a>
+        )}
+        {links.repo && (
+          <a class="btn" href={links.repo} rel="noopener" target="_blank">
+            Read the code
+          </a>
+        )}
+      </div>
+    </header>
+
+    <div class="case__body wrap">
+      <aside class="case__stack" aria-label="Built with">
+        <p class="label">Built with</p>
+        <ul role="list">
+          {stack.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </aside>
+      <div class="prose">
+        <Content />
+      </div>
+    </div>
+
+    {partner && (
+      <nav class="case__next wrap" aria-label="Paired project">
+        <p class="label">
+          <Dual clean="Its pair" bp="related: " />
+        </p>
+        <a href={`/work/${partner.id}`} style={`--p: ${partner.data.accent}`}>
+          <span class="case__next-title">{partner.data.title}</span>
+          <span class="case__next-sum">{partner.data.summary}</span>
+        </a>
+      </nav>
+    )}
+  </article>
+</Base>
+
+<style>
+  .case {
+    padding-top: 9rem;
+  }
+
+  .case__head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-s);
+    text-align: center;
+  }
+
+  .case__back {
+    margin-bottom: var(--space-m);
+    font-size: var(--step--1);
+    color: var(--ink-muted);
+  }
+
+  .case__title {
+    font-size: clamp(2.75rem, 1.8rem + 4.5vw, 6rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+  }
+
+  .case__title::after {
+    content: '';
+    display: block;
+    width: 3.5rem;
+    height: 4px;
+    margin: var(--space-m) auto 0;
+    border-radius: 2px;
+    background: var(--p);
+  }
+
+  .case__summary {
+    max-width: 40ch;
+    font-size: var(--step-2);
+    line-height: 1.35;
+  }
+
+  .case__facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-l) var(--space-2xl);
+    margin-top: var(--space-l);
+    padding: var(--space-l) var(--space-xl);
+    border-block: 1px solid var(--line-soft);
+  }
+
+  .case__facts dt {
+    font-size: var(--step--1);
+    color: var(--ink-muted);
+  }
+
+  .case__facts dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--step-1);
+  }
+
+  .case__metric {
+    max-width: 22ch;
+  }
+
+  .case__metric dd {
+    order: -1;
+    font-size: var(--step-4);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--p);
+  }
+
+  .case__metric {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .case__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2xs);
+    margin-top: var(--space-s);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: var(--radius-pill);
+    box-shadow: inset 0 0 0 1px var(--line-soft);
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.15s ease;
+  }
+
+  .btn:hover {
+    color: var(--ink);
+    transform: translateY(-2px);
+  }
+
+  .btn--solid {
+    background: var(--ink);
+    color: var(--bg);
+    box-shadow: none;
+  }
+
+  .btn--solid:hover {
+    color: var(--bg);
+  }
+
+  .case__body {
+    display: grid;
+    gap: var(--space-xl);
+    padding-block: var(--space-3xl);
+  }
+
+  @media (min-width: 900px) {
+    .case__body {
+      grid-template-columns: 14rem minmax(0, 1fr);
+    }
+  }
+
+  .case__stack ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: var(--space-xs);
+    padding: 0;
+    list-style: none;
+  }
+
+  .case__stack li {
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-sunk);
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .prose {
+    max-width: 68ch;
+  }
+
+  .prose :global(h2) {
+    margin-top: var(--space-xl);
+    font-size: var(--step-2);
+    font-weight: 700;
+  }
+
+  .prose :global(h2:first-child) {
+    margin-top: 0;
+  }
+
+  .prose :global(p) {
+    margin-top: var(--space-s);
+    color: var(--ink-muted);
+    font-size: var(--step-1);
+    line-height: 1.6;
+  }
+
+  .case__next {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-s);
+    padding-bottom: var(--space-3xl);
+    text-align: center;
+  }
+
+  .case__next a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    max-width: 40rem;
+    padding: var(--space-l) var(--space-xl);
+    border-radius: var(--radius-l);
+    box-shadow:
+      inset 0 0 0 1px var(--line-soft),
+      inset 0 4px 0 var(--p);
+    text-decoration: none;
+  }
+
+  .case__next a:hover {
+    color: var(--ink);
+  }
+
+  .case__next-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: var(--step-3);
+  }
+
+  .case__next-sum {
+    color: var(--ink-muted);
+  }
+
+  /* ---------- blueprint ---------- */
+  :root[data-mode='blueprint'] .case__title {
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: uppercase;
+  }
+
+  :root[data-mode='blueprint'] .case__summary {
+    font-family: var(--font-mono);
+    font-size: var(--step-0);
+  }
+
+  :root[data-mode='blueprint'] .case__metric dd {
+    color: var(--accent);
+  }
+
+  :root[data-mode='blueprint'] .btn,
+  :root[data-mode='blueprint'] .case__stack li,
+  :root[data-mode='blueprint'] .case__next a {
+    border-radius: 0;
+  }
+
+  :root[data-mode='blueprint'] .btn--solid {
+    background: var(--cyan);
+    color: #0b1b36;
+  }
+
+  :root[data-mode='blueprint'] .case__stack li {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--line-soft);
+  }
+
+  :root[data-mode='blueprint'] .prose :global(h2) {
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  :root[data-mode='blueprint'] .prose :global(p) {
+    font-size: var(--step-0);
+  }
+</style>

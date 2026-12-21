@@ -1,0 +1,50 @@
+---
+/**
+ * The hero: the Personal Card in the centre, the three tracks pointing at it on
+ * leader lines like labels on a drawing. No title on the left.
+ */
+import PersonalCard from './PersonalCard.astro';
+import Dual from '@/components/ui/Dual.astro';
+import { profile, tracks } from '@/data/site';
+import './hero.css';
+
+const targets: Record<(typeof tracks)[number]['id'], string> = {
+  ai: '#robots',
+  data: '#tables',
+  fullstack: '#products',
+};
+---
+
+<section class="hero" aria-labelledby="hero-title" data-hero>
+  <h1 id="hero-title" class="visually-hidden">
+    {profile.name}, {profile.role}
+  </h1>
+
+  <svg class="hero__lines" aria-hidden="true" data-hero-lines></svg>
+
+  <div class="hero__card">
+    <PersonalCard />
+  </div>
+
+  {tracks.map((track) => (
+    <a class={`hero__callout hero__callout--${track.id}`} href={targets[track.id]} data-callout={track.id}>
+      <span class="hero__callout-title" data-callout-head>
+        <Dual clean={track.title} bp={track.titleBlueprint} />
+      </span>
+      <span class="hero__callout-blurb">
+        <Dual clean={track.blurb} bp={track.blurbBlueprint} />
+      </span>
+    </a>
+  ))}
+
+  <p class="hero__tagline">
+    <span class="v-clean">{profile.tagline}</span>
+    <!-- prettier-ignore -->
+    <span class="v-bp">&gt; {profile.taglineBlueprint}<span class="hero__cursor" aria-hidden="true">_</span></span>
+  </p>
+</section>
+
+<script>
+  import { initLeaderLines } from './leader-lines';
+  document.addEventListener('astro:page-load', initLeaderLines);
+</script>

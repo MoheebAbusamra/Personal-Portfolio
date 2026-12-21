@@ -1,0 +1,213 @@
+---
+/**
+ * 503, "Half-time". Shown while the site is down for maintenance.
+ * Static HTML with no external requests, so it still renders when the rest of
+ * the site cannot. See README for how to switch it on.
+ */
+import ErrorLayout from '@/layouts/ErrorLayout.astro';
+import { profile } from '@/data/site';
+---
+
+<ErrorLayout
+  code={503}
+  status="service unavailable"
+  title="Half-time"
+  message="The site is down for maintenance and will be back for the second half."
+  actions={[
+    { label: 'Try again', href: '/' },
+    { label: 'GitHub meanwhile', href: profile.github, external: true },
+  ]}
+>
+  <div class="score">
+    <span class="score__ht">HT</span>
+    <span class="score__clock">
+      45<span class="score__colon">:</span>00
+    </span>
+    <span class="score__note">server in the dressing room</span>
+  </div>
+
+  <div class="pitch-wrap" aria-hidden="true">
+    <svg class="pitch" viewBox="0 0 680 420">
+      <rect x="0.5" y="0.5" width="679" height="419"></rect>
+      <path d="M340 0 V420"></path>
+      <circle cx="340" cy="210" r="64"></circle>
+      <rect x="0.5" y="110" width="96" height="200" class="soft"></rect>
+      <rect x="583.5" y="110" width="96" height="200" class="soft"></rect>
+      <rect x="0.5" y="165" width="34" height="90" class="softer"></rect>
+      <rect x="645.5" y="165" width="34" height="90" class="softer"></rect>
+      <g class="us">
+        <path d="M172 76 l16 16 m0 -16 l-16 16"></path>
+        <path d="M172 328 l16 16 m0 -16 l-16 16"></path>
+        <path d="M248 202 l16 16 m0 -16 l-16 16"></path>
+      </g>
+      <g class="them">
+        <circle cx="466" cy="140" r="9"></circle>
+        <circle cx="466" cy="280" r="9"></circle>
+        <circle cx="540" cy="210" r="9"></circle>
+      </g>
+      <path class="play play--a" d="M190 92 C 240 40, 320 50, 380 100"></path>
+      <path class="play play--b" d="M190 336 C 260 380, 400 360, 456 288"></path>
+    </svg>
+    <span class="shade"></span>
+    <span class="ball"></span>
+  </div>
+</ErrorLayout>
+
+<style>
+  .score {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs) var(--space-m);
+    padding: 10px 22px;
+    border-radius: 10px;
+    background: var(--bg-sunk);
+    box-shadow: inset 0 0 0 1px rgb(92 200 255 / 0.4);
+  }
+
+  .score__ht {
+    font-family: var(--font-condensed);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+
+  .score__clock {
+    font-family: var(--font-condensed);
+    font-weight: 700;
+    font-size: 2.1rem;
+    line-height: 1;
+    letter-spacing: 0.04em;
+  }
+
+  .score__colon {
+    animation: colon 1s steps(1) infinite;
+  }
+
+  .score__note {
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+
+  /* ---------- pitch ---------- */
+  .pitch-wrap {
+    position: relative;
+    width: min(680px, 100%);
+    aspect-ratio: 680 / 420;
+  }
+
+  .pitch {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--cyan);
+    stroke-width: 1.25;
+  }
+
+  .pitch .soft {
+    stroke-opacity: 0.7;
+  }
+
+  .pitch .softer {
+    stroke-opacity: 0.5;
+  }
+
+  .us {
+    stroke: var(--ink);
+    stroke-width: 2;
+  }
+
+  .them {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .play {
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-dasharray: 260;
+    animation: draw 3.6s ease-out infinite;
+  }
+
+  .play--b {
+    animation-delay: 1.2s;
+  }
+
+  /* ball sits on the centre spot: 340/680 and 210/420 */
+  .ball,
+  .shade {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+  }
+
+  .ball {
+    width: 24px;
+    height: 24px;
+    margin: -24px 0 0 -12px;
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow:
+      inset -4px -4px 0 var(--ink-muted),
+      0 0 16px rgb(92 200 255 / 0.4);
+    animation: bounce 0.9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+
+  .shade {
+    width: 28px;
+    height: 8px;
+    margin: 0 0 0 -14px;
+    border-radius: 50%;
+    background: #000000;
+    animation: shadow 0.9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+
+  @keyframes bounce {
+    0%,
+    100% {
+      transform: translateY(0) scale(1.12, 0.86);
+    }
+    12% {
+      transform: translateY(-8px) scale(1, 1);
+    }
+    50% {
+      transform: translateY(-70px) scale(0.96, 1.04);
+    }
+    88% {
+      transform: translateY(-8px) scale(1, 1);
+    }
+  }
+
+  @keyframes shadow {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    50% {
+      transform: scale(0.5);
+      opacity: 0.2;
+    }
+  }
+
+  @keyframes draw {
+    0% {
+      stroke-dashoffset: 260;
+    }
+    35%,
+    80% {
+      stroke-dashoffset: 0;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+
+  @keyframes colon {
+    50% {
+      opacity: 0.2;
+    }
+  }
+</style>

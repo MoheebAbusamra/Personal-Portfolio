@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://moheeb.pages.dev/sitemap-index.xml

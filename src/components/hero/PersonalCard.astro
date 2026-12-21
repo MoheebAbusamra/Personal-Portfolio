@@ -1,0 +1,122 @@
+---
+/**
+ * The Personal Card. ID-1 proportions (85.6 x 54 mm), like a real badge.
+ * Clean mode: a graphite ID card. Blueprint mode: the same card as a technical
+ * drawing with its real measurements.
+ *
+ * Layers:
+ *   .pcard-pose   the resting -3deg tilt. Leader line anchors live here, so they
+ *                 stay put while the card itself flips.
+ *   .pcard        the 3D body that tilts with the pointer and flips on drag or click.
+ */
+import Dual from '@/components/ui/Dual.astro';
+import { profile } from '@/data/site';
+import './personal-card.css';
+
+const githubLabel = profile.github.replace(/^https:\/\//, '');
+---
+
+<div class="pcard-stage" data-pcard>
+  <div class="pcard-pose">
+    <span class="pcard-anchor" data-anchor="ai" style="--ax: 3%; --ay: 22%"></span>
+    <span class="pcard-anchor" data-anchor="data" style="--ax: 97%; --ay: 46%"></span>
+    <span class="pcard-anchor" data-anchor="fullstack" style="--ax: 9%; --ay: 96%"></span>
+
+    <div class="pcard" data-pcard-body>
+      <!-- front -->
+      <div class="pcard__face pcard__front" data-face="front">
+        <div class="pcard__photo" data-placeholder="portrait">
+          {profile.photo ? (
+            <img src={profile.photo} alt={`Portrait of ${profile.name}`} width="300" height="464" />
+          ) : (
+            <>
+              <span class="pcard__monogram v-clean" aria-hidden="true">
+                {profile.initials}
+              </span>
+              <svg
+                class="pcard__xbox v-bp"
+                viewBox="0 0 100 155"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path d="M0 0 L100 155 M100 0 L0 155" vector-effect="non-scaling-stroke" />
+              </svg>
+              <span class="pcard__file v-bp" aria-hidden="true">
+                photo.jpg
+              </span>
+            </>
+          )}
+        </div>
+        <div class="pcard__body">
+          <div class="pcard__id">
+            <p class="pcard__name">{profile.name}</p>
+            <p class="pcard__role">
+              <Dual clean={profile.role} bp={`role: ${profile.roleBlueprint}`} />
+            </p>
+          </div>
+          <ul class="pcard__lines" role="list">
+            <li class="v-clean">{profile.email}</li>
+            <li class="v-clean">{githubLabel}</li>
+            <li class="v-clean">{profile.location}</li>
+            <li class="v-bp">stack: python, ts, three.js</li>
+            <li class="v-bp">gpa: 4.0 / rank: 1</li>
+            <li class="v-bp">status: open to work</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- back -->
+      <div class="pcard__face pcard__back" data-face="back" inert>
+        <p class="pcard__back-title">
+          <Dual clean="Player stats" bp="SPEC SHEET" />
+        </p>
+        <dl class="pcard__stats">
+          <div>
+            <dt>GPA</dt>
+            <dd>4.0</dd>
+          </div>
+          <div>
+            <dt>
+              <Dual clean="Class rank" bp="rank" />
+            </dt>
+            <dd>1st</dd>
+          </div>
+          <div>
+            <dt>
+              <Dual clean="Featured" bp="projects" />
+            </dt>
+            <dd>6</dd>
+          </div>
+          <div>
+            <dt>Chess.com</dt>
+            <dd class="pcard__handle">{profile.chessHandle}</dd>
+          </div>
+        </dl>
+        <div class="pcard__actions">
+          <a href={`mailto:${profile.email}`}>Email</a>
+          <a href={profile.github} rel="me noopener" target="_blank">
+            GitHub
+          </a>
+          {profile.resumeUrl && <a href={profile.resumeUrl}>CV</a>}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- blueprint dimensions -->
+  <div class="pcard-dim pcard-dim--w v-bp" aria-hidden="true">
+    <span>85.6 mm</span>
+  </div>
+  <div class="pcard-dim pcard-dim--h v-bp" aria-hidden="true">
+    <span>54 mm</span>
+  </div>
+</div>
+
+<button class="pcard-flip" type="button" aria-pressed="false" data-pcard-flip>
+  <Dual clean="Flip the card" bp="flip --card" />
+</button>
+
+<script>
+  import { initPersonalCard } from './personal-card';
+  document.addEventListener('astro:page-load', initPersonalCard);
+</script>

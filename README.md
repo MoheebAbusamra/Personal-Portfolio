@@ -1,0 +1,84 @@
+# Moheeb Abusamra, portfolio
+
+One site, two modes.
+
+- **Clean** for recruiters and anyone reading. White paper, graphite ink, one orange accent. Static HTML, almost no JavaScript.
+- **Blueprint** for engineers. The same pages drawn as a navy technical sheet with a cyan grid.
+- **Game mode** (`/play`, in progress) is a React Three Fiber world where you drive a robot through three project zones.
+
+The switch between clean and blueprint turns the page over as an 8x8 chessboard.
+
+## Stack
+
+| Layer         | Choice                                                                  |
+| ------------- | ----------------------------------------------------------------------- |
+| Site          | Astro 7, TypeScript (strictest)                                         |
+| Content       | Astro content collections, one Markdown file per project                |
+| Interactivity | Plain TypeScript modules per component, no framework on clean mode      |
+| Game mode     | React 19, React Three Fiber, drei, Rapier                               |
+| Fonts         | Schibsted Grotesk, IBM Plex Mono, IBM Plex Sans Condensed (self-hosted) |
+| Hosting       | Cloudflare Pages (static)                                               |
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:4321
+npm run build      # copy rules, type check, static build into dist/
+npm run preview    # serve dist/
+```
+
+Node 22.23 or newer.
+
+## Where things live
+
+```
+src/
+  content/projects/   one Markdown file per featured project (frontmatter is schema-checked)
+  content.config.ts   project schema
+  data/               profile, tracks, nav, experience, project pairs
+  lib/mode.ts         clean / blueprint state, stored in localStorage, set on <html data-mode>
+  lib/tile-flip.ts    the 8x8 chessboard transition
+  components/
+    nav/              pill nav with the mode switch (adapted from react-bits PillNav)
+    hero/             personal card, callouts and leader lines
+    sections/         work pairs, experience, chess and football, contact
+    ui/Dual.astro     text that reads differently per mode
+  layouts/            Base and ErrorLayout
+  pages/              home, /work/[slug], 404, 503
+  styles/             tokens (both modes), global, flip overlay
+scripts/check-copy.mjs  fails the build on em dashes, and on semicolons in copy
+```
+
+### How the two modes work
+
+Every colour, font and label style is a CSS variable defined twice in `src/styles/tokens.css`, once per mode. Components read variables and never ask which mode is on. Where the words differ between modes, `<Dual clean="Work" bp="work/" />` renders both and CSS shows one.
+
+An inline script in `<head>` applies the stored mode before first paint, so there is no flash.
+
+### Adding a project
+
+Create `src/content/projects/<slug>.md` with the frontmatter fields in `src/content.config.ts`. `pair` decides which zone it joins. The build fails if a field is missing or wrong.
+
+## Copy rules
+
+No em dashes. No semicolons in written copy. No filler. `npm run check:copy` enforces the first two and runs as part of `npm run build`.
+
+## Error pages
+
+- `404.html` is served automatically by Cloudflare Pages for unknown routes.
+- `503.html` is a static maintenance page. To use it, point a Cloudflare Worker or a maintenance rule at `/503.html` and return status 503. It loads nothing external.
+
+## Placeholders to fill
+
+Search the code for `PLACEHOLDER`:
+
+- Portrait photo for the Personal Card (`profile.photo` in `src/data/site.ts`)
+- City (currently Cairo, Egypt)
+- LinkedIn URL and the resume PDF
+- Football details (position, team)
+- Real domain (`astro.config.mjs` and `public/robots.txt`)
+
+## Credits
+
+Pill nav interaction adapted from [react-bits PillNav](https://github.com/DavidHDev/react-bits).
