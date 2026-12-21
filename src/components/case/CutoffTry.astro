@@ -1,0 +1,296 @@
+---
+/**
+ * Census Income: move the cutoff and see what the mistakes cost. The same
+ * numbers as the cutoff challenge in the game (src/lib/cutoff.ts).
+ */
+import { crowd, cutoffAt, onTest, stepOf, STEPS, TEST } from '@/lib/cutoff';
+
+/** One mark is about 120 people. Always the same crowd, in the same order. */
+const SIZE = 240;
+const people = crowd(SIZE, Math.round((SIZE * TEST.high) / TEST.people), () => 0.5);
+const columns = Array.from({ length: STEPS }, (_, step) => {
+  const here = people.filter((p) => stepOf(p.score) === step);
+  return { high: here.filter((p) => p.high).length, rest: here.filter((p) => !p.high).length };
+});
+
+const outcomes = Array.from({ length: STEPS }, (_, step) => onTest(cutoffAt(step)));
+const best = (of: (o: (typeof outcomes)[number]) => number) =>
+  outcomes.reduce((top, o, i) => (of(o) > of(outcomes[top]!) ? i : top), 0);
+const accurate = best((o) => o.accuracy);
+const cheap = best((o) => -o.cost);
+const start = outcomes[accurate]!;
+const number = (n: number) => n.toLocaleString('en-US');
+const out = [
+  { id: 'found', label: `High earners found, of ${number(TEST.high)}`, value: number(start.found) },
+  { id: 'wasted', label: 'Wasted calls', value: number(start.wasted) },
+  { id: 'accuracy', label: 'Accuracy', value: `${(start.accuracy * 100).toFixed(1)}%` },
+  { id: 'cost', label: 'Cost of the mistakes', value: number(start.cost) },
+];
+---
+
+<div class="ct" data-cutoff data-accurate={accurate} data-cheap={cheap}>
+  <div class="ct__top">
+    <h2>Who gets a call?</h2>
+    <p>
+      The model gives everyone a score, and everyone right of the line gets a call. It starts where the
+      accuracy is best. A missed high earner costs 5, a wasted call costs 1. Find the cheapest line.
+    </p>
+  </div>
+  <div class="ct__sheet">
+    <div class="ct__plot" style={`--step: ${accurate}`} data-plot aria-hidden="true">
+      <span class="ct__called">
+        <i>gets a call</i>
+      </span>
+      {columns.map((column) => (
+        <span class="ct__column">
+          {Array.from({ length: column.rest }, () => (
+            <i />
+          ))}
+          {Array.from({ length: column.high }, () => (
+            <i class="is-high" />
+          ))}
+        </span>
+      ))}
+    </div>
+    <input
+      type="range"
+      min="0"
+      max={STEPS - 1}
+      value={accurate}
+      aria-label="Cutoff"
+      aria-valuetext={`Cost ${number(start.cost)}`}
+      data-slider
+    />
+    <p class="ct__key" aria-hidden="true">
+      <span>low score</span>
+      <span>
+        <i class="is-high"></i> earns over $50k <i></i> does not
+      </span>
+      <span>high score</span>
+    </p>
+    <dl>
+      {out.map((o) => (
+        <div>
+          <dt>{o.label}</dt>
+          <dd data-out={o.id}>{o.value}</dd>
+        </div>
+      ))}
+    </dl>
+    <p class="ct__say" role="status" data-say>
+      The most accurate line, and it misses most of the people you want.
+    </p>
+  </div>
+  <p class="ct__note">
+    The people are made up. Their scores are spread so that the cheapest line gives the project’s test result:{' '}
+    {number(TEST.people)} people and a cost of {number(TEST.cost)}.
+  </p>
+</div>
+
+<script>
+  import { cutoffAt, NOBODY, onTest } from '@/lib/cutoff';
+
+  const number = (n: number) => n.toLocaleString('en-US');
+
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('[data-cutoff]');
+    if (!root) return;
+    const slider = root.querySelector<HTMLInputElement>('[data-slider]')!;
+    const plot = root.querySelector<HTMLElement>('[data-plot]')!;
+    const say = root.querySelector<HTMLElement>('[data-say]')!;
+    const accurate = Number(root.dataset.accurate);
+    const cheap = Number(root.dataset.cheap);
+    const show = (id: string, text: string) => {
+      root.querySelector(`[data-out="${id}"]`)!.textContent = text;
+    };
+
+    const draw = () => {
+      const step = Number(slider.value);
+      const o = onTest(cutoffAt(step));
+      plot.style.setProperty('--step', String(step));
+      show('found', number(o.found));
+      show('wasted', number(o.wasted));
+      show('accuracy', `${(o.accuracy * 100).toFixed(1)}%`);
+      show('cost', number(o.cost));
+      slider.setAttribute('aria-valuetext', `Cost ${number(o.cost)}`);
+      if (step === cheap) {
+        const saved = Math.round((1 - o.cost / NOBODY.cost) * 100);
+        say.textContent = `The cheapest line. It costs ${saved}% less than calling nobody, and its accuracy is lower than where you started.`;
+      } else if (step === accurate) {
+        say.textContent = 'The most accurate line, and it misses most of the people you want.';
+      } else if (o.cost > NOBODY.cost) {
+        say.textContent = `Now the wasted calls cost more than calling nobody at all, which is ${number(NOBODY.cost)}.`;
+      } else if (step < cheap) {
+        say.textContent = 'Too many wasted calls. Move the line to the right.';
+      } else {
+        say.textContent = 'Too many high earners missed. Move the line to the left.';
+      }
+      root.dataset.won = String(step === cheap);
+    };
+    slider.addEventListener('input', draw);
+    draw();
+  });
+</script>
+
+<style>
+  .ct {
+    display: grid;
+    gap: var(--space-l);
+    max-width: 52rem;
+    margin-inline: auto;
+  }
+
+  .ct__top {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-s);
+    text-align: center;
+  }
+
+  h2 {
+    font-size: var(--step-2);
+    text-transform: uppercase;
+  }
+
+  .ct__top p {
+    max-width: 54ch;
+    line-height: 1.55;
+  }
+
+  .ct__sheet {
+    padding: clamp(12px, 2.5vw, 24px);
+    border: 1px solid var(--ink);
+    background: var(--bg-raised);
+  }
+
+  .ct__plot {
+    --mark: clamp(6px, 1.5vw, 12px);
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(21, minmax(0, 1fr));
+    align-items: end;
+    height: calc((var(--mark) + 2px) * 26);
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .ct__called {
+    position: absolute;
+    inset: 0 0 0 calc(var(--step) / 21 * 100%);
+    border-left: 2px solid var(--ink);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    transition: left 0.12s;
+  }
+
+  .ct__called i {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+    white-space: nowrap;
+    font-family: var(--font-label);
+    font-style: normal;
+    font-size: var(--step--1);
+  }
+
+  .ct__column {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding-bottom: 3px;
+  }
+
+  .ct__column i,
+  .ct__key i {
+    display: inline-block;
+    width: var(--mark, 10px);
+    height: var(--mark, 10px);
+    border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent);
+    border-radius: 50%;
+  }
+
+  .ct__column .is-high,
+  .ct__key .is-high {
+    border-color: var(--accent);
+    border-radius: 0;
+    background: var(--accent);
+  }
+
+  input {
+    /* the thumb's middle sits on the line between two columns */
+    width: calc(100% * 20 / 21 + 16px);
+    height: 44px;
+    margin: 0 0 0 -8px;
+    accent-color: var(--accent);
+    cursor: ew-resize;
+  }
+
+  .ct__key {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    font-size: var(--step--1);
+    color: var(--ink-muted);
+  }
+
+  @media (max-width: 560px) {
+    .ct__key span:nth-child(2) {
+      order: 1;
+      flex-basis: 100%;
+      text-align: center;
+    }
+  }
+
+  .ct__key i {
+    margin-inline: 8px 2px;
+    vertical-align: -1px;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    margin-top: var(--space-m);
+    border: 1px solid var(--ink);
+  }
+
+  dl > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 12px 14px;
+    box-shadow: 0 0 0 0.5px var(--line-soft);
+  }
+
+  dt {
+    font-size: var(--step--1);
+    line-height: 1.3;
+    color: var(--ink-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--step-2);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  [data-won='true'] [data-out='cost'] {
+    color: var(--accent);
+  }
+
+  .ct__say {
+    min-height: 2.9em;
+    margin-top: var(--space-s);
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  .ct__note {
+    font-size: var(--step--1);
+    line-height: 1.5;
+    text-align: center;
+    color: var(--ink-muted);
+  }
+</style>

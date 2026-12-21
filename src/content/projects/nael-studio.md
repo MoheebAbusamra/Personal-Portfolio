@@ -16,6 +16,12 @@ links:
   repo: https://github.com/MoheebAbusamra/NaelYafiStudioPortfolio
   live: https://naelyafistudio.ca
 accent: '#EBC71D'
+decision:
+  title: 'Shrink the photos before the site is built'
+  choice: 'A script turns the studio’s photos, up to 20 MB each, into WebP files in two sizes with a tiny blurred preview. The gallery reads a typed list of them.'
+  over: 'Resizing photos while a visitor waits, or shipping them as they are.'
+  last: 'The catch'
+  fails: 'A new photo needs a new run of the script and a new release. The studio can’t add one alone.'
 ---
 
 ## The problem

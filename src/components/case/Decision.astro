@@ -1,0 +1,70 @@
+---
+/** One choice behind the project: what was picked, what it was picked over, and what did not work out. */
+import type { CollectionEntry } from 'astro:content';
+
+type Props = CollectionEntry<'projects'>['data']['decision'];
+const { title, choice, over, fails, last } = Astro.props;
+const parts = [
+  { label: 'The choice', text: choice },
+  { label: 'Instead of', text: over },
+  { label: last, text: fails },
+];
+---
+
+<section class="decision" aria-labelledby="decision-title">
+  <p class="label">One decision</p>
+  <h2 id="decision-title">{title}</h2>
+  <dl>
+    {parts.map((part) => (
+      <div>
+        <dt>{part.label}</dt>
+        <dd>{part.text}</dd>
+      </div>
+    ))}
+  </dl>
+</section>
+
+<style>
+  .decision {
+    padding-block: var(--space-xl);
+    border-block: 1px solid var(--line-soft);
+  }
+
+  h2 {
+    max-width: 24ch;
+    margin-top: var(--space-2xs);
+    font-size: var(--step-3);
+    font-weight: var(--case-weight, 800);
+    text-transform: var(--case-case, none);
+    line-height: 1.1;
+  }
+
+  dl {
+    display: grid;
+    gap: var(--space-m) var(--space-xl);
+    margin-top: var(--space-l);
+  }
+
+  @media (min-width: 860px) {
+    dl {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  dt {
+    padding-top: var(--space-xs);
+    border-top: 3px solid var(--line-soft);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  dl > div:first-child dt {
+    border-color: var(--accent);
+  }
+
+  dd {
+    margin: var(--space-2xs) 0 0;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+</style>

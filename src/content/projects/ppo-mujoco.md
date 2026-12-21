@@ -15,6 +15,12 @@ year: 2026
 links:
   repo: https://github.com/MoheebAbusamra/PPO-ReinforcementLearning-MuJoCo
 accent: '#3D5A80'
+decision:
+  title: 'Change one setting at a time, three seeds each'
+  choice: 'Every experiment differs from the baseline in a single setting and runs with three seeds, so a difference has one possible cause.'
+  over: 'Trusting single runs. With bigger steps on Hopper, the three seeds ended at 600, 1,018 and 3,163. One run could have told any story.'
+  last: 'What didn’t work'
+  fails: 'Updating half as often. That left 73 updates in 300,000 steps, and one HalfCheetah seed never learned to run at all. Three seeds are also few, so small differences stay open.'
 ---
 
 ## The problem
@@ -27,4 +33,4 @@ A PPO implementation with separate actor and critic networks, trained on Inverte
 
 ## The result
 
-InvertedPendulum is solved at 1000. Hopper reaches 2532 ± 481. No single setting won everywhere, and the clip limit was not strictly enforced, with probability ratios reaching 7.8 against limits of 1.3.
+InvertedPendulum is solved at 1000. Hopper reaches 2,531 ± 481. No single setting won everywhere, and the clip limit was not strictly enforced, with probability ratios reaching 7.8 against limits of 1.3.

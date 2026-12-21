@@ -16,6 +16,12 @@ team: Team of 2
 links:
   repo: https://github.com/MoheebAbusamra/MachineLearning-RegressionProject-DeliveryTimePrediction
 accent: '#1D5FD1'
+decision:
+  title: 'Drop a feature only when three methods agree'
+  choice: 'Mutual information, forward selection and backward selection each vote. A feature goes only when all three reject it, which took out 2 of 17.'
+  over: 'Trusting the two selection searches alone. They judge through a straight line, so they would also have dropped the type of order and the city.'
+  last: 'What didn’t work'
+  fails: 'Tuning the linear model. Every setting we tried ended at the same 5.97 minutes or worse, because a straight line can’t follow times that move in steps.'
 ---
 
 ## The problem

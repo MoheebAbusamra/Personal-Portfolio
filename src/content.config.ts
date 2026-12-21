@@ -23,6 +23,14 @@ const projects = defineCollection({
         live: z.url().optional(),
       })
       .default({}),
+    /** One choice an interviewer can ask about, from the project's own notes and code. */
+    decision: z.object({
+      title: z.string(),
+      choice: z.string(),
+      over: z.string(),
+      last: z.enum(['What didn’t work', 'The catch']),
+      fails: z.string(),
+    }),
     /** Per-project accent for its themed case study. */
     accent: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   }),

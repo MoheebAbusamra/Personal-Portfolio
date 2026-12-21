@@ -13,8 +13,8 @@ const TEXT = [
     touch: 'Tap fast, or hold for a strong shot that sends five requests at once.',
   },
   {
-    name: 'The OfficeOurs way',
-    brief: `Now the database holds the rule: one booking for each slot. You have ${RUSH} seconds, and two kiosks fire with you. Cancelled slots open again. Try to book one twice.`,
+    name: 'The database holds the rule',
+    brief: `Now the storage itself allows one booking for each slot, whoever asks first. You have ${RUSH} seconds, and two kiosks fire with you. Cancelled slots open again. Try to book one twice.`,
     keys: 'Shoot the slots as fast as you can.',
     touch: 'Tap the slots as fast as you can.',
   },
@@ -132,9 +132,9 @@ export function BookingHud({ office }: { office: WorldProject | undefined }) {
           </table>
           {office && (
             <p>
-              This wall is a small copy of the rule in {office.title}. There the PostgreSQL database refuses
-              the second booking by itself. The real project has <strong>{office.metric.value}</strong>{' '}
-              {office.metric.label}.
+              {office.title} uses the same idea. There a PostgreSQL index refuses a second open request from
+              the same student for a slot, however fast they press. The real project has{' '}
+              <strong>{office.metric.value}</strong> {office.metric.label}.
             </p>
           )}
           <div className="race__actions">

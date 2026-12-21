@@ -15,6 +15,12 @@ year: 2026
 links:
   repo: https://github.com/MoheebAbusamra/Census-Income-Classifier
 accent: '#0F766E'
+decision:
+  title: 'Judge models by cost, not by accuracy'
+  choice: 'Every model and every cutoff is picked by what its mistakes cost. A missed high earner counts five times a wasted contact.'
+  over: 'Accuracy. Saying “no” to everyone already scores 91.4%. The untuned Decision Tree found almost half of the high earners and still scored lower, at 90.6%.'
+  last: 'What didn’t work'
+  fails: 'Class weights. They found the most high earners, about 85%, but with so many false alarms that simply leaving out part of the majority was cheaper for every model.'
 ---
 
 ## The problem

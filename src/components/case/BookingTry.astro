@@ -1,0 +1,297 @@
+---
+/**
+ * OfficeOurs: press Book as fast as you can. The same requests go to two pages.
+ * One looks for an earlier request and then saves, the other leaves the rule to
+ * the database like OfficeOurs does (the index requests_one_active_per_slot).
+ */
+const pages = [
+  {
+    id: 'look',
+    name: 'Looks first, then saves',
+    how: 'The page checks for an earlier request. Saving takes a moment.',
+  },
+  {
+    id: 'rule',
+    name: 'The database holds the rule',
+    how: 'One open request for each student and slot, like in OfficeOurs.',
+  },
+] as const;
+---
+
+<div class="bk" data-booking>
+  <div class="bk__top">
+    <h2>Book it twice</h2>
+    <p>
+      You are a student, the wifi is slow, and nothing seems to happen. So you press again. Can you get the
+      same request in twice?
+    </p>
+    <div class="bk__buttons">
+      <button type="button" class="bk__go" data-send="1">
+        Book Tuesday 10:00
+      </button>
+      <button type="button" data-send="5">
+        Press five times at once
+      </button>
+      <button type="button" class="bk__reset" data-reset disabled>
+        Start over
+      </button>
+    </div>
+  </div>
+  <div class="bk__pages">
+    {pages.map((page) => (
+      <section aria-label={page.name} data-page={page.id}>
+        <h3>{page.name}</h3>
+        <p>{page.how}</p>
+        <ol role="list" data-list></ol>
+        <p class="bk__sum" role="status" data-sum>
+          The instructor’s inbox is empty.
+        </p>
+      </section>
+    ))}
+  </div>
+</div>
+
+<script>
+  /** How long a request is on its way, in milliseconds. */
+  const TRIP = 900;
+  const MOST = 15;
+
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('[data-booking]');
+    if (!root) return;
+    const reset = root.querySelector<HTMLButtonElement>('[data-reset]')!;
+    const sends = [...root.querySelectorAll<HTMLButtonElement>('[data-send]')];
+    let sent = 0;
+    let round = 0;
+    const pages = [...root.querySelectorAll<HTMLElement>('[data-page]')].map((el) => ({
+      list: el.querySelector<HTMLElement>('[data-list]')!,
+      sum: el.querySelector<HTMLElement>('[data-sum]')!,
+      /** The database refuses while it saves. The other page only looks before it does. */
+      rule: el.dataset.page === 'rule',
+      saved: 0,
+      refused: 0,
+      waiting: 0,
+    }));
+
+    const tell = (page: (typeof pages)[number]) => {
+      if (page.waiting > 0) {
+        page.sum.textContent = 'Saving…';
+        return;
+      }
+      const copies = page.saved === 1 ? '1 request' : `${page.saved} copies of the same request`;
+      const refused = page.refused > 0 ? `, ${page.refused} refused` : '';
+      page.sum.textContent = `In the instructor’s inbox: ${copies}${refused}.`;
+      page.sum.dataset.state = page.saved > 1 ? 'broken' : 'fine';
+    };
+
+    const send = () => {
+      if (sent >= MOST) return;
+      sent++;
+      const now = round;
+      for (const page of pages) {
+        const ticket = document.createElement('li');
+        ticket.textContent = `Press ${sent}`;
+        ticket.dataset.state = 'saving';
+        page.list.append(ticket);
+        page.waiting++;
+        const free = page.saved === 0;
+        tell(page);
+        setTimeout(() => {
+          if (now !== round) return;
+          const lets = page.rule ? page.saved === 0 : free;
+          page.waiting--;
+          if (lets) page.saved++;
+          else page.refused++;
+          ticket.dataset.state = lets ? 'saved' : 'refused';
+          ticket.textContent += lets ? ': saved' : ': refused';
+          tell(page);
+        }, TRIP);
+      }
+      reset.disabled = false;
+      if (sent >= MOST) for (const button of sends) button.disabled = true;
+    };
+
+    for (const button of sends) {
+      button.addEventListener('click', () => {
+        for (let i = 0; i < Number(button.dataset.send); i++) send();
+      });
+    }
+    reset.addEventListener('click', () => {
+      round++;
+      sent = 0;
+      for (const page of pages) {
+        Object.assign(page, { saved: 0, refused: 0, waiting: 0 });
+        page.list.replaceChildren();
+        page.sum.textContent = 'The instructor’s inbox is empty.';
+        delete page.sum.dataset.state;
+      }
+      for (const button of sends) button.disabled = false;
+      sends[0]!.focus();
+      reset.disabled = true;
+    });
+  });
+</script>
+
+<style>
+  .bk {
+    display: grid;
+    gap: var(--space-l);
+  }
+
+  .bk__top {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-s);
+    text-align: center;
+  }
+
+  h2 {
+    font-size: var(--step-3);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .bk__top p {
+    max-width: 46ch;
+    font-size: var(--step-1);
+    line-height: 1.45;
+  }
+
+  .bk__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-xs);
+    margin-top: var(--space-2xs);
+  }
+
+  button {
+    min-height: 48px;
+    padding: 0 20px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: var(--bg-raised);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .bk__go {
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+
+  .bk__go:active:not(:disabled) {
+    translate: 3px 3px;
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+
+  .bk__reset {
+    border-color: transparent;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  button:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  .bk__pages {
+    display: grid;
+    gap: var(--space-m);
+  }
+
+  @media (min-width: 760px) {
+    .bk__pages {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  section {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-m);
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: var(--bg-raised);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+
+  h3 {
+    font-size: var(--step-1);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  h3 + p {
+    color: var(--ink-muted);
+  }
+
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 8px;
+    min-height: 8.4rem;
+    margin-block: var(--space-s);
+    padding: 0;
+    list-style: none;
+  }
+
+  ol :global(li) {
+    padding: 6px 12px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  ol :global(li[data-state='saving']) {
+    border-style: dashed;
+    animation: bk-in 0.2s var(--ease-out);
+  }
+
+  ol :global(li[data-state='saved']) {
+    background: #a8d4f9;
+  }
+
+  ol :global(li[data-state='refused']) {
+    border-color: var(--line-soft);
+    color: var(--ink-muted);
+  }
+
+  @keyframes bk-in {
+    from {
+      opacity: 0;
+      translate: 0 -10px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ol :global(li[data-state='saving']) {
+      animation: none;
+    }
+  }
+
+  .bk__sum {
+    margin-top: auto;
+    padding-top: var(--space-xs);
+    border-top: 2px dashed var(--line-soft);
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .bk__sum[data-state='broken'] {
+    color: var(--accent);
+  }
+</style>

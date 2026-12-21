@@ -1,0 +1,154 @@
+---
+/** Real screens of a product. The first one is large, and every one opens in full. */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+export interface Shot {
+  src: ImageMetadata;
+  alt: string;
+  caption: string;
+}
+interface Props {
+  shots: readonly Shot[];
+  note?: string | undefined;
+}
+const { shots, note } = Astro.props;
+---
+
+<div class="shots" data-shots>
+  <ul role="list">
+    {shots.map((shot, i) => (
+      <li>
+        <button type="button" data-shot={i} aria-label={`Enlarge: ${shot.caption}`}>
+          <Image
+            src={shot.src}
+            alt={shot.alt}
+            widths={[480, 800, shot.src.width]}
+            sizes="(min-width: 860px) 720px, 86vw"
+            loading={i === 0 ? 'eager' : 'lazy'}
+          />
+        </button>
+        <p>{shot.caption}</p>
+      </li>
+    ))}
+  </ul>
+  {note && <p class="shots__note">{note}</p>}
+  <dialog data-shots-dialog aria-label="Screen, enlarged">
+    {shots.map((shot, i) => (
+      <Image src={shot.src} alt={shot.alt} loading="lazy" data-full={i} hidden />
+    ))}
+    <form method="dialog">
+      <button>Close</button>
+    </form>
+  </dialog>
+</div>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const root = document.querySelector<HTMLElement>('[data-shots]');
+    const dialog = root?.querySelector<HTMLDialogElement>('dialog');
+    if (!root || !dialog) return;
+    root.addEventListener('click', (e) => {
+      if (!(e.target instanceof Element)) return;
+      const shot = e.target.closest<HTMLElement>('[data-shot]')?.dataset.shot;
+      if (shot !== undefined) {
+        for (const img of dialog.querySelectorAll('img')) img.hidden = img.dataset.full !== shot;
+        dialog.showModal();
+      } else if (e.target === dialog) {
+        // a click beside the picture
+        dialog.close();
+      }
+    });
+  });
+</script>
+
+<style>
+  ul {
+    display: grid;
+    gap: var(--space-m);
+    padding: 0;
+    list-style: none;
+  }
+
+  li > button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--case-radius);
+    background: var(--bg-raised);
+    box-shadow: var(--case-shadow, none);
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+
+  li > button:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  img[hidden] {
+    display: none;
+  }
+
+  li p,
+  .shots__note {
+    margin-top: var(--space-xs);
+    font-size: var(--step--1);
+    line-height: 1.45;
+    color: var(--ink-muted);
+  }
+
+  @media (min-width: 860px) {
+    ul {
+      grid-template-columns: 2fr 1fr;
+      grid-template-rows: auto 1fr;
+      gap: var(--space-m) var(--space-l);
+    }
+
+    li:first-child {
+      grid-row: 1 / span 2;
+    }
+  }
+
+  dialog {
+    width: min(96vw, 1440px);
+    max-width: none;
+    max-height: 94vh;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--case-radius);
+    background: var(--bg-raised);
+    color: var(--ink);
+  }
+
+  dialog::backdrop {
+    background: rgb(8 12 20 / 0.82);
+  }
+
+  dialog form {
+    position: sticky;
+    bottom: 0;
+    display: grid;
+    padding: 10px;
+    background: var(--bg-raised);
+  }
+
+  dialog button {
+    min-height: 44px;
+    border: 0;
+    border-radius: var(--case-radius);
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>

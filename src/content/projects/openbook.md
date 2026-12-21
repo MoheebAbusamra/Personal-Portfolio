@@ -16,6 +16,12 @@ links:
   repo: https://github.com/MoheebAbusamra/OpenBook
   live: https://open-book-kohl.vercel.app
 accent: '#2F5D50'
+decision:
+  title: 'Deadlines without background jobs'
+  choice: 'Requests expire, money is released and refunds go out by themselves. The rules run whenever a booking is read, so the prototype needs no scheduler.'
+  over: 'A timed job for every deadline, which is one more service to host and to watch for a prototype.'
+  last: 'The catch'
+  fails: 'A deadline only takes effect when somebody opens the page. Before real payments, releasing the money would need a job of its own.'
 ---
 
 ## The problem

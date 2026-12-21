@@ -98,6 +98,13 @@ npx @gltf-transform/cli meshopt public/models/lab.glb public/models/lab.glb --le
 - To see the ending without playing, run this in the console of `npm run dev`: `__game.startEnding()`.
 - Raise `PLAN` in `src/world/save.ts` when walls move, so nobody continues inside one.
 
+### Case studies
+
+- The write-up and the "One decision" part live in `src/content/projects/*.md`, the look in `src/data/case-themes.ts`.
+- `src/components/case` holds what is inside the pages. `*Motif` is the drawing under the title, `*Try` something to play with, `*Evidence` the charts below the text.
+- The PPO curves and the delivery times come from the projects themselves. `tools/evidence/ppo.py` collects the test scores of all 96 runs, `tools/evidence/delivery.py` retrains the delivery model, checks that its error is the one in the report, and saves its answers. Each file says how to run it.
+- `src/data/screens.ts` lists the product screens. Cover the names of real people before adding one.
+
 ## Copy rules
 
 No em dashes. No semicolons in written copy. No filler. `npm run check:copy` enforces the first two and runs as part of `npm run build`.

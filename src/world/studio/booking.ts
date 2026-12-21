@@ -2,7 +2,8 @@
  * "Break my booking": the visitor fires booking requests at a wall of time
  * slots. Round one is a page that looks if a slot is free and saves a moment
  * later, so several requests get in at once. In round two the storage itself
- * holds the rule, like in OfficeOurs, and only one request ever sticks.
+ * holds the rule and only one request ever sticks. OfficeOurs does the same for
+ * two open requests from one student.
  */
 import { create } from 'zustand';
 import { leaveChallenge, openChallenge, register } from '../challenge';

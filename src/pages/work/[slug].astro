@@ -13,6 +13,13 @@ import NaelMotif from '@/components/case/NaelMotif.astro';
 import PpoMotif from '@/components/case/PpoMotif.astro';
 import CensusEvidence from '@/components/case/CensusEvidence.astro';
 import DeliveryEvidence from '@/components/case/DeliveryEvidence.astro';
+import FleetEvidence from '@/components/case/FleetEvidence.astro';
+import PpoEvidence from '@/components/case/PpoEvidence.astro';
+import BookingTry from '@/components/case/BookingTry.astro';
+import CutoffTry from '@/components/case/CutoffTry.astro';
+import Decision from '@/components/case/Decision.astro';
+import Shots from '@/components/case/Shots.astro';
+import { SCREENS } from '@/data/screens';
 
 const MOTIFS = {
   'census-income': CensusMotif,
@@ -28,6 +35,14 @@ const MOTIFS = {
 const EVIDENCE: Record<string, typeof CensusEvidence | undefined> = {
   'census-income': CensusEvidence,
   'delivery-time': DeliveryEvidence,
+  'factory-fleet': FleetEvidence,
+  'ppo-mujoco': PpoEvidence,
+};
+
+/** Something to try. For Delivery Time and PPO the drawing under the title already is. */
+const TRY: Record<string, typeof BookingTry | undefined> = {
+  officeours: BookingTry,
+  'census-income': CutoffTry,
 };
 
 export async function getStaticPaths() {
@@ -49,63 +64,79 @@ interface Props {
 }
 
 const { project, partner } = Astro.props;
-const { title, summary, metric, stack, links, team, accent, year, pair } = project.data;
+const { title, summary, metric, stack, links, team, accent, year, pair, decision } = project.data;
 const { Content } = await render(project);
 const pairInfo = PAIRS[pair];
 const theme = CASE_THEMES[project.id];
 const Motif = MOTIFS[project.id as keyof typeof MOTIFS];
 const Evidence = EVIDENCE[project.id];
+const Try = TRY[project.id];
+const screens = SCREENS[project.id];
 ---
 
 <Base title={title} description={summary} theme={theme && { id: project.id, style: themeStyle(theme) }}>
   <article class="case" style={`--p: ${theme?.accent ?? accent}`}>
-    <header class="case__head wrap">
-      <a class="case__back" href={`/work#${pair}`}>
-        <Dual clean={`Back to ${pairInfo.title.toLowerCase()}`} bp="cd .." />
-      </a>
-      <a class="case__back" href="/play" data-astro-reload data-back-to-game hidden>
-        Back to the game
-      </a>
-      <p class="label">
-        <Dual clean={pairInfo.title} bp={pairInfo.titleBlueprint} />
-      </p>
-      <h1 class="case__title">{title}</h1>
-      <p class="case__summary">{summary}</p>
+    <header class="case__top" style={`view-transition-name: case-${project.id}`}>
+      <div class="case__head wrap">
+        <a class="case__back" href={`/work#${pair}`}>
+          <Dual clean={`Back to ${pairInfo.title.toLowerCase()}`} bp="cd .." />
+        </a>
+        <a class="case__back" href="/play" data-astro-reload data-back-to-game hidden>
+          Back to the game
+        </a>
+        <p class="label">
+          <Dual clean={pairInfo.title} bp={pairInfo.titleBlueprint} />
+        </p>
+        <h1 class="case__title">{title}</h1>
+        <p class="case__summary">{summary}</p>
 
-      {Motif && (
-        <div class="case__motif">
-          <Motif />
-        </div>
-      )}
-
-      <dl class="case__facts">
-        <div class="case__metric">
-          <dt>{metric.label}</dt>
-          <dd>{metric.value}</dd>
-        </div>
-        <div>
-          <dt>Year</dt>
-          <dd>{year}</dd>
-        </div>
-        <div>
-          <dt>Team</dt>
-          <dd>{team ?? 'Solo'}</dd>
-        </div>
-      </dl>
-
-      <div class="case__links">
-        {links.live && (
-          <a class="btn btn--solid" href={links.live} rel="noopener" target="_blank">
-            Open the live site
-          </a>
+        {Motif && (
+          <div class="case__motif">
+            <Motif />
+          </div>
         )}
-        {links.repo && (
-          <a class="btn" href={links.repo} rel="noopener" target="_blank">
-            Read the code
-          </a>
-        )}
+
+        <dl class="case__facts">
+          <div class="case__metric">
+            <dt>{metric.label}</dt>
+            <dd>{metric.value}</dd>
+          </div>
+          <div>
+            <dt>Year</dt>
+            <dd>{year}</dd>
+          </div>
+          <div>
+            <dt>Team</dt>
+            <dd>{team ?? 'Solo'}</dd>
+          </div>
+        </dl>
+
+        <div class="case__links">
+          {links.live && (
+            <a class="btn btn--solid" href={links.live} rel="noopener" target="_blank">
+              Open the live site
+            </a>
+          )}
+          {links.repo && (
+            <a class="btn" href={links.repo} rel="noopener" target="_blank">
+              Read the code
+            </a>
+          )}
+        </div>
       </div>
     </header>
+
+    {Try && (
+      <section class="case__try wrap" aria-label="Try it">
+        <Try />
+      </section>
+    )}
+
+    {screens && (
+      <section class="case__screens wrap" aria-label="Screens">
+        <Shots shots={screens} />
+      </section>
+    )}
 
     <div class="case__body wrap">
       <aside class="case__stack" aria-label="Built with">
@@ -124,6 +155,10 @@ const Evidence = EVIDENCE[project.id];
           </section>
         )}
       </div>
+    </div>
+
+    <div class="case__decision wrap">
+      <Decision {...decision} />
     </div>
 
     {partner && (
@@ -156,8 +191,11 @@ const Evidence = EVIDENCE[project.id];
 </script>
 
 <style>
-  .case {
+  /* the whole first part, so that a project card can grow into it */
+  .case__top {
     padding-top: 9rem;
+    background: var(--bg);
+    view-transition-class: case;
   }
 
   .case__head {
@@ -272,6 +310,15 @@ const Evidence = EVIDENCE[project.id];
 
   .btn--solid:hover {
     color: var(--bg);
+  }
+
+  .case__try,
+  .case__screens {
+    padding-top: var(--space-3xl);
+  }
+
+  .case__decision {
+    padding-bottom: var(--space-3xl);
   }
 
   .case__body {
