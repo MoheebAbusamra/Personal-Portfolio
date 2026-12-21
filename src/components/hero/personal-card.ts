@@ -1,7 +1,7 @@
 /**
  * Personal Card behaviour.
  *  - A spotlight follows the pointer and lights the nearest edge. Its colour
- *    follows the mode: lime on the navy card, cyan on the blueprint drawing.
+ *    follows the mode: sand on the navy card, cyan on the blueprint drawing.
  *  - The "Flip the card" button, or a click on the card away from its links,
  *    swaps the faces. The hidden face is `inert`, so its links leave the tab order.
  */
@@ -16,7 +16,7 @@ const CLICK_SLOP = 6; // px of movement still counted as a click
 const lightFor = (): SpotlightOptions =>
   getMode() === 'blueprint'
     ? { color: '#5cc8ff', intensity: 0.22, size: 260, borderGlow: 0.9, proximity: 90 }
-    : { color: '#c8f560', intensity: 0.2, size: 260, borderGlow: 0.85, proximity: 90 };
+    : { color: '#e8d9b5', intensity: 0.2, size: 260, borderGlow: 0.85, proximity: 90 };
 
 export function initPersonalCard(): void {
   controller?.abort();

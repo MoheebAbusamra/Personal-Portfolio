@@ -8,7 +8,7 @@ import { FONT_MONO } from './fonts';
 import { Player, type Interactable } from './Player';
 import { useGame } from './store';
 import type { BodyTag, WorldProject } from './types';
-import { along, gateAngle, Zone } from './Zone';
+import { gateAngle, pedestalSpot, Zone } from './Zone';
 
 const BOUNDS = 48;
 
@@ -16,21 +16,19 @@ export function Scene({ projects }: { projects: WorldProject[] }) {
   const ready = useGame((s) => s.ready);
   useEffect(() => ready(), [ready]);
 
-  // Pedestal positions, mirrored from <Zone>, so the player knows what is in reach.
+  // Pedestal positions, from the same function <Zone> uses, so the player knows what is in reach.
   const interactables = useMemo<Interactable[]>(
     () =>
       ZONES.flatMap((zone) => {
-        const angle = gateAngle(zone.position);
-        return projects
-          .filter((p) => p.pair === zone.id)
-          .map((p, i) => {
-            const [x, z] = along(zone.position, angle, -1.5, (i === 0 ? -1 : 1) * 2.6);
-            return {
-              id: p.id,
-              position: new Vector3(x, 0, z),
-              enabled: () => useGame.getState().unlocked.has(zone.id),
-            };
-          });
+        const inZone = projects.filter((p) => p.pair === zone.id);
+        return inZone.map((p, i) => {
+          const [x, z] = pedestalSpot(zone, i, inZone.length);
+          return {
+            id: p.id,
+            position: new Vector3(x, 0, z),
+            enabled: () => useGame.getState().unlocked.has(zone.id),
+          };
+        });
       }),
     [projects],
   );

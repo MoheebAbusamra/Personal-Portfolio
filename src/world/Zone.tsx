@@ -9,7 +9,7 @@ import { useFrame } from '@react-three/fiber';
 import { Billboard, Edges, Text } from '@react-three/drei';
 import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
 import type { Group } from 'three';
-import { COLORS, ZONE_RADIUS, type Problem, type ZoneConfig } from './config';
+import { COLORS, zoneRadius, type Problem, type ZoneConfig } from './config';
 import { BugModel, IssueModel, ProjectProp } from './Props';
 import { FONT_DISPLAY, FONT_MONO } from './fonts';
 import { targetId, useGame } from './store';
@@ -18,11 +18,23 @@ import type { BodyTag, WorldProject } from './types';
 const SIDES = 8;
 const WALL_HEIGHT = 1.1;
 const WALL_THICKNESS = 0.3;
-const SEGMENT = 2 * ZONE_RADIUS * Math.sin(Math.PI / SIDES);
 
 /** Angle (around y) from the zone centre toward the hub at the origin. */
 export function gateAngle([x, z]: [number, number]) {
   return Math.atan2(-x, -z);
+}
+
+/**
+ * Where project `index` of `count` stands inside its zone. Two pedestals side
+ * by side, three in a shallow arc with the middle one set back. Shared with
+ * the player's reach check, so the two never disagree.
+ */
+export function pedestalSpot(zone: ZoneConfig, index: number, count: number): [number, number] {
+  const r = zoneRadius(zone);
+  const spread = count > 2 ? r * 0.58 : 5.2;
+  const offset = index - (count - 1) / 2;
+  const back = count > 2 && offset === 0 ? r * 0.25 : 0;
+  return along(zone.position, gateAngle(zone.position), -1.5 - back, offset * spread);
 }
 
 /** Ground position at `distance` along `angle`, plus a sideways offset. */
@@ -44,28 +56,30 @@ export function Zone({
   const open = useGame((s) => s.unlocked.has(zone.id));
   const angle = gateAngle(zone.position);
   const [cx, cz] = zone.position;
+  const radius = zoneRadius(zone);
+  const segment = 2 * radius * Math.sin(Math.PI / SIDES);
 
   const walls = useMemo(
     () =>
       Array.from({ length: SIDES }, (_, i) => {
         const a = angle + (i * 2 * Math.PI) / SIDES;
-        const [wx, wz] = along(zone.position, a, ZONE_RADIUS * Math.cos(Math.PI / SIDES));
+        const [wx, wz] = along(zone.position, a, radius * Math.cos(Math.PI / SIDES));
         return { a, x: wx, z: wz, gate: i === 0 };
       }),
-    [angle, zone.position],
+    [angle, radius, zone.position],
   );
 
-  const labelAt = along(zone.position, angle, ZONE_RADIUS + 2.2);
+  const labelAt = along(zone.position, angle, radius + 2.2);
 
   return (
     <group>
       {/* platform */}
       <mesh position={[cx, 0.02, cz]} rotation-x={-Math.PI / 2}>
-        <circleGeometry args={[ZONE_RADIUS, 48]} />
+        <circleGeometry args={[radius, 48]} />
         <meshStandardMaterial color={COLORS.panel} roughness={0.9} />
       </mesh>
       <mesh position={[cx, 0.03, cz]} rotation-x={-Math.PI / 2}>
-        <ringGeometry args={[ZONE_RADIUS - 0.08, ZONE_RADIUS, 64]} />
+        <ringGeometry args={[radius - 0.08, radius, 64]} />
         <meshBasicMaterial color={COLORS.cyan} />
       </mesh>
 
@@ -119,9 +133,9 @@ export function Zone({
       {walls.map((w, i) =>
         w.gate && open ? null : (
           <RigidBody key={i} type="fixed" position={[w.x, WALL_HEIGHT / 2, w.z]} rotation={[0, w.a, 0]}>
-            <CuboidCollider args={[SEGMENT / 2, WALL_HEIGHT / 2, WALL_THICKNESS / 2]} />
+            <CuboidCollider args={[segment / 2, WALL_HEIGHT / 2, WALL_THICKNESS / 2]} />
             <mesh>
-              <boxGeometry args={[SEGMENT, WALL_HEIGHT, WALL_THICKNESS]} />
+              <boxGeometry args={[segment, WALL_HEIGHT, WALL_THICKNESS]} />
               <meshStandardMaterial
                 color={w.gate ? '#2a1a1a' : COLORS.panel}
                 roughness={0.7}
@@ -135,16 +149,12 @@ export function Zone({
       )}
 
       {zone.targets.map((problem, i) => {
-        const [tx, tz] = along(zone.position, angle, ZONE_RADIUS + 5.2, (i - 1) * 3.4);
+        const [tx, tz] = along(zone.position, angle, radius + 5.2, (i - 1) * 3.4);
         return <Target key={problem.label} id={targetId(zone.id, i)} problem={problem} position={[tx, tz]} />;
       })}
 
       {projects.map((project, i) => {
-        // two pedestals side by side, three in a shallow arc with the middle one set back
-        const spread = projects.length > 2 ? 4.4 : 5.2;
-        const offset = i - (projects.length - 1) / 2;
-        const back = projects.length > 2 && offset === 0 ? 1.8 : 0;
-        const [px, pz] = along(zone.position, angle, -1.5 - back, offset * spread);
+        const [px, pz] = pedestalSpot(zone, i, projects.length);
         return <Pedestal key={project.id} project={project} position={[px, pz]} facing={angle} open={open} />;
       })}
     </group>

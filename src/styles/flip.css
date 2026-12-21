@@ -23,7 +23,7 @@
 }
 
 .flip-board[data-cover='clean'] .flip-tile.is-dark {
-  background-color: var(--tile-clean-b, #c8f560);
+  background-color: var(--tile-clean-b, #e8d9b5);
 }
 
 .flip-board[data-cover='blueprint'] .flip-tile {

@@ -102,7 +102,7 @@
   padding: clamp(20px, 7%, 30px);
 }
 
-/* hatched band around the edge, with lime corner ticks */
+/* hatched band around the edge, with sand corner ticks */
 .pcard__back::before,
 .pcard__back::after {
   content: '';

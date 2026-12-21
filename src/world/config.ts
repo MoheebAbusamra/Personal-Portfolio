@@ -29,9 +29,13 @@ export interface ZoneConfig {
   position: [x: number, z: number];
   /** Problems the visitor shoots to open the zone. */
   targets: Problem[];
+  /** Wall radius, when the zone needs more room than ZONE_RADIUS. */
+  radius?: number;
 }
 
 export const ZONE_RADIUS = 8;
+
+export const zoneRadius = (zone: ZoneConfig) => zone.radius ?? ZONE_RADIUS;
 
 export const ZONES: readonly ZoneConfig[] = [
   {
@@ -49,7 +53,9 @@ export const ZONES: readonly ZoneConfig[] = [
     id: 'products',
     name: 'Product Studio',
     about: 'full stack products in production',
-    position: [21, -16],
+    position: [23, -18],
+    // three displays need more floor than two
+    radius: 10.5,
     targets: [
       { label: 'bug', kind: 'bug' },
       { label: 'race condition', kind: 'bug' },

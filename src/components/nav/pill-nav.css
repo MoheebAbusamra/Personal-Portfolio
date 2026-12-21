@@ -228,7 +228,7 @@
 
 /* case studies keep their own accent */
 :root[data-mode='clean'] body:not([data-case]) .play-link {
-  background: var(--lime);
+  background: var(--sand);
   color: var(--ink);
 }
 
