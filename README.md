@@ -88,7 +88,9 @@ npx @gltf-transform/cli meshopt public/models/lab.glb public/models/lab.glb --le
 - `src/world/bay`, `lab` and `studio` hold one zone each: `layout.ts` says where everything stands, `Foes.tsx` holds its three problems.
 - `src/world/hall.tsx` has the walls, gate, sign and challenge ring that all three share, `problem.tsx` what all nine problems share.
 - The challenges are `bay/race.ts` (with `rival.ts`, the robot that drives with 24 distances), `lab/scan.ts` and `studio/booking.ts`. Each one registers itself in `challenge.ts`. They have to make sense to someone who knows no machine learning or databases: the first round teaches by stopping or explaining each step, and the last panel says what it means.
-- `src/lib/cutoff.ts` holds the numbers behind the scanner. The people are made up, the best cutoff gives the real test result.
+- Both have to be winnable. In `scan.ts` the other bank moves its line `LATE` people after a new group starts. In `booking.ts` the table `PACE` says how fast the two other students press.
+- `src/lib/cutoff.ts` holds the numbers of the Census project, for the slider in the case study and the last panel of the scanner.
+- The football keeper is in `hub/football.ts`. It sees the ball with a delay and sways, so the far corner is open for a moment. `KEEPER` has the numbers.
 - `src/world/combat.ts` and `src/world/Player.tsx` hold the blaster, the combo and the car.
 - `src/world/Floor.tsx` holds the order of everything painted on the floor. New floor paint goes through it, or it flickers.
 - `src/world/sound.ts` makes every sound in code, so there are no audio files.

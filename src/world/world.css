@@ -489,6 +489,14 @@
   background: var(--line);
 }
 
+.race__left dt::before {
+  display: none;
+}
+
+.race__times [data-who='rival'] dt::before {
+  background: #ff8a7d;
+}
+
 .race__times dd {
   min-width: 5.2ch;
   margin: 0;
@@ -643,6 +651,21 @@
   gap: 0.6em;
 }
 
+.booking__rules {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0 0 var(--space-xs);
+  padding: 0;
+  list-style: none;
+  font-size: var(--step-0);
+}
+
+.booking__rules li {
+  display: flex;
+  justify-content: space-between;
+}
+
+.booking__rules strong,
 .scan__rules strong {
   margin-left: auto;
   font-family: var(--font-condensed);
@@ -655,10 +678,21 @@
   font-size: var(--step--1);
 }
 
-/* below the scale, clear of the people who wait */
+/* clear of the scale and the slots */
 @media (min-width: 861px) {
-  .scan__clock {
+  .race__clock--low {
     top: 54%;
+  }
+
+  /* two by two, so it stays beside the first slot */
+  .race__clock--square .race__times dd {
+    min-width: 3ch;
+  }
+
+  .race__clock--square .race__times {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.3rem var(--space-s);
   }
 }
 

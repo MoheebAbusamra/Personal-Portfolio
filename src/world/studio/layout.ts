@@ -80,6 +80,7 @@ export const LAMPS: readonly Place[] = [
   [47, 12.9, Math.PI],
   [56.3, 12.9, Math.PI],
 ];
+/** The two other students send their requests from here, red in the west and blue in the east. */
 export const KIOSKS: readonly Place[] = [
   [STAGE.x - 9.2, -3.6, 0.9],
   [STAGE.x + 9.2, -3.6, -0.9],

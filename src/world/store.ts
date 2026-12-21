@@ -47,13 +47,15 @@ function openZones(destroyed: ReadonlySet<string>): Set<PairId> {
   );
 }
 
+const lead = (r?: { you: number; rival: number }) => (r ? r.you - r.rival : -Infinity);
+
 /** Playing a challenge again only counts if it went better. */
 function better(next: Results, old: Results): Results {
   const { robots, tables, products } = next;
   return {
     ...(robots && robots.won >= (old.robots?.won ?? 0) ? { robots } : {}),
-    ...(tables && tables.cost <= (old.tables?.cost ?? Infinity) ? { tables } : {}),
-    ...(products && products.broke >= (old.products?.broke ?? 0) ? { products } : {}),
+    ...(tables && lead(tables) >= lead(old.tables) ? { tables } : {}),
+    ...(products && lead(products) >= lead(old.products) ? { products } : {}),
   };
 }
 

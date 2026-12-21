@@ -25,6 +25,8 @@ import {
   ARCH,
   belt,
   BELT_TOP,
+  DECIDE,
+  lies,
   PEOPLE,
   setCutoff,
   size,
@@ -47,6 +49,9 @@ const LOOK: Record<Verdict | 'new', Color> = {
 };
 const CUBE_HIGH = new Color('#ffcf6b').multiplyScalar(1.15);
 const CUBE_LOW = new Color('#2f6db3');
+/** Before the call nobody knows what this one earns. */
+const CUBE_OPEN = new Color('#c9d3e3');
+export const RIVAL = '#ff8a7d';
 
 const near = () => player.x < -24;
 /** While nothing runs, a few people ride past anyway. */
@@ -62,12 +67,13 @@ function ride(i: number, o: Object3D) {
     if (i < IDLE) x = ((time.now * 1.3 + (i * 17.2) / IDLE) % 17.2) - 8.6;
   } else if (r) {
     x = r.x;
+    const since = r.since - DECIDE;
     if (r.verdict === 'found') {
-      hop = Math.abs(Math.sin(r.since * 9)) * 0.7 * Math.max(0, 1 - r.since / 1.6);
-      turn = lerp(Math.PI / 2, 0, Math.min(1, r.since * 5));
+      hop = Math.abs(Math.sin(since * 9)) * 0.7 * Math.max(0, 1 - since / 1.6);
+      turn = lerp(Math.PI / 2, 0, Math.min(1, since * 5));
     } else if (r.verdict === 'missed')
-      turn = Math.PI / 2 + Math.sin(r.since * 22) * 0.3 * Math.max(0, 1 - r.since);
-    else if (r.verdict === 'wasted') turn = lerp(Math.PI / 2, 0, Math.min(1, r.since * 5));
+      turn = Math.PI / 2 + Math.sin(since * 22) * 0.3 * Math.max(0, 1 - since);
+    else if (r.verdict === 'wasted') turn = lerp(Math.PI / 2, 0, Math.min(1, since * 5));
   }
   const shown = clamp((8.6 - Math.abs(x)) * 2.4, 0, 1);
   o.position.set(STAGE.x + x, BELT_TOP + hop + Math.abs(Math.sin(x * 3 + i)) * 0.05, STAGE.belt);
@@ -100,7 +106,7 @@ function Beam() {
   const ref = useRef<Mesh>(null);
   useFrame(() => {
     if (!ref.current) return;
-    const last = belt.riders.reduce((a, r) => (r.verdict ? Math.min(a, r.since) : a), 9);
+    const last = belt.riders.reduce((a, r) => (r.scanned ? Math.min(a, r.since) : a), 9);
     ref.current.scale.x = 0.4 + Math.max(0, 1 - last / 0.25) * 1.3;
     ref.current.visible = near();
   });
@@ -121,21 +127,29 @@ function Beam() {
 
 const FLIGHT = 0.55;
 
-/** Everyone who was scanned becomes a cube on the scale, so the two groups grow into two hills. */
+/** Everyone who was scanned becomes a cube on the scale, grey until the call is made. */
 function Cubes() {
   const ref = useRef<InstancedMesh>(null);
+  const scale = useMemo(() => new Float32Array(PEOPLE), []);
   useFrame(() => {
     const mesh = ref.current;
     if (!mesh) return;
     mesh.visible = near();
     if (!mesh.visible) return;
     const s = 0.6 * size.k;
+    const below = new Map<number, number>();
     for (let i = 0; i < PEOPLE; i++) {
       const r = belt.riders[i];
-      if (!r?.verdict) {
+      const there = !!r && lies(r);
+      // the ones that make room shrink away
+      const full = (scale[i] = there ? 1 : damp(scale[i]!, 0, 9, time.dt));
+      if (!r?.scanned || full < 0.01) {
         dummy.position.set(0, -5, 0);
         dummy.scale.setScalar(0.0001);
       } else {
+        const place = below.get(r.step) ?? 0;
+        if (there) below.set(r.step, place + 1);
+        r.height = r.since < 0.1 ? place : damp(r.height, there ? place : r.height, 9, time.dt);
         const k = smoothstep(r.since / FLIGHT, 0, 1);
         dummy.position.set(
           lerp(STAGE.x + ARCH, stepX(r.step), k),
@@ -143,8 +157,10 @@ function Cubes() {
           lerp(STAGE.belt, STAGE.stacks, k),
         );
         dummy.rotation.set((1 - k) * 5, (1 - k) * 4, 0);
-        dummy.scale.setScalar(s * 0.92);
-        mesh.setColorAt(i, r.high ? CUBE_HIGH : CUBE_LOW);
+        // a little jump when the call is made
+        const pop = r.verdict ? Math.max(0, 0.3 - (r.since - DECIDE)) : 0;
+        dummy.scale.setScalar(s * 0.92 * full * (1 + pop));
+        mesh.setColorAt(i, !r.verdict ? CUBE_OPEN : r.high ? CUBE_HIGH : CUBE_LOW);
       }
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -268,6 +284,7 @@ function Scale() {
       </group>
       <ScaleText half={half} />
       <Sides on={stage !== 'off'} half={half} />
+      <RivalLine />
     </group>
   );
 }
@@ -293,6 +310,44 @@ function ScaleText({ half }: { half: number }) {
       {text(-half, 'less likely to earn a lot', 'left')}
       {text(half, 'more likely', 'right')}
     </>
+  );
+}
+
+/** The other bank's line, thinner and in its own colour. */
+function RivalLine() {
+  const ref = useRef<Group>(null);
+  useFrame(() => {
+    const g = ref.current;
+    if (!g) return;
+    const { stage, round, rival } = useScan.getState();
+    g.visible = stage !== 'off' && round > 0;
+    const x = stepX(rival) - 0.35 * size.k;
+    g.position.x = damp(g.position.x || x, x, 7, time.dt);
+  });
+  return (
+    <group ref={ref} position={[0, 0, STAGE.stacks - 0.9]} visible={false}>
+      <mesh position={[0, 0.75, 0]}>
+        <boxGeometry args={[0.08, 1.5, 0.08]} />
+        <meshBasicMaterial color={RIVAL} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0.05, 1.6]}>
+        <boxGeometry args={[0.08, 0.04, 3.2]} />
+        <meshBasicMaterial color={RIVAL} toneMapped={false} />
+      </mesh>
+      <Upright position={[0, 1.75, 0]}>
+        <Text
+          font={FONT_MONO}
+          fontSize={0.4}
+          color={RIVAL}
+          anchorX="center"
+          anchorY="middle"
+          outlineWidth={0.04}
+          outlineColor={COLORS.ground}
+        >
+          other bank
+        </Text>
+      </Upright>
+    </group>
   );
 }
 
@@ -336,7 +391,7 @@ const WORDS = {
 } as const;
 const KINDS = ['found', 'wasted', 'missed'] as const;
 
-/** What a call was worth, rising above the arch. */
+/** What a call was worth, rising above the cube. */
 function Notes() {
   const groups = useRef<(Group | null)[]>([]);
   useFrame(() => {
@@ -347,7 +402,7 @@ function Notes() {
       const g = groups.current[KINDS.indexOf(n.kind) * 3 + slot];
       if (slot > 2 || !g) continue;
       g.visible = true;
-      g.position.set(STAGE.x + ARCH + 1.6, 3.6 + n.age * 1.4, STAGE.belt + 0.6);
+      g.position.set(stepX(n.step) - 0.3, 1.5 + n.age * 1.2, STAGE.stacks + 0.4);
     }
   });
   return Array.from({ length: 9 }, (_, i) => {

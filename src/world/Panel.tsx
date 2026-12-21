@@ -47,7 +47,7 @@ export function LeaveButton({ children }: { children: ReactNode }) {
 }
 
 /** The next visit continues beside the ring, not in the middle of the challenge. */
-export function CaseStudy({ project }: { project: WorldProject }) {
+export function CaseStudy({ project, quiet = false }: { project: WorldProject; quiet?: boolean }) {
   const go = () => {
     const challenge = challengeOf(useChallenge.getState().active);
     leaveChallenge();
@@ -55,7 +55,7 @@ export function CaseStudy({ project }: { project: WorldProject }) {
     markLeavingForProject();
   };
   return (
-    <a className="hud__start" href={project.href} data-astro-reload onClick={go}>
+    <a className={quiet ? 'hud__btn' : 'hud__start'} href={project.href} data-astro-reload onClick={go}>
       Open the case study
     </a>
   );

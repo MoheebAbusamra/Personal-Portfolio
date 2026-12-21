@@ -1,7 +1,7 @@
 /** The card at the end: what the visitor reached beside the real results, to keep, and a way to write. */
 import { SIGNATURE } from '@/components/ui/signature';
 import { profile } from '@/data/site';
-import { MISS, TEST, TEST_POINTS } from '@/lib/cutoff';
+import { TEST_POINTS } from '@/lib/cutoff';
 import { COLORS } from './config';
 import { keepPlaying, skipToCard, useEnding } from './ending';
 import { Panel } from './Panel';
@@ -28,13 +28,13 @@ function rowsFor(results: Results, projects: WorldProject[]): Row[] {
     },
     {
       what: 'Who gets the call?',
-      you: tables ? `${number(TEST.high * MISS - tables.cost)} points` : 'not played',
-      real: `the model makes ${number(TEST_POINTS)}`,
+      you: tables ? `${tables.you} to ${tables.rival} points` : 'not played',
+      real: `the model made ${number(TEST_POINTS)}`,
     },
     {
       what: 'Break my booking',
-      you: products ? `${products.broke} copies of one request` : 'not played',
-      real: 'OfficeOurs keeps only one',
+      you: products ? `${products.you} to ${products.rival} points` : 'not played',
+      real: 'OfficeOurs allows no copies',
     },
   ];
 }

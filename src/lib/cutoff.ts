@@ -25,7 +25,7 @@ export function below(x: number): number {
 }
 
 /** The other way around, close enough by halving. */
-function quantile(p: number): number {
+export function quantile(p: number): number {
   let low = -5;
   let high = 5;
   for (let i = 0; i < 40; i++) {

@@ -22,10 +22,10 @@ const PLAN = 3;
 export interface Results {
   /** Rounds won against the delivery robot. */
   robots?: { won: number; rounds: number };
-  /** The cutoff they chose, and what its mistakes cost on the real number of people. */
-  tables?: { cutoff: number; cost: number };
-  /** Copies of one request on the simple page, and presses against the real rule. */
-  products?: { broke: number; sent: number };
+  /** Points against the other bank. */
+  tables?: { you: number; rival: number };
+  /** Slots booked, and those of the better one of the other two students. */
+  products?: { you: number; rival: number };
 }
 
 export interface Progress {
@@ -54,7 +54,7 @@ const isNumber = (n: unknown): n is number => typeof n === 'number' && Number.is
 /** Only complete results with real numbers count. */
 function readResults(raw: unknown): Results {
   const from = (raw ?? {}) as Record<PairId, Record<string, unknown> | undefined>;
-  const shape = { robots: ['won', 'rounds'], tables: ['cutoff', 'cost'], products: ['broke', 'sent'] };
+  const shape = { robots: ['won', 'rounds'], tables: ['you', 'rival'], products: ['you', 'rival'] };
   const good = Object.entries(shape).filter(([zone, keys]) =>
     keys.every((k) => isNumber(from[zone as PairId]?.[k])),
   );

@@ -1,17 +1,15 @@
 /** The scanner's panels and its running count. */
 import { useEffect } from 'react';
-import { cutoffAt, MISS, NOBODY, onTest, TEST, TEST_POINTS } from '@/lib/cutoff';
+import { MISS, NOBODY, TEST, TEST_POINTS } from '@/lib/cutoff';
 import { CaseStudy, LeaveButton, Panel } from '../Panel';
 import type { WorldProject } from '../types';
-import { HIGH, PEOPLE, scanAgain, startRound, useScan } from './scan';
+import { PEOPLE, ROUNDS, scanAgain, startRound, useScan } from './scan';
 
-const percent = (k: number) => `${Math.round(k * 100)}%`;
 const number = (n: number) => n.toLocaleString('en-US').replace('-', '−');
-const points = (n: number) => `${number(n)} ${Math.abs(n) === 1 ? 'point' : 'points'}`;
 const Leave = () => <LeaveButton>Leave</LeaveButton>;
 
 export function ScanHud({ census }: { census: WorldProject | undefined }) {
-  const { stage, round, practice, note } = useScan();
+  const { stage, round, note } = useScan();
 
   // Enter or E presses the panel's main button
   useEffect(() => {
@@ -55,16 +53,18 @@ export function ScanHud({ census }: { census: WorldProject | undefined }) {
         </Panel>
       )}
 
-      {stage === 'brief' && round === 1 && (
-        <Panel aside kicker={`practice done, ${points(practice)}`} title={`Now ${PEOPLE} people.`}>
+      {stage === 'brief' && round > 0 && (
+        <Panel aside kicker={`${PEOPLE} people in ${ROUNDS} groups`} title="Beat the other bank.">
           <p>
-            Only {HIGH} of them earn a lot. Watch where the gold cubes land and move your line whenever you
-            like. Make as many points as you can.
+            It calls the same people with a line of its own, the red one. The model guesses too high for one
+            group and too low for the next, so keep moving your line to where the gold lands. The other bank
+            always notices late.
           </p>
           <Rules />
+          <p className="race__small">The most points win.</p>
           <div className="race__actions">
             <button type="button" className="hud__start" onClick={startRound} autoFocus>
-              Start the belt
+              Start
             </button>
             <Leave />
           </div>
@@ -89,54 +89,58 @@ function Rules() {
   );
 }
 
+function verdict(you: number, rival: number) {
+  if (you > rival) return `You won, ${number(you)} to ${number(rival)}.`;
+  if (you < rival) return `The other bank won, ${number(rival)} to ${number(you)}.`;
+  return `A draw, ${number(you)} each.`;
+}
+
+const ABOUT = ['as in the practice', 'guessed too high', 'guessed too low', 'the surprise'];
+
 function End({ census }: { census: WorldProject | undefined }) {
-  const { result, best, cutoff } = useScan();
-  if (!result || !best) return null;
-  const rows = [
-    { who: 'call nobody', right: 1 - HIGH / PEOPLE, points: 0 },
-    { who: 'call everyone', right: HIGH / PEOPLE, points: HIGH * MISS - (PEOPLE - HIGH) },
-    { who: 'you', right: result.accuracy, points: result.points },
-    { who: 'the best single line', right: best.accuracy, points: best.points },
-  ];
+  const { points, groups } = useScan();
+  const won = points.you > points.rival;
   return (
     <Panel
       wide
-      kicker={`you reached ${result.found} of ${HIGH} high earners`}
-      title={`You made ${points(result.points)}.`}
+      kicker={won ? 'your line moved first' : 'the other bank was closer'}
+      title={verdict(points.you, points.rival)}
     >
       <table className="race__table">
         <thead>
           <tr>
-            <th scope="col">with these {PEOPLE} people</th>
-            <th scope="col">right decisions</th>
-            <th scope="col">points</th>
+            <th scope="col">group</th>
+            <th scope="col">you</th>
+            <th scope="col">other bank</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.who}>
-              <th scope="row">{r.who}</th>
-              <td>{percent(r.right)}</td>
-              <td data-won={r.who === 'you'}>{number(r.points)}</td>
+          {groups.map((g, i) => (
+            <tr key={ABOUT[i]}>
+              <th scope="row">
+                {i + 1}, {ABOUT[i]}
+              </th>
+              <td data-won={g.you > g.rival}>{number(g.you)}</td>
+              <td data-won={g.rival > g.you}>{number(g.rival)}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <p>
-        <strong>What it means:</strong> calling nobody is right {percent(1 - HIGH / PEOPLE)} of the time and
-        makes nothing. So being right often is the wrong goal. Moheeb chose the model by what its calls are
-        worth.
+        <strong>What it means:</strong> a model gives a guess, and somebody still has to choose where to act
+        on it. The best line moves when the people change.
       </p>
       <p className="race__small">
-        On the project’s {number(TEST.people)} test people your last line would make about{' '}
-        {number(onTest(cutoffAt(cutoff)).points)} points, calling nobody {number(NOBODY.points)}, and Moheeb’s
-        model made {number(TEST_POINTS)}. The people on the belt are made up to match it.
+        This contest is made up. In Moheeb’s project the line was chosen the same way, by what the calls are
+        worth: {number(TEST_POINTS)} points on {number(TEST.people)} test people. Calling nobody would be
+        right {Math.round(NOBODY.accuracy * 100)}% of the time and make 0.
       </p>
       <div className="race__actions">
-        {census && <CaseStudy project={census} />}
-        <button type="button" className="hud__btn" onClick={scanAgain}>
+        {won && census && <CaseStudy project={census} />}
+        <button type="button" className={won ? 'hud__btn' : 'hud__start'} onClick={scanAgain}>
           Play again
         </button>
+        {!won && census && <CaseStudy project={census} quiet />}
         <Leave />
       </div>
     </Panel>
@@ -144,27 +148,30 @@ function End({ census }: { census: WorldProject | undefined }) {
 }
 
 function Count() {
-  const { round, scanned, found, missed, wasted } = useScan();
-  const made = found * MISS - wasted;
+  const { round, group, points, done } = useScan();
   return (
-    <div className="race__clock scan__clock">
+    <div className="race__clock race__clock--low">
       <dl className="race__times">
         <div>
-          <dt>points</dt>
-          <dd>{number(made)}</dd>
+          <dt>you</dt>
+          <dd>{number(points.you)}</dd>
         </div>
-        <div>
-          <dt>gold reached</dt>
-          <dd>
-            {found} of {found + missed}
-          </dd>
-        </div>
+        {round > 0 && (
+          <div data-who="rival">
+            <dt>other bank</dt>
+            <dd>{number(points.rival)}</dd>
+          </div>
+        )}
       </dl>
       <ul className="scan__key">
         <li data-kind="high">earns a lot</li>
         <li data-kind="low">doesn’t</li>
       </ul>
-      {round > 0 && <p className="race__small">{PEOPLE - scanned} people left</p>}
+      {round > 0 && (
+        <p className="race__small">
+          group {group + 1} of {ROUNDS}, {PEOPLE - done} people left
+        </p>
+      )}
       <Leave />
     </div>
   );
