@@ -13,13 +13,22 @@ export const COLORS = {
   orange: '#ff7a45',
 } as const;
 
+/** A problem guarding a zone. Code bugs look like bugs, the rest like warning signs. */
+export interface Problem {
+  label: string;
+  kind: 'bug' | 'issue';
+}
+
 export interface ZoneConfig {
   id: PairId;
+  /** Plain name, readable before the zone opens. */
   name: string;
+  /** What is inside, in a few words. */
+  about: string;
   /** Centre of the zone platform on the ground plane. */
   position: [x: number, z: number];
   /** Problems the visitor shoots to open the zone. */
-  targets: string[];
+  targets: Problem[];
 }
 
 export const ZONE_RADIUS = 8;
@@ -27,21 +36,36 @@ export const ZONE_RADIUS = 8;
 export const ZONES: readonly ZoneConfig[] = [
   {
     id: 'tables',
-    name: 'Observatory',
+    name: 'Data Science Lab',
+    about: 'models that learn from tables',
     position: [-21, -16],
-    targets: ['outlier', 'null value', 'data leak'],
+    targets: [
+      { label: 'outlier', kind: 'issue' },
+      { label: 'null value', kind: 'bug' },
+      { label: 'data leak', kind: 'bug' },
+    ],
   },
   {
     id: 'products',
-    name: 'Workshop',
+    name: 'Product Studio',
+    about: 'full stack apps people book',
     position: [21, -16],
-    targets: ['bug', 'race condition', 'merge conflict'],
+    targets: [
+      { label: 'bug', kind: 'bug' },
+      { label: 'race condition', kind: 'bug' },
+      { label: 'no-show', kind: 'issue' },
+    ],
   },
   {
     id: 'robots',
     name: 'Robotics Bay',
+    about: 'robots that learn to move',
     position: [0, 24],
-    targets: ['collision', 'nan reward', 'overfit'],
+    targets: [
+      { label: 'collision', kind: 'issue' },
+      { label: 'nan reward', kind: 'bug' },
+      { label: 'overfit', kind: 'issue' },
+    ],
   },
 ];
 
@@ -55,6 +79,11 @@ export const PLAYER = {
   range: 45,
   /** Height of the blaster above the ground, where shots start. */
   muzzleHeight: 1.45,
+  /** Car form: faster, no blaster. */
+  carSpeed: 12,
+  carSprint: 17,
+  /** Seconds to transform either way. */
+  transformTime: 0.7,
 };
 
 export const CAMERA = {

@@ -1,14 +1,16 @@
 /**
- * A project zone: a round platform walled in on all sides but one gate. Three
- * floating "problems" guard the gate. Shoot them all and the gate drops,
- * opening the two project pedestals inside.
+ * A project zone: a round platform walled in on all sides but one gate. A sign
+ * outside names the zone and its two projects, so a visitor knows what is
+ * inside before it opens. Three floating "problems" guard the gate. Shoot them
+ * all and the gate drops, opening the two project displays inside.
  */
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Edges, Text } from '@react-three/drei';
 import { BallCollider, CuboidCollider, RigidBody } from '@react-three/rapier';
 import type { Group } from 'three';
-import { COLORS, ZONE_RADIUS, type ZoneConfig } from './config';
+import { COLORS, ZONE_RADIUS, type Problem, type ZoneConfig } from './config';
+import { BugModel, IssueModel, ProjectProp } from './Props';
 import { FONT_DISPLAY, FONT_MONO } from './fonts';
 import { targetId, useGame } from './store';
 import type { BodyTag, WorldProject } from './types';
@@ -53,7 +55,7 @@ export function Zone({
     [angle, zone.position],
   );
 
-  const labelAt = along(zone.position, angle, ZONE_RADIUS + 1.8);
+  const labelAt = along(zone.position, angle, ZONE_RADIUS + 2.2);
 
   return (
     <group>
@@ -67,30 +69,51 @@ export function Zone({
         <meshBasicMaterial color={COLORS.cyan} />
       </mesh>
 
-      {/* zone label on the ground in front of the gate. The camera never turns, so text faces it. */}
-      <Text
-        font={FONT_DISPLAY}
-        position={[labelAt[0], 0.05, labelAt[1]]}
-        rotation-x={-Math.PI / 2}
-        fontSize={0.9}
-        color={COLORS.ink}
-        anchorX="center"
-        anchorY="bottom"
-        letterSpacing={0.04}
-      >
-        {`ZONE 0${index + 1}  ${zone.name.toUpperCase()}`}
-      </Text>
-      <Text
-        font={FONT_MONO}
-        position={[labelAt[0], 0.05, labelAt[1] + 0.25]}
-        rotation-x={-Math.PI / 2}
-        fontSize={0.38}
-        color={open ? COLORS.cyan : COLORS.orange}
-        anchorX="center"
-        anchorY="top"
-      >
-        {open ? 'status: open' : `status: locked, clear ${zone.targets.length} problems`}
-      </Text>
+      {/* sign on the ground in front of the gate. The camera never turns, so text faces it. */}
+      <group position={[labelAt[0], 0.05, labelAt[1]]} rotation-x={-Math.PI / 2}>
+        <Text
+          font={FONT_MONO}
+          position={[0, 1.4, 0]}
+          fontSize={0.34}
+          color={COLORS.muted}
+          anchorX="center"
+          anchorY="bottom"
+        >
+          {`ZONE 0${index + 1} / ${zone.about}`}
+        </Text>
+        <Text
+          font={FONT_DISPLAY}
+          position={[0, 0.25, 0]}
+          fontSize={0.95}
+          color={COLORS.ink}
+          anchorX="center"
+          anchorY="bottom"
+          letterSpacing={0.03}
+        >
+          {zone.name.toUpperCase()}
+        </Text>
+        <Text
+          font={FONT_MONO}
+          position={[0, 0.05, 0]}
+          fontSize={0.34}
+          color={COLORS.cyan}
+          anchorX="center"
+          anchorY="top"
+          textAlign="center"
+        >
+          {projects.map((p) => p.title).join('   +   ')}
+        </Text>
+        <Text
+          font={FONT_MONO}
+          position={[0, -0.55, 0]}
+          fontSize={0.32}
+          color={open ? COLORS.cyan : COLORS.orange}
+          anchorX="center"
+          anchorY="top"
+        >
+          {open ? 'open: walk in' : `locked: shoot the ${zone.targets.length} problems to open`}
+        </Text>
+      </group>
 
       {/* walls, with the gate segment facing the hub */}
       {walls.map((w, i) =>
@@ -111,9 +134,9 @@ export function Zone({
         ),
       )}
 
-      {zone.targets.map((label, i) => {
-        const [tx, tz] = along(zone.position, angle, ZONE_RADIUS + 4.5, (i - 1) * 3.2);
-        return <Target key={label} id={targetId(zone.id, i)} label={label} position={[tx, tz]} />;
+      {zone.targets.map((problem, i) => {
+        const [tx, tz] = along(zone.position, angle, ZONE_RADIUS + 5.2, (i - 1) * 3.4);
+        return <Target key={problem.label} id={targetId(zone.id, i)} problem={problem} position={[tx, tz]} />;
       })}
 
       {projects.map((project, i) => {
@@ -124,7 +147,7 @@ export function Zone({
   );
 }
 
-function Target({ id, label, position }: { id: string; label: string; position: [number, number] }) {
+function Target({ id, problem, position }: { id: string; problem: Problem; position: [number, number] }) {
   const destroyed = useGame((s) => s.destroyed.has(id));
   const spinner = useRef<Group>(null);
   const tag = useMemo<BodyTag>(() => ({ kind: 'target', id }), [id]);
@@ -134,34 +157,34 @@ function Target({ id, label, position }: { id: string; label: string; position: 
     const g = spinner.current;
     if (!g) return;
     const t = state.clock.elapsedTime + seed;
-    g.rotation.y = t * 1.4;
-    g.rotation.x = Math.sin(t * 0.8) * 0.3;
-    g.position.y = Math.sin(t * 1.6) * 0.15;
+    if (problem.kind === 'bug') {
+      // bugs scuttle in a small circle
+      g.rotation.y = t * 1.2;
+      g.position.set(Math.sin(t * 1.2) * 0.25, Math.sin(t * 6) * 0.04, Math.cos(t * 1.2) * 0.25);
+    } else {
+      // warning signs swing like they hang on a hook
+      g.rotation.y = Math.sin(t * 0.9) * 0.6;
+      g.position.y = Math.sin(t * 1.6) * 0.12;
+    }
   });
 
   if (destroyed) return null;
 
   return (
     <RigidBody type="fixed" colliders={false} position={[position[0], 1.45, position[1]]} userData={tag}>
-      <BallCollider args={[0.75]} />
-      <group ref={spinner}>
-        <mesh>
-          <octahedronGeometry args={[0.6, 0]} />
-          <meshStandardMaterial color="#3a1608" emissive={COLORS.orange} emissiveIntensity={0.35} />
-          <Edges color={COLORS.orange} />
-        </mesh>
-      </group>
+      <BallCollider args={[0.8]} />
+      <group ref={spinner}>{problem.kind === 'bug' ? <BugModel /> : <IssueModel />}</group>
       <Text
         font={FONT_MONO}
-        position={[0, 1.25, 0]}
+        position={[0, 1.2, 0]}
         fontSize={0.36}
-        color={COLORS.orange}
+        color={problem.kind === 'bug' ? '#ff6b5e' : '#facc15'}
         anchorX="center"
         anchorY="middle"
-        outlineWidth={0.02}
+        outlineWidth={0.03}
         outlineColor={COLORS.ground}
       >
-        {label}
+        {problem.kind === 'bug' ? `bug: ${problem.label}` : problem.label}
       </Text>
     </RigidBody>
   );
@@ -180,23 +203,25 @@ function Pedestal({
 }) {
   const glow = useRef<Group>(null);
   useFrame((state) => {
-    if (glow.current) glow.current.position.y = 3.2 + Math.sin(state.clock.elapsedTime * 1.5) * 0.08;
+    if (glow.current) glow.current.position.y = 3.3 + Math.sin(state.clock.elapsedTime * 1.5) * 0.08;
   });
 
   return (
     <group position={[position[0], 0, position[1]]}>
       <RigidBody type="fixed" colliders={false} rotation={[0, facing, 0]}>
-        <CuboidCollider args={[0.7, 1.1, 0.2]} position={[0, 1.1, 0]} />
-        <mesh position={[0, 1.1, 0]}>
-          <boxGeometry args={[1.4, 2.2, 0.4]} />
-          <meshStandardMaterial color={COLORS.panel} roughness={0.6} metalness={0.2} />
-          <Edges color={open ? COLORS.cyan : COLORS.muted} />
+        <CuboidCollider args={[0.95, 1, 0.95]} position={[0, 1, 0]} />
+        {/* base disc with the project's colour as its rim */}
+        <mesh position={[0, 0.08, 0]}>
+          <cylinderGeometry args={[1.25, 1.35, 0.16, 32]} />
+          <meshStandardMaterial color={COLORS.panel} roughness={0.6} />
         </mesh>
-        {/* accent stripe, lit once the zone opens */}
-        <mesh position={[0, 2.1, 0.21]}>
-          <boxGeometry args={[1.1, 0.06, 0.01]} />
+        <mesh position={[0, 0.17, 0]} rotation-x={-Math.PI / 2}>
+          <ringGeometry args={[1.12, 1.25, 48]} />
           <meshBasicMaterial color={open ? project.accent : COLORS.muted} toneMapped={false} />
         </mesh>
+        <group position={[0, 0.16, 0]}>
+          <ProjectProp id={project.id} />
+        </group>
       </RigidBody>
 
       <group ref={glow}>

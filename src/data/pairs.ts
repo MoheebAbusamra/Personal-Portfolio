@@ -5,12 +5,12 @@
 export const PAIRS = {
   tables: {
     title: 'Learning from tables',
-    titleBlueprint: 'zone_01 / observatory',
+    titleBlueprint: 'zone_01 / data science lab',
     blurb: 'Two models on messy real data. One sorts people, one predicts minutes.',
   },
   products: {
     title: 'Products people book',
-    titleBlueprint: 'zone_02 / workshop',
+    titleBlueprint: 'zone_02 / product studio',
     blurb: 'Two booking platforms. One for university office hours, one for paid expert sessions.',
   },
   robots: {

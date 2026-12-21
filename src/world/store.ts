@@ -19,12 +19,14 @@ interface GameState {
   hits: number;
   nearProject: string | null;
   lastUnlocked: PairId | null;
+  form: 'robot' | 'car';
 
   start: () => void;
   ready: () => void;
   shoot: () => void;
   hitTarget: (id: string) => void;
   setNearProject: (id: string | null) => void;
+  setForm: (form: 'robot' | 'car') => void;
   reset: () => void;
 }
 
@@ -35,6 +37,7 @@ const initial = {
   hits: 0,
   nearProject: null,
   lastUnlocked: null,
+  form: 'robot' as const,
 };
 
 export const useGame = create<GameState>()((set, get) => ({
@@ -67,6 +70,8 @@ export const useGame = create<GameState>()((set, get) => ({
   setNearProject: (id) => {
     if (get().nearProject !== id) set({ nearProject: id });
   },
+
+  setForm: (form) => set({ form }),
 
   reset: () => set({ ...initial, destroyed: new Set(), unlocked: new Set(), phase: 'playing' }),
 }));

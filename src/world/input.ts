@@ -3,7 +3,7 @@
  * more often than React should re-render.
  *
  * Desktop: WASD or arrows to move, Shift to sprint, mouse to aim, click or
- * Space to fire. Touch: left joystick to move, tap anywhere to aim and fire.
+ * Space to fire, Q to transform between robot and car. Touch: left joystick to move, tap anywhere to aim and fire.
  */
 export const input = {
   /** Move intent on the ground plane, each axis in [-1, 1]. */
@@ -13,6 +13,8 @@ export const input = {
   firing: false,
   /** One shot queued by a press, so a click shorter than a frame still fires. */
   fireQueued: false,
+  /** Switch between robot and car, read once by the player. */
+  transformQueued: false,
   /** Pointer position in normalised device coordinates. */
   pointer: { x: 0, y: 0, active: false },
   joystick: { x: 0, z: 0 },
@@ -66,6 +68,8 @@ export function bindKeyboard(onExit: () => void): () => void {
       if (!e.repeat) input.fireQueued = true;
       input.firing = true;
       e.preventDefault();
+    } else if (e.code === 'KeyQ' || e.code === 'KeyT') {
+      if (!e.repeat) input.transformQueued = true;
     } else if (e.code === 'Escape') {
       onExit();
     }

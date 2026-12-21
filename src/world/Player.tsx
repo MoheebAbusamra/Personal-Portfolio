@@ -1,6 +1,8 @@
 /**
  * The player: a kinematic capsule moved by Rapier's character controller,
  * a follow camera, aiming at the pointer on the ground, and hitscan shooting.
+ * Q transforms the robot into a faster car that steers where it drives and
+ * cannot shoot.
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -23,6 +25,7 @@ export interface Interactable {
 
 const GRAVITY = 24;
 const TURN_RATE = 14;
+const CAR_TURN_RATE = 7;
 const REACH = 3.4;
 const MUZZLE = new Vector3(0.42, PLAYER.muzzleHeight, 1.0);
 
@@ -45,8 +48,8 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
   const collider = useRef<Collider>(null);
   const model = useRef<Group>(null);
   const controller = useRef<KinematicCharacterController | null>(null);
-  const anim = useRef<RobotAnim>({ speed: 0, sinceFire: 10 });
-  const state = useRef({ vy: 0, yaw: 0, cooldown: 0 });
+  const anim = useRef<RobotAnim>({ speed: 0, sinceFire: 10, morph: 0 });
+  const state = useRef({ vy: 0, yaw: 0, cooldown: 0, car: false });
   const playing = useGame((s) => s.phase === 'playing');
 
   const tag = useMemo<BodyTag>(() => ({ kind: 'player' }), []);
@@ -73,11 +76,31 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     const s = state.current;
     const pos = rb.translation();
 
-    // ---- movement ----
+    // ---- transform ----
+    if (input.transformQueued) {
+      input.transformQueued = false;
+      if (playing) {
+        s.car = !s.car;
+        useGame.getState().setForm(s.car ? 'car' : 'robot');
+      }
+    }
+    const a = anim.current;
+    const step = dt / PLAYER.transformTime;
+    a.morph = s.car ? Math.min(1, a.morph + step) : Math.max(0, a.morph - step);
+    const morphing = a.morph > 0.02 && a.morph < 0.98;
+    const isCar = a.morph >= 0.98;
+
+    // ---- movement (slowed while the parts move) ----
     move.set(playing ? input.move.x : 0, 0, playing ? input.move.z : 0);
     if (move.lengthSq() > 1) move.normalize();
-    const speed = input.sprint ? PLAYER.sprint : PLAYER.speed;
-    move.multiplyScalar(speed * dt);
+    const speed = isCar
+      ? input.sprint
+        ? PLAYER.carSprint
+        : PLAYER.carSpeed
+      : input.sprint
+        ? PLAYER.sprint
+        : PLAYER.speed;
+    move.multiplyScalar(speed * dt * (morphing ? 0.3 : 1));
     s.vy -= GRAVITY * dt;
     move.y = s.vy * dt;
 
@@ -89,9 +112,10 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     rb.setNextKinematicTranslation(next);
     anim.current.speed = Math.hypot(done.x, done.z) / dt;
 
-    // ---- aim: the pointer on the muzzle-height plane, else the walking direction ----
+    // ---- aim: the pointer on the muzzle-height plane, else the walking direction.
+    // The car always faces where it drives. ----
     let hasAim = false;
-    if (input.pointer.active) {
+    if (input.pointer.active && a.morph < 0.02) {
       ndc.set(input.pointer.x, input.pointer.y);
       raycaster.setFromCamera(ndc, camera);
       hasAim = raycaster.ray.intersectPlane(aimPlane, aimPoint) !== null;
@@ -107,15 +131,17 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       const targetYaw = Math.atan2(aimDir.x, aimDir.z);
       let delta = targetYaw - s.yaw;
       delta = Math.atan2(Math.sin(delta), Math.cos(delta));
-      s.yaw += delta * Math.min(1, dt * TURN_RATE);
+      s.yaw += delta * Math.min(1, dt * (a.morph > 0.5 ? CAR_TURN_RATE : TURN_RATE));
     }
     if (model.current) model.current.rotation.y = s.yaw;
 
     // ---- shooting (hitscan through Rapier) ----
     s.cooldown -= dt;
     anim.current.sinceFire += dt;
-    if (!playing) input.fireQueued = false;
-    if (playing && (input.firing || input.fireQueued) && s.cooldown <= 0) {
+    // the blaster only works in robot form
+    const canFire = playing && a.morph < 0.02;
+    if (!canFire) input.fireQueued = false;
+    if (canFire && (input.firing || input.fireQueued) && s.cooldown <= 0) {
       input.fireQueued = false;
       s.cooldown = PLAYER.fireCooldown;
       anim.current.sinceFire = 0;

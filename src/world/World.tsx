@@ -24,6 +24,9 @@ function hasWebGL() {
 
 const exit = () => window.location.assign('/');
 
+// Dev only: lets automated checks drive the game state from the console.
+if (import.meta.env.DEV) Object.assign(window, { __game: useGame });
+
 export default function World({ projects }: { projects: WorldProject[] }) {
   const [supported] = useState(hasWebGL);
   const playing = useGame((s) => s.phase === 'playing');

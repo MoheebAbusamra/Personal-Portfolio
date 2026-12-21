@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { ZONES } from './config';
-import { setJoystick } from './input';
+import { input, setJoystick } from './input';
 import { useGame } from './store';
 import type { WorldProject } from './types';
 
@@ -16,6 +16,7 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
   const nearId = useGame((s) => s.nearProject);
   const lastUnlocked = useGame((s) => s.lastUnlocked);
   const start = useGame((s) => s.start);
+  const form = useGame((s) => s.form);
 
   const near = projects.find((p) => p.id === nearId) ?? null;
   const allOpen = unlocked.size === ZONES.length;
@@ -84,8 +85,8 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
               Three zones. Nine problems.
             </h1>
             <p className="hud__intro-text">
-              Each zone holds two projects behind a wall. Shoot the problems floating outside it to open the
-              gate, then walk up to a project to read it.
+              Each zone holds two projects behind a wall. Shoot the bugs and problems outside it to open the
+              gate, then walk up to a project to read it. Press Q to turn into a car and drive between zones.
             </p>
             <dl className="hud__keys">
               <div>
@@ -113,6 +114,18 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
                   <kbd>E</kbd>
                 </dd>
               </div>
+              <div>
+                <dt>transform</dt>
+                <dd>
+                  <kbd>Q</kbd>
+                </dd>
+              </div>
+              <div>
+                <dt>sprint</dt>
+                <dd>
+                  <kbd>shift</kbd>
+                </dd>
+              </div>
             </dl>
             <div className="hud__intro-actions">
               <button
@@ -130,6 +143,20 @@ export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: ()
             </div>
           </div>
         </div>
+      )}
+
+      {phase === 'playing' && (
+        <button
+          type="button"
+          className="hud__transform"
+          aria-pressed={form === 'car'}
+          onClick={() => (input.transformQueued = true)}
+        >
+          {form === 'car' ? 'car' : 'robot'}
+          <span className="hud__transform-hint">
+            transform <kbd>Q</kbd>
+          </span>
+        </button>
       )}
 
       {phase === 'playing' && <Joystick />}
