@@ -91,7 +91,6 @@ const squares = Array.from({ length: 64 }, (_, i) => {
             <Dual clean="Football" bp="Football" />
           </h3>
         </header>
-        <!-- PLACEHOLDER: position, team or club to confirm with Moheeb -->
         <svg class="pitch" viewBox="0 0 300 200" role="img" aria-label="A tactics board with a passing move">
           <rect x="6" y="6" width="288" height="188" rx="4"></rect>
           <path d="M150 6 V194"></path>
@@ -111,7 +110,20 @@ const squares = Array.from({ length: 64 }, (_, i) => {
           <path class="pitch__run pitch__run--a" d="M98 58 C 140 30, 190 40, 214 70"></path>
           <path class="pitch__run pitch__run--b" d="M98 142 C 150 170, 230 160, 254 100"></path>
         </svg>
-        <p class="panel__note">I play football. Two runs, one pass, drawn on the board above.</p>
+        <dl class="panel__stats">
+          <div>
+            <dt>Position</dt>
+            <dd>{profile.football.position}</dd>
+          </div>
+          <div>
+            <dt>Role</dt>
+            <dd>{profile.football.role}</dd>
+          </div>
+        </dl>
+        <p class="panel__note">
+          The 6 sits in front of the defence, reads the play and moves the ball on. The runs above start from
+          there.
+        </p>
       </article>
     </div>
   </div>

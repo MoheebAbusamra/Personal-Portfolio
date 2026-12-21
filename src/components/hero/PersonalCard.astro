@@ -9,7 +9,9 @@
  *                 stay put while the card itself flips.
  *   .pcard        the 3D body that tilts with the pointer and flips on drag or click.
  */
+import { Image } from 'astro:assets';
 import Dual from '@/components/ui/Dual.astro';
+import portrait from '@/assets/portrait.jpg';
 import { profile } from '@/data/site';
 import './personal-card.css';
 
@@ -25,27 +27,22 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
     <div class="pcard" data-pcard-body>
       <!-- front -->
       <div class="pcard__face pcard__front" data-face="front">
-        <div class="pcard__photo" data-placeholder="portrait">
-          {profile.photo ? (
-            <img src={profile.photo} alt={`Portrait of ${profile.name}`} width="300" height="464" />
-          ) : (
-            <>
-              <span class="pcard__monogram v-clean" aria-hidden="true">
-                {profile.initials}
-              </span>
-              <svg
-                class="pcard__xbox v-bp"
-                viewBox="0 0 100 155"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path d="M0 0 L100 155 M100 0 L0 155" vector-effect="non-scaling-stroke" />
-              </svg>
-              <span class="pcard__file v-bp" aria-hidden="true">
-                photo.jpg
-              </span>
-            </>
-          )}
+        <div class="pcard__photo">
+          <Image
+            class="pcard__img"
+            src={portrait}
+            alt={`Portrait of ${profile.name}`}
+            widths={[180, 360]}
+            sizes="(max-width: 600px) 30vw, 150px"
+            loading="eager"
+            fetchpriority="high"
+          />
+          <svg class="pcard__xbox v-bp" viewBox="0 0 100 155" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 0 L100 155 M100 0 L0 155" vector-effect="non-scaling-stroke"></path>
+          </svg>
+          <span class="pcard__file v-bp" aria-hidden="true">
+            photo.jpg
+          </span>
         </div>
         <div class="pcard__body">
           <div class="pcard__id">

@@ -187,6 +187,43 @@
 }
 
 /* ---------- mode switch ---------- */
+/* game mode entry: a filled pill, the one loud thing in the nav */
+.play-link {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: var(--pn-inner);
+  padding: 0 16px 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+:root[data-mode='blueprint'] .play-link {
+  font-family: var(--font-mono);
+}
+
+.play-link:hover {
+  transform: translateY(-1px);
+}
+
+.play-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.play-link__icon {
+  width: 0;
+  height: 0;
+  border-block: 5px solid transparent;
+  border-left: 8px solid currentColor;
+}
+
 .mode-switch {
   display: flex;
   flex: none;
@@ -317,6 +354,10 @@
 
   .pill-nav__burger {
     display: flex;
+  }
+
+  .play-link {
+    display: none;
   }
 }
 

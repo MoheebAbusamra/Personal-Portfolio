@@ -17,14 +17,13 @@ export const profile = {
   location: 'Cairo, Egypt',
   github: 'https://github.com/MoheebAbusamra',
   githubHandle: 'MoheebAbusamra',
-  /** PLACEHOLDER: LinkedIn URL not provided yet. */
+  /** LinkedIn is suspended for now (Dec 2026). Add the URL here when it is back. */
   linkedin: null as string | null,
   chessCom: 'https://www.chess.com/member/MoheebbAbusamra',
   chessHandle: 'MoheebbAbusamra',
-  /** PLACEHOLDER: add the PDF to public/ and point this at it. */
-  resumeUrl: null as string | null,
-  /** PLACEHOLDER: real portrait goes in src/assets/portrait.jpg. */
-  photo: null as string | null,
+  /** The full stack resume, served from public/. */
+  resumeUrl: '/Moheeb-Abusamra-Resume.pdf' as string | null,
+  football: { position: 'Midfielder', role: 'The 6' },
   education: {
     school: 'The British University in Egypt',
     degree: 'B.Sc. Computer Science, AI track',

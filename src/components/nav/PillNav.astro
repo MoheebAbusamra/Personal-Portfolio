@@ -41,6 +41,11 @@ const { items = nav } = Astro.props;
       <span class="pill-nav__dot" aria-hidden="true"></span>
     </div>
 
+    <a class="play-link" href="/play" data-astro-reload>
+      <span class="play-link__icon" aria-hidden="true"></span>
+      <Dual clean="Play" bp="./play" />
+    </a>
+
     <button class="mode-switch" type="button" role="switch" aria-checked="false" data-mode-switch>
       <span class="mode-switch__label">
         <Dual clean="Blueprint" bp="blueprint" />
@@ -72,6 +77,11 @@ const { items = nav } = Astro.props;
           </a>
         </li>
       ))}
+      <li>
+        <a class="pill-nav__row" href="/play" data-astro-reload>
+          <Dual clean="Play the game" bp="./play" />
+        </a>
+      </li>
     </ul>
   </div>
 </header>

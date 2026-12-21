@@ -1,0 +1,190 @@
+/**
+ * The HTML layer over the canvas: intro card, zone status, nearby project,
+ * exit, and a touch joystick. Everything here is real DOM, so it stays
+ * keyboard and screen reader friendly.
+ */
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { ZONES } from './config';
+import { setJoystick } from './input';
+import { useGame } from './store';
+import type { WorldProject } from './types';
+
+export function Hud({ projects, onExit }: { projects: WorldProject[]; onExit: () => void }) {
+  const phase = useGame((s) => s.phase);
+  const unlocked = useGame((s) => s.unlocked);
+  const destroyed = useGame((s) => s.destroyed);
+  const nearId = useGame((s) => s.nearProject);
+  const lastUnlocked = useGame((s) => s.lastUnlocked);
+  const start = useGame((s) => s.start);
+
+  const near = projects.find((p) => p.id === nearId) ?? null;
+  const allOpen = unlocked.size === ZONES.length;
+  const lastZone = ZONES.find((z) => z.id === lastUnlocked);
+
+  // E or Enter opens the project in reach
+  useEffect(() => {
+    if (!near) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) window.location.assign(near.href);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [near]);
+
+  return (
+    <div className="hud">
+      <header className="hud__bar">
+        <button type="button" className="hud__btn" onClick={onExit}>
+          exit <kbd>esc</kbd>
+        </button>
+        <ol className="hud__zones" aria-label="Zones">
+          {ZONES.map((zone, i) => {
+            const open = unlocked.has(zone.id);
+            const cleared = zone.targets.filter((_, t) => destroyed.has(`${zone.id}:${t}`)).length;
+            return (
+              <li key={zone.id} className="hud__zone" data-open={open}>
+                <span className="hud__zone-index">0{i + 1}</span>
+                {zone.name.toLowerCase()}
+                <span className="hud__zone-state">{open ? 'open' : `${cleared}/${zone.targets.length}`}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <a className="hud__btn" href="/#work" data-astro-reload>
+          skip the game
+        </a>
+      </header>
+
+      <p className="hud__toast" role="status" aria-live="polite">
+        {phase === 'playing' && lastZone
+          ? allOpen
+            ? 'All three zones are open. Walk up to any project to read it.'
+            : `${lastZone.name} is open.`
+          : ''}
+      </p>
+
+      {near && (
+        <aside className="hud__project" style={{ '--accent': near.accent } as React.CSSProperties}>
+          <p className="hud__project-kicker">in reach</p>
+          <h2 className="hud__project-title">{near.title}</h2>
+          <p className="hud__project-metric">
+            <strong>{near.metric.value}</strong> {near.metric.label}
+          </p>
+          <a className="hud__project-open" href={near.href} data-astro-reload>
+            Open case study <kbd>E</kbd>
+          </a>
+        </aside>
+      )}
+
+      {phase !== 'playing' && (
+        <div className="hud__intro" role="dialog" aria-modal="true" aria-labelledby="hud-intro-title">
+          <div className="hud__intro-card">
+            <p className="hud__intro-kicker">sheet 00 / game mode</p>
+            <h1 id="hud-intro-title" className="hud__intro-title">
+              Three zones. Nine problems.
+            </h1>
+            <p className="hud__intro-text">
+              Each zone holds two projects behind a wall. Shoot the problems floating outside it to open the
+              gate, then walk up to a project to read it.
+            </p>
+            <dl className="hud__keys">
+              <div>
+                <dt>move</dt>
+                <dd>
+                  <kbd>W</kbd>
+                  <kbd>A</kbd>
+                  <kbd>S</kbd>
+                  <kbd>D</kbd>
+                </dd>
+              </div>
+              <div>
+                <dt>aim</dt>
+                <dd>mouse</dd>
+              </div>
+              <div>
+                <dt>fire</dt>
+                <dd>
+                  click or <kbd>space</kbd>
+                </dd>
+              </div>
+              <div>
+                <dt>open</dt>
+                <dd>
+                  <kbd>E</kbd>
+                </dd>
+              </div>
+            </dl>
+            <div className="hud__intro-actions">
+              <button
+                type="button"
+                className="hud__start"
+                disabled={phase === 'loading'}
+                onClick={start}
+                autoFocus
+              >
+                {phase === 'loading' ? 'loading world' : 'Start'}
+              </button>
+              <a className="hud__btn" href="/#work" data-astro-reload>
+                Skip to the work
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {phase === 'playing' && <Joystick />}
+    </div>
+  );
+}
+
+const STICK = 44;
+
+/** Left-thumb joystick, shown on coarse pointers only (CSS). */
+function Joystick() {
+  const knob = useRef<HTMLSpanElement>(null);
+  const origin = useRef<{ x: number; y: number; id: number } | null>(null);
+
+  const moveKnob = (dx: number, dy: number) => {
+    if (knob.current) knob.current.style.transform = `translate(${dx}px, ${dy}px)`;
+  };
+
+  const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const r = e.currentTarget.getBoundingClientRect();
+    origin.current = { x: r.left + r.width / 2, y: r.top + r.height / 2, id: e.pointerId };
+    onMove(e);
+  };
+
+  const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const o = origin.current;
+    if (!o || o.id !== e.pointerId) return;
+    let dx = e.clientX - o.x;
+    let dy = e.clientY - o.y;
+    const len = Math.hypot(dx, dy);
+    if (len > STICK) [dx, dy] = [(dx / len) * STICK, (dy / len) * STICK];
+    moveKnob(dx, dy);
+    setJoystick(dx / STICK, dy / STICK);
+  };
+
+  const onUp = () => {
+    origin.current = null;
+    moveKnob(0, 0);
+    setJoystick(0, 0);
+  };
+
+  useEffect(() => () => setJoystick(0, 0), []);
+
+  return (
+    <div
+      className="hud__stick"
+      aria-hidden="true"
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+    >
+      <span ref={knob} className="hud__stick-knob" />
+    </div>
+  );
+}

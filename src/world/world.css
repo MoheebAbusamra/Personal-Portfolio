@@ -1,0 +1,315 @@
+/* Game mode: full-screen canvas with an HTML HUD on top. Always blueprint. */
+
+.world {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.world__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.world__canvas[data-playing='true'] {
+  cursor: crosshair;
+}
+
+.world--fallback {
+  display: grid;
+  place-items: center;
+  padding: var(--space-m);
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud :where(a, button, [role='dialog']) {
+  pointer-events: auto;
+}
+
+.hud kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.85em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* ---------- top bar ---------- */
+
+.hud__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-s);
+  padding: var(--space-s);
+}
+
+.hud__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.5em 0.9em;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step--1);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.hud__btn:hover,
+.hud__btn:focus-visible {
+  background: var(--line);
+  color: var(--bg);
+}
+
+.hud__zones {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+}
+
+.hud__zone {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.45em 0.8em;
+  border: 1px dashed var(--accent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+}
+
+.hud__zone[data-open='true'] {
+  border: 1px solid var(--line);
+}
+
+.hud__zone-index {
+  color: var(--muted);
+}
+
+.hud__zone-state {
+  color: var(--accent);
+}
+
+.hud__zone[data-open='true'] .hud__zone-state {
+  color: var(--line);
+}
+
+/* ---------- messages ---------- */
+
+.hud__toast {
+  position: absolute;
+  top: 4.5rem;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  color: var(--line);
+  font-size: var(--step-0);
+  text-align: center;
+}
+
+.hud__project {
+  position: absolute;
+  right: var(--space-s);
+  bottom: var(--space-s);
+  width: min(22rem, calc(100% - 2 * var(--space-s)));
+  padding: var(--space-s);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  animation: hud-in 0.25s ease-out;
+}
+
+.hud__project-kicker,
+.hud__intro-kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.hud__project-title {
+  margin: 0.25rem 0 0.5rem;
+  font-family: var(--font-condensed);
+  font-size: var(--step-2);
+  line-height: 1.05;
+}
+
+.hud__project-metric {
+  margin: 0 0 var(--space-s);
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+
+.hud__project-metric strong {
+  color: var(--ink);
+}
+
+.hud__project-open {
+  display: inline-flex;
+  gap: 0.6em;
+  align-items: center;
+  color: var(--line);
+  font-size: var(--step--1);
+}
+
+/* ---------- intro ---------- */
+
+.hud__intro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-m);
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.hud__intro-card {
+  width: min(34rem, 100%);
+  padding: var(--space-m);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: 10px 10px 0 color-mix(in srgb, var(--line) 25%, transparent);
+  animation: hud-in 0.35s ease-out;
+}
+
+.hud__intro-title {
+  margin: 0.5rem 0;
+  font-family: var(--font-condensed);
+  font-size: var(--step-4);
+  line-height: 1;
+}
+
+.hud__intro-text {
+  margin: 0 0 var(--space-s);
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.5;
+}
+
+.hud__keys {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem 1rem;
+  margin: 0 0 var(--space-m);
+  font-size: var(--step--1);
+}
+
+.hud__keys div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px dashed color-mix(in srgb, var(--line) 40%, transparent);
+}
+
+.hud__keys dt {
+  color: var(--muted);
+}
+
+.hud__keys dd {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.hud__intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.hud__start {
+  padding: 0.75em 1.6em;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.hud__start:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.hud__start:focus-visible {
+  outline: 2px solid var(--line);
+  outline-offset: 3px;
+}
+
+/* ---------- touch joystick ---------- */
+
+.hud__stick {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .hud__stick {
+    position: absolute;
+    left: var(--space-m);
+    bottom: var(--space-m);
+    display: grid;
+    place-items: center;
+    width: 120px;
+    height: 120px;
+    border: 1px dashed var(--line);
+    border-radius: 50%;
+    pointer-events: auto;
+    touch-action: none;
+  }
+
+  .hud__stick-knob {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--line) 50%, transparent);
+  }
+}
+
+@media (max-width: 760px) {
+  .hud__zones {
+    display: none;
+  }
+}
+
+@keyframes hud-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud__project,
+  .hud__intro-card {
+    animation: none;
+  }
+}

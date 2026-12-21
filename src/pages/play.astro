@@ -1,0 +1,45 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import World from '@/world/World';
+import type { WorldProject } from '@/world/types';
+
+// Only plain data crosses into the island.
+const projects: WorldProject[] = (await getCollection('projects'))
+  .sort((a, b) => a.data.order - b.data.order)
+  .map(({ id, data }) => ({
+    id,
+    title: data.title,
+    summary: data.summary,
+    pair: data.pair,
+    accent: data.accent,
+    metric: data.metric,
+    href: `/work/${id}`,
+  }));
+---
+
+<Base
+  title="Game mode"
+  description="Walk a robot across a blueprint, clear three zones and open the projects inside."
+  bare
+  forceMode="blueprint"
+>
+  <World client:only="react" projects={projects} />
+  <noscript>
+    <div class="play-noscript">
+      <p>
+        Game mode needs JavaScript. Everything it shows is also on the <a href="/#work">main page</a>.
+      </p>
+    </div>
+  </noscript>
+</Base>
+
+<style>
+  .play-noscript {
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    padding: var(--space-m);
+    text-align: center;
+  }
+</style>
