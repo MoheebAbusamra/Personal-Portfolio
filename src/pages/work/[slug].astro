@@ -3,6 +3,22 @@ import { getCollection, render, type CollectionEntry } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import Dual from '@/components/ui/Dual.astro';
 import { PAIRS } from '@/data/pairs';
+import { CASE_THEMES, themeStyle } from '@/data/case-themes';
+import CensusMotif from '@/components/case/CensusMotif.astro';
+import DeliveryMotif from '@/components/case/DeliveryMotif.astro';
+import FleetMotif from '@/components/case/FleetMotif.astro';
+import OfficeOursMotif from '@/components/case/OfficeOursMotif.astro';
+import OpenBookMotif from '@/components/case/OpenBookMotif.astro';
+import PpoMotif from '@/components/case/PpoMotif.astro';
+
+const MOTIFS = {
+  'census-income': CensusMotif,
+  'delivery-time': DeliveryMotif,
+  officeours: OfficeOursMotif,
+  openbook: OpenBookMotif,
+  'ppo-mujoco': PpoMotif,
+  'factory-fleet': FleetMotif,
+} as const;
 
 export async function getStaticPaths() {
   const projects = (await getCollection('projects')).sort((a, b) =>
@@ -26,10 +42,12 @@ const { project, partner } = Astro.props;
 const { title, summary, metric, stack, links, team, accent, year, pair } = project.data;
 const { Content } = await render(project);
 const pairInfo = PAIRS[pair];
+const theme = CASE_THEMES[project.id];
+const Motif = MOTIFS[project.id as keyof typeof MOTIFS];
 ---
 
-<Base title={title} description={summary}>
-  <article class="case" style={`--p: ${accent}`}>
+<Base title={title} description={summary} theme={theme && { id: project.id, style: themeStyle(theme) }}>
+  <article class="case" style={`--p: ${theme?.accent ?? accent}`}>
     <header class="case__head wrap">
       <a class="case__back" href={`/#${pair}`}>
         <Dual clean={`Back to ${pairInfo.title.toLowerCase()}`} bp="cd .." />
@@ -39,6 +57,12 @@ const pairInfo = PAIRS[pair];
       </p>
       <h1 class="case__title">{title}</h1>
       <p class="case__summary">{summary}</p>
+
+      {Motif && (
+        <div class="case__motif">
+          <Motif />
+        </div>
+      )}
 
       <dl class="case__facts">
         <div class="case__metric">
@@ -118,8 +142,7 @@ const pairInfo = PAIRS[pair];
 
   .case__title {
     font-size: clamp(2.75rem, 1.8rem + 4.5vw, 6rem);
-    font-weight: 800;
-    letter-spacing: -0.04em;
+    letter-spacing: var(--case-track, -0.04em);
     line-height: 0.95;
   }
 
@@ -249,7 +272,6 @@ const pairInfo = PAIRS[pair];
   .prose :global(h2) {
     margin-top: var(--space-xl);
     font-size: var(--step-2);
-    font-weight: 700;
   }
 
   .prose :global(h2:first-child) {
@@ -291,7 +313,6 @@ const pairInfo = PAIRS[pair];
 
   .case__next-title {
     font-family: var(--font-display);
-    font-weight: 800;
     font-size: var(--step-3);
   }
 
@@ -299,44 +320,44 @@ const pairInfo = PAIRS[pair];
     color: var(--ink-muted);
   }
 
-  /* ---------- blueprint ---------- */
-  :root[data-mode='blueprint'] .case__title {
-    font-weight: 700;
-    letter-spacing: 0;
-    text-transform: uppercase;
+  /* ---------- themed pages: the theme decides, not the mode ---------- */
+  .case__title,
+  .case__next-title,
+  .prose :global(h2) {
+    font-weight: var(--case-weight, 800);
+    text-transform: var(--case-case, none);
   }
 
-  :root[data-mode='blueprint'] .case__summary {
-    font-family: var(--font-mono);
-    font-size: var(--step-0);
+  .case__motif {
+    width: 100%;
+    margin-block: var(--space-l) var(--space-s);
   }
 
-  :root[data-mode='blueprint'] .case__metric dd {
-    color: var(--accent);
+  .btn,
+  .case__stack li,
+  .case__next a {
+    border-radius: var(--case-radius, var(--radius-pill));
   }
 
-  :root[data-mode='blueprint'] .btn,
-  :root[data-mode='blueprint'] .case__stack li,
-  :root[data-mode='blueprint'] .case__next a {
-    border-radius: 0;
+  .btn--solid {
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: var(--case-shadow, none);
   }
 
-  :root[data-mode='blueprint'] .btn--solid {
-    background: var(--cyan);
-    color: #0b1b36;
+  .btn--solid:hover {
+    color: var(--on-accent);
   }
 
-  :root[data-mode='blueprint'] .case__stack li {
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--line-soft);
+  .case__next a {
+    background: var(--bg-raised);
   }
 
-  :root[data-mode='blueprint'] .prose :global(h2) {
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-
-  :root[data-mode='blueprint'] .prose :global(p) {
-    font-size: var(--step-0);
+  :global(body[data-case] .pill-nav) {
+    --pn-surface: color-mix(in srgb, var(--bg-raised) 88%, transparent);
+    --pn-edge: var(--line-soft);
+    --pn-fill-bg: var(--ink);
+    --pn-fill-ink: var(--bg);
+    font-family: var(--font-body);
   }
 </style>

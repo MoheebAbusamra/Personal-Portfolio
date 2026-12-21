@@ -6,6 +6,7 @@
  * with a small script, so clean mode ships no React.
  */
 import Dual from '@/components/ui/Dual.astro';
+import { SIGNATURE } from '@/components/ui/signature';
 import { nav, profile } from '@/data/site';
 import './pill-nav.css';
 
@@ -19,13 +20,16 @@ const { items = nav } = Astro.props;
 <header class="site-header">
   <nav class="pill-nav" aria-label="Main" data-pill-nav>
     <a class="pill-nav__logo" href="/" aria-label={`${profile.name}, home`}>
-      <span aria-hidden="true">{profile.initials}</span>
+      <svg class="pill-nav__sig" viewBox={SIGNATURE.viewBox} aria-hidden="true">
+        <path d={SIGNATURE.d} fill="currentColor"></path>
+      </svg>
     </a>
 
     <div class="pill-nav__bar">
+      <span class="pill-nav__mark" aria-hidden="true"></span>
       <ul class="pill-nav__list" role="list">
         {items.map((item) => (
-          <li class="pill-nav__slot">
+          <li class:list={['pill-nav__slot', { 'v-bp': item.technicalOnly }]}>
             <a class="pill-nav__item" href={item.href} data-spy={item.href.split('#')[1]}>
               <span class="pill-nav__fill" aria-hidden="true" />
               <span class="pill-nav__face">
@@ -38,7 +42,6 @@ const { items = nav } = Astro.props;
           </li>
         ))}
       </ul>
-      <span class="pill-nav__dot" aria-hidden="true"></span>
     </div>
 
     <a class="play-link" href="/play" data-astro-reload>
@@ -46,12 +49,21 @@ const { items = nav } = Astro.props;
       <Dual clean="Play" bp="./play" />
     </a>
 
-    <button class="mode-switch" type="button" role="switch" aria-checked="false" data-mode-switch>
-      <span class="mode-switch__label">
-        <Dual clean="Blueprint" bp="blueprint" />
+    <button
+      class="mode-switch"
+      type="button"
+      role="switch"
+      aria-checked="false"
+      aria-label="Technical mode"
+      title="Technical mode adds code details, a playable game, chess and football"
+      data-mode-switch
+    >
+      <span class="mode-switch__thumb" aria-hidden="true"></span>
+      <span class="mode-switch__opt mode-switch__opt--simple" aria-hidden="true">
+        Simple
       </span>
-      <span class="mode-switch__track" aria-hidden="true">
-        <span class="mode-switch__knob"></span>
+      <span class="mode-switch__opt mode-switch__opt--tech" aria-hidden="true">
+        Technical
       </span>
     </button>
 
@@ -71,7 +83,7 @@ const { items = nav } = Astro.props;
   <div class="pill-nav__panel" id="pill-nav-panel" data-pill-panel hidden>
     <ul role="list">
       {items.map((item) => (
-        <li>
+        <li class:list={{ 'v-bp': item.technicalOnly }}>
           <a class="pill-nav__row" href={item.href}>
             <Dual clean={item.label} bp={item.labelBlueprint} />
           </a>

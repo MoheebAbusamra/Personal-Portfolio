@@ -9,7 +9,6 @@
 .pcard-pose {
   position: absolute;
   inset: 0;
-  transform: rotate(-3deg);
   transform-style: preserve-3d;
 }
 
@@ -144,7 +143,8 @@
 
 .pcard__stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 10px;
 }
 

@@ -1,0 +1,139 @@
+---
+/** Delivery Time: an order tracker whose arrival time comes from the model. */
+import '@fontsource-variable/nunito';
+---
+
+<div class="dt" aria-hidden="true">
+  <div class="dt__card">
+    <svg class="dt__map" viewBox="0 0 400 170">
+      <defs>
+        <pattern id="dt-streets" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M0 20 H40 M20 0 V40" stroke="#f3d6c0" stroke-width="6" />
+        </pattern>
+      </defs>
+      <rect width="400" height="170" fill="#fbe9dc" />
+      <rect width="400" height="170" fill="url(#dt-streets)" />
+      <path class="dt__route" d="M60 120 H140 V60 H260 V100 H340" />
+      <circle class="dt__rider" r="9" cx="0" cy="0" />
+      <g transform="translate(60 120)">
+        <circle r="13" fill="#2a1a12" />
+        <path d="M-5 -4 v8 M0 -5 v10 M5 -4 v8" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+      </g>
+      <g transform="translate(340 100)">
+        <circle r="13" fill="#c2410c" />
+        <path d="M-6 2 L0 -5 L6 2 V7 H-6 Z" fill="#fff" />
+      </g>
+    </svg>
+    <div class="dt__eta">
+      <span>Arriving in</span>
+      <strong>24 min</strong>
+      <span class="dt__pm">± 3.86 min, predicted by the model</span>
+    </div>
+    <ol class="dt__steps">
+      <li class="is-done">Ordered</li>
+      <li class="is-done">Preparing</li>
+      <li class="is-now">On the way</li>
+      <li>Delivered</li>
+    </ol>
+  </div>
+</div>
+
+<style>
+  .dt {
+    display: grid;
+    justify-items: center;
+  }
+
+  .dt__card {
+    width: min(100%, 26rem);
+    overflow: hidden;
+    border-radius: 26px;
+    background: #fff;
+    box-shadow: 0 30px 60px -30px rgb(194 65 12 / 0.55);
+    text-align: left;
+  }
+
+  .dt__map {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .dt__route {
+    fill: none;
+    stroke: #c2410c;
+    stroke-width: 4;
+    stroke-dasharray: 2 9;
+    stroke-linecap: round;
+  }
+
+  .dt__rider {
+    fill: #fff;
+    stroke: #c2410c;
+    stroke-width: 4;
+    offset-path: path('M60 120 H140 V60 H260 V100 H340');
+    animation: dt-ride 6s ease-in-out infinite alternate;
+  }
+
+  @keyframes dt-ride {
+    from {
+      offset-distance: 5%;
+    }
+    to {
+      offset-distance: 80%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dt__rider {
+      animation: none;
+      offset-distance: 55%;
+    }
+  }
+
+  .dt__eta {
+    display: grid;
+    padding: 16px 22px 4px;
+    color: #6e5243;
+    font-weight: 700;
+  }
+
+  .dt__eta strong {
+    color: #2a1a12;
+    font-size: 2.4rem;
+    font-weight: 900;
+    line-height: 1.05;
+  }
+
+  .dt__pm {
+    color: #c2410c;
+    font-size: 0.85rem;
+  }
+
+  .dt__steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 0;
+    padding: 14px 22px 22px;
+    list-style: none;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #b59a8a;
+  }
+
+  .dt__steps li {
+    padding-top: 8px;
+    border-top: 4px solid #f3d6c0;
+  }
+
+  .dt__steps .is-done {
+    border-color: #c2410c;
+    color: #6e5243;
+  }
+
+  .dt__steps .is-now {
+    border-image: linear-gradient(90deg, #c2410c 50%, #f3d6c0 50%) 1;
+    color: #2a1a12;
+  }
+</style>

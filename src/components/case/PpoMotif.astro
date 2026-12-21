@@ -1,0 +1,114 @@
+---
+/**
+ * PPO on MuJoCo: a training dashboard over the simulator's checker floor.
+ * The curves are an illustration of the shape of a study, not the real runs.
+ */
+const W = 360;
+const H = 150;
+// smooth learning curves: fast learner, slow learner, unstable run, plateau
+function curve(rate: number, ceil: number, wobble: number, seed: number) {
+  const pts: string[] = [];
+  for (let i = 0; i <= 60; i++) {
+    const t = i / 60;
+    const y = ceil * (1 - Math.exp(-rate * t)) + wobble * Math.sin(i * 0.9 + seed) * t;
+    pts.push(`${(t * W).toFixed(1)},${(H - y * H).toFixed(1)}`);
+  }
+  return pts.join(' ');
+}
+const lines = [
+  { pts: curve(4.2, 0.86, 0.03, 1), color: '#ff8f3f' },
+  { pts: curve(2.1, 0.7, 0.025, 2), color: '#8b5cf6' },
+  { pts: curve(3, 0.55, 0.07, 3), color: '#38bdf8' },
+  { pts: curve(6, 0.32, 0.02, 4), color: '#94a3b8' },
+];
+---
+
+<div class="ppo" aria-hidden="true">
+  <div class="ppo__panel">
+    <div class="ppo__tabs">
+      <span class="is-on">SCALARS</span>
+      <span>episode_reward/mean</span>
+      <span class="ppo__run">96 runs</span>
+    </div>
+    <svg viewBox={`-8 -8 ${W + 16} ${H + 16}`} class="ppo__chart">
+      {[0.25, 0.5, 0.75].map((g) => (
+        <line x1="0" x2={W} y1={H * g} y2={H * g} class="ppo__grid" />
+      ))}
+      {lines.map((l) => (
+        <polyline points={l.pts} stroke={l.color} />
+      ))}
+    </svg>
+    <p class="ppo__note">illustration · 4 environments × 3 seeds × 8 settings</p>
+  </div>
+  <div class="ppo__floor"></div>
+</div>
+
+<style>
+  .ppo {
+    display: grid;
+    justify-items: center;
+    width: min(100%, 40rem);
+    margin-inline: auto;
+  }
+
+  .ppo__panel {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid rgb(230 237 247 / 0.14);
+    border-radius: 4px;
+    background: #161b25;
+    font-family: 'IBM Plex Mono', monospace;
+    text-align: left;
+  }
+
+  .ppo__tabs {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 10px;
+    font-size: 0.72rem;
+    color: #93a1b8;
+  }
+
+  .ppo__tabs .is-on {
+    color: #ff8f3f;
+    border-bottom: 2px solid #ff8f3f;
+  }
+
+  .ppo__run {
+    margin-left: auto;
+  }
+
+  .ppo__chart {
+    width: 100%;
+    height: auto;
+  }
+
+  .ppo__chart polyline {
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+  }
+
+  .ppo__grid {
+    stroke: rgb(230 237 247 / 0.08);
+  }
+
+  .ppo__note {
+    margin-top: 6px;
+    font-size: 0.68rem;
+    color: #5f6d84;
+  }
+
+  /* MuJoCo's blue checker floor in perspective */
+  .ppo__floor {
+    width: 130%;
+    height: 120px;
+    margin-top: -30px;
+    background: repeating-conic-gradient(#2b3a55 0 25%, #1f2b42 0 50%) 0 0 / 48px 48px;
+    transform: perspective(300px) rotateX(55deg);
+    transform-origin: top;
+    mask: linear-gradient(to bottom, #000 30%, transparent);
+  }
+</style>

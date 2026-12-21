@@ -27,7 +27,6 @@ export const profile = {
     school: 'The British University in Egypt',
     degree: 'B.Sc. Computer Science, AI track',
     gpa: '4.0 / 4.0',
-    rank: '1st in class',
     years: '2023 to 2027',
   },
   stack: ['Python', 'TypeScript', 'React', 'PyTorch', 'scikit-learn', 'PostgreSQL', 'AWS', 'Three.js'],
@@ -69,11 +68,13 @@ export interface NavItem {
   label: string;
   labelBlueprint: string;
   href: string;
+  /** Shown in technical mode only. */
+  technicalOnly?: boolean;
 }
 
 export const nav: readonly NavItem[] = [
   { label: 'Work', labelBlueprint: 'work/', href: '/#work' },
   { label: 'Experience', labelBlueprint: 'log/', href: '/#experience' },
-  { label: 'Off the clock', labelBlueprint: 'chess+soccer/', href: '/#beyond' },
+  { label: 'Off the clock', labelBlueprint: 'chess+soccer/', href: '/#beyond', technicalOnly: true },
   { label: 'Contact', labelBlueprint: 'contact/', href: '/#contact' },
 ];

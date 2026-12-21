@@ -1,0 +1,159 @@
+---
+/** Census Income: a filled-in census form, and the 1 in 12 the model looks for. */
+import '@fontsource/courier-prime/400.css';
+import '@fontsource/courier-prime/700.css';
+
+const people = Array.from({ length: 12 }, (_, i) => i === 7);
+---
+
+<div class="cf" aria-hidden="true">
+  <div class="cf__form">
+    <div class="cf__top">
+      <span>FORM CPS-94</span>
+      <span>ADULT INCOME</span>
+      <span>SHEET 1 OF 1</span>
+    </div>
+    <div class="cf__row">
+      <label>
+        1. Age<b>42</b>
+      </label>
+      <label>
+        2. Education<b>Masters</b>
+      </label>
+      <label>
+        3. Hours per week<b>50</b>
+      </label>
+    </div>
+    <div class="cf__row">
+      <label>
+        4. Occupation<b>Exec-managerial</b>
+      </label>
+      <label>
+        5. Capital gain<b>15,024</b>
+      </label>
+    </div>
+    <div class="cf__check">
+      <span>6. Income over $50K</span>
+      <span class="cf__box">&nbsp;</span> No
+      <span class="cf__box cf__box--on">X</span> Yes
+      <span class="cf__stamp">MODEL: FLAG</span>
+    </div>
+  </div>
+  <div class="cf__people">
+    {people.map((hit) => (
+      <svg viewBox="0 0 20 32" class:list={['cf__p', { 'cf__p--hit': hit }]}>
+        <circle cx="10" cy="6" r="5" />
+        <path d="M2 31 V19 a8 8 0 0 1 16 0 V31 z" />
+      </svg>
+    ))}
+    <span class="cf__caption">1 in 12 earns over $50K</span>
+  </div>
+</div>
+
+<style>
+  .cf {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-m);
+    font-family: 'Courier Prime', monospace;
+  }
+
+  .cf__form {
+    width: min(100%, 38rem);
+    border: 2px solid var(--ink);
+    outline: 1px solid var(--ink);
+    outline-offset: 3px;
+    background: var(--bg-raised);
+    text-align: left;
+  }
+
+  .cf__top {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+  }
+
+  .cf__row {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    border-top: 1px solid var(--ink);
+  }
+
+  .cf__row label {
+    display: grid;
+    gap: 2px;
+    padding: 8px 12px;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .cf__row label + label {
+    border-left: 1px solid var(--ink);
+  }
+
+  .cf__row b {
+    color: #1d4ed8;
+    font-size: 1.05rem;
+    text-transform: none;
+  }
+
+  .cf__check {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--ink);
+    font-size: 0.85rem;
+  }
+
+  .cf__box {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--ink);
+    color: #1d4ed8;
+    font-weight: 700;
+  }
+
+  .cf__stamp {
+    margin-left: auto;
+    padding: 2px 8px;
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+    rotate: -6deg;
+  }
+
+  .cf__people {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .cf__p {
+    width: 20px;
+    fill: color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+
+  .cf__p--hit {
+    fill: var(--accent);
+  }
+
+  .cf__caption {
+    flex-basis: 100%;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--ink-muted);
+  }
+</style>

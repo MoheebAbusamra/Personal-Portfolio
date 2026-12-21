@@ -14,6 +14,8 @@ interface Props {
   noindex?: boolean;
   /** Pin a mode and ignore the visitor's stored choice (error pages are always blueprint). */
   forceMode?: 'clean' | 'blueprint';
+  /** A case study's own theme: CSS custom properties set on <body>, and its id. */
+  theme?: { id: string; style: string } | undefined;
 }
 
 const {
@@ -22,6 +24,7 @@ const {
   bare = false,
   noindex = false,
   forceMode,
+  theme,
 } = Astro.props;
 
 const pageTitle = title ? `${title} · ${profile.name}` : `${profile.name} · AI engineer`;
@@ -39,7 +42,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#cfe4f4" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -47,7 +50,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     {noindex && <meta name="robots" content="noindex" />}
     <ClientRouter fallback="swap" />
   </head>
-  <body>
+  <body style={theme?.style} data-case={theme?.id}>
     <a class="skip-link" href="#main">
       Skip to content
     </a>

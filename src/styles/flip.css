@@ -19,11 +19,11 @@
 }
 
 .flip-board[data-cover='clean'] .flip-tile.is-light {
-  background-color: #ffffff;
+  background-color: var(--tile-clean-a, #cfe4f4);
 }
 
 .flip-board[data-cover='clean'] .flip-tile.is-dark {
-  background-color: #f1f2f4;
+  background-color: var(--tile-clean-b, #fde49e);
 }
 
 .flip-board[data-cover='blueprint'] .flip-tile {

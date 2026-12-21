@@ -5,8 +5,8 @@
  * drawing with its real measurements.
  *
  * Layers:
- *   .pcard-pose   the resting -3deg tilt. Leader line anchors live here, so they
- *                 stay put while the card itself flips.
+ *   .pcard-pose   holds the leader line anchors, so they stay put while the
+ *                 card itself flips.
  *   .pcard        the 3D body that tilts with the pointer and flips on drag or click.
  */
 import { Image } from 'astro:assets';
@@ -56,7 +56,7 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
             <li class="v-clean">{githubLabel}</li>
             <li class="v-clean">{profile.location}</li>
             <li class="v-bp">stack: python, ts, three.js</li>
-            <li class="v-bp">gpa: 4.0 / rank: 1</li>
+            <li class="v-bp">gpa: 4.0 / 4.0</li>
             <li class="v-bp">status: open to work</li>
           </ul>
         </div>
@@ -65,7 +65,7 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
       <!-- back -->
       <div class="pcard__face pcard__back" data-face="back" inert>
         <p class="pcard__back-title">
-          <Dual clean="Player stats" bp="SPEC SHEET" />
+          <Dual clean="Details" bp="SPEC SHEET" />
         </p>
         <dl class="pcard__stats">
           <div>
@@ -74,19 +74,21 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
           </div>
           <div>
             <dt>
-              <Dual clean="Class rank" bp="rank" />
+              <Dual clean="Track" bp="track" />
             </dt>
-            <dd>1st</dd>
+            <dd>AI</dd>
           </div>
-          <div>
-            <dt>
-              <Dual clean="Featured" bp="projects" />
-            </dt>
-            <dd>6</dd>
+          <div class="v-clean">
+            <dt>Based in</dt>
+            <dd>Cairo</dd>
           </div>
-          <div>
-            <dt>Chess.com</dt>
+          <div class="v-bp">
+            <dt>chess.com</dt>
             <dd class="pcard__handle">{profile.chessHandle}</dd>
+          </div>
+          <div class="v-bp">
+            <dt>pitch</dt>
+            <dd class="pcard__handle">midfield, the 6</dd>
           </div>
         </dl>
         <div class="pcard__actions">

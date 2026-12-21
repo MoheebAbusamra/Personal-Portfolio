@@ -1,0 +1,149 @@
+---
+/** OpenBook: the bookshelf from the product, one spine per kind of session. */
+import '@fontsource-variable/rubik';
+
+const spines = [
+  { label: 'CV review', color: '#7a3434', h: 200 },
+  { label: 'Figma', color: '#2f5d50', h: 172 },
+  { person: 'a' },
+  { label: 'French', color: '#2c3f6b', h: 190 },
+  { label: 'Pricing', color: '#6b5420', h: 214 },
+  { person: 'b' },
+  { label: 'Excel', color: '#2f5d50', h: 196 },
+  { label: 'Speaking', color: '#2b2f3c', h: 186 },
+] as const;
+---
+
+<div class="ob" aria-hidden="true">
+  <span class="ob__lamp"></span>
+  <div class="ob__shelf">
+    {spines.map((s) =>
+      'person' in s ? (
+        <span class:list={['ob__person', `ob__person--${s.person}`]}>
+          <span class="ob__head" />
+        </span>
+      ) : (
+        <span class="ob__spine" style={`--c: ${s.color}; --h: ${s.h}px`}>
+          <span>{s.label}</span>
+        </span>
+      ),
+    )}
+  </div>
+  <span class="ob__board"></span>
+</div>
+
+<style>
+  .ob {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    width: min(100%, 40rem);
+    margin-inline: auto;
+    padding-top: 70px;
+    background: radial-gradient(closest-side at 50% 30%, rgb(242 198 109 / 0.18), transparent 75%);
+  }
+
+  /* lamp: cord, shade, bulb */
+  .ob__lamp {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 2px;
+    height: 34px;
+    background: #3a3733;
+  }
+
+  .ob__lamp::before {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 58px;
+    height: 16px;
+    translate: -50% 0;
+    background: #3a3733;
+    clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  }
+
+  .ob__lamp::after {
+    content: '';
+    position: absolute;
+    top: calc(100% + 14px);
+    left: 50%;
+    width: 30px;
+    height: 6px;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: #f2c66d;
+    box-shadow: 0 0 24px 6px rgb(242 198 109 / 0.35);
+  }
+
+  .ob__shelf {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 220px;
+  }
+
+  .ob__spine {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: var(--h);
+    border-radius: 3px;
+    background:
+      linear-gradient(rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.25)) 50% 10px / 60% 1px no-repeat,
+      linear-gradient(rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.25)) 50% 14px / 60% 1px no-repeat,
+      linear-gradient(rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.25)) 50% calc(100% - 12px) / 60% 1px
+        no-repeat,
+      var(--c);
+    color: #efe9de;
+    font-size: 12px;
+  }
+
+  .ob__spine span {
+    writing-mode: vertical-rl;
+    rotate: 180deg;
+  }
+
+  .ob__person {
+    position: relative;
+    width: 64px;
+    height: 110px;
+    margin-inline: 6px;
+    border-radius: 32px 32px 4px 4px;
+    background: #f2c66d;
+  }
+
+  .ob__person--b {
+    height: 118px;
+    background: #e6dfd2;
+  }
+
+  .ob__head {
+    position: absolute;
+    bottom: calc(100% - 8px);
+    left: 50%;
+    width: 30px;
+    height: 34px;
+    translate: -50% 0;
+    border-radius: 50%;
+    background: #c99a72;
+  }
+
+  .ob__person--b .ob__head {
+    width: 44px;
+    height: 52px;
+    border: 7px solid #7a3434;
+    border-bottom-width: 0;
+    background: #e0b48e;
+    background-clip: padding-box;
+  }
+
+  .ob__board {
+    width: 100%;
+    height: 12px;
+    border-radius: 2px;
+    background: #4a3a2c;
+  }
+</style>

@@ -1,0 +1,127 @@
+---
+/** Factory Fleet: an RViz-style occupancy map with two robots and their A* paths. */
+import '@fontsource/ubuntu/400.css';
+import '@fontsource/ubuntu/700.css';
+
+const COLS = 24;
+const ROWS = 12;
+// walls and shelves of the factory floor, as [col, row, width, height]
+const blocks = [
+  [0, 0, 24, 1],
+  [0, 11, 24, 1],
+  [0, 0, 1, 12],
+  [23, 0, 1, 12],
+  [4, 3, 6, 1],
+  [4, 6, 6, 1],
+  [14, 3, 6, 1],
+  [14, 6, 6, 1],
+  [11, 8, 2, 3],
+];
+---
+
+<div class="fl" aria-hidden="true">
+  <div class="fl__bar">
+    <span>RViz</span>
+    <span>/map</span>
+    <span>/robot_1/plan</span>
+    <span>/robot_2/plan</span>
+  </div>
+  <svg viewBox={`0 0 ${COLS} ${ROWS}`} class="fl__map">
+    <rect width={COLS} height={ROWS} fill="#cdcdcd" />
+    {blocks.map(([x, y, w, h]) => (
+      <rect x={x} y={y} width={w} height={h} fill="#1d1d1d" />
+    ))}
+    <path
+      d={
+        Array.from({ length: COLS + 1 }, (_, i) => `M${i} 0V${ROWS}`).join('') +
+        Array.from({ length: ROWS + 1 }, (_, i) => `M0 ${i}H${COLS}`).join('')
+      }
+      stroke="#9a9a9a"
+      stroke-width="0.03"
+    />
+    <polyline points="2.5,9.5 2.5,4.8 11.5,4.8 11.5,1.8 20.5,1.8" class="fl__path fl__path--a" />
+    <polyline points="21.5,9.5 13.5,9.5 13.5,4.8 6,4.8" class="fl__path fl__path--b" />
+    <g transform="translate(2.5 9.5)">
+      <circle r="0.6" fill="#5fd3c4" />
+      <path d="M0 0 L0 -0.9" stroke="#1d1d1d" stroke-width="0.18" />
+    </g>
+    <g transform="translate(21.5 9.5)">
+      <circle r="0.6" fill="#f59e0b" />
+      <path d="M0 0 L-0.9 0" stroke="#1d1d1d" stroke-width="0.18" />
+    </g>
+    <path d="M20.5 1.8 m-0.5 0 h1 m-0.5 -0.5 v1" stroke="#5fd3c4" stroke-width="0.2" />
+    <path d="M6 4.8 m-0.5 0 h1 m-0.5 -0.5 v1" stroke="#f59e0b" stroke-width="0.2" />
+  </svg>
+  <pre class="fl__log">[fleet_manager] job 12 URGENT  -> robot_1   eta 41 s
+[traffic_mgr]   aisle B held by robot_1, robot_2 waits</pre>
+</div>
+
+<style>
+  .fl {
+    width: min(100%, 40rem);
+    margin-inline: auto;
+    border: 1px solid #4a4a4a;
+    background: #3a3a3a;
+    font-family: 'Ubuntu', sans-serif;
+    text-align: left;
+  }
+
+  .fl__bar {
+    display: flex;
+    gap: 14px;
+    padding: 6px 10px;
+    background: #444;
+    font-size: 0.75rem;
+    color: #cfcfcf;
+  }
+
+  .fl__bar span:first-child {
+    color: #ededed;
+    font-weight: 700;
+  }
+
+  .fl__map {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .fl__path {
+    fill: none;
+    stroke-width: 0.16;
+    stroke-linejoin: round;
+    stroke-dasharray: 0.4 0.25;
+    animation: fl-march 1.2s linear infinite;
+  }
+
+  .fl__path--a {
+    stroke: #5fd3c4;
+  }
+
+  .fl__path--b {
+    stroke: #f59e0b;
+  }
+
+  @keyframes fl-march {
+    to {
+      stroke-dashoffset: -0.65;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fl__path {
+      animation: none;
+    }
+  }
+
+  .fl__log {
+    margin: 0;
+    padding: 10px;
+    overflow-x: auto;
+    background: #1d1d1d;
+    color: #8bd450;
+    font-family: 'Ubuntu Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    line-height: 1.5;
+  }
+</style>

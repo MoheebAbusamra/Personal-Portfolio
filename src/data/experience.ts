@@ -22,16 +22,6 @@ export const experience: readonly Role[] = [
   },
   {
     when: '2026',
-    title: 'Freelance Full Stack Developer',
-    org: 'WhatsUp, AI song platform',
-    where: 'Remote, Greece',
-    points: [
-      'Built a guided questionnaire that turns answers into prompts for an AI music generation API.',
-      'Sends each user an email with a link to their song when it is ready.',
-    ],
-  },
-  {
-    when: '2026',
     title: 'Front End Developer',
     org: 'Nael Yafi Studio',
     where: 'Remote, Canada',

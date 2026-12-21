@@ -1,7 +1,7 @@
 import { getMode, MODE_EVENT, toggleMode } from '@/lib/mode';
 
 /**
- * Wires the pill nav: mode switch, small-screen menu, and the dot that follows
+ * Wires the pill nav: mode switch, small-screen menu, and the highlight that follows
  * the section in view. Safe to call on every page load. Listeners from the
  * previous page are dropped through one AbortController.
  */
@@ -72,13 +72,13 @@ function initMenu(nav: HTMLElement, signal: AbortSignal): void {
 
 function initScrollSpy(nav: HTMLElement, signal: AbortSignal): void {
   const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[data-spy]')];
-  const dot = nav.querySelector<HTMLElement>('.pill-nav__dot');
+  const mark = nav.querySelector<HTMLElement>('.pill-nav__mark');
   const sections = links
     .map((link) => document.getElementById(link.dataset['spy'] ?? ''))
     .filter((el): el is HTMLElement => el !== null);
-  if (!dot || sections.length === 0) return;
+  if (!mark || sections.length === 0) return;
 
-  const moveDot = (id: string | null) => {
+  const moveMark = (id: string | null) => {
     const link = links.find((l) => l.dataset['spy'] === id);
     links.forEach((l) => l.toggleAttribute('aria-current', l === link));
     if (!link) {
@@ -86,7 +86,8 @@ function initScrollSpy(nav: HTMLElement, signal: AbortSignal): void {
       return;
     }
     const slot = link.parentElement as HTMLElement;
-    dot.style.setProperty('--dot-x', `${slot.offsetLeft + slot.offsetWidth / 2}px`);
+    mark.style.setProperty('--mark-x', `${slot.offsetLeft}px`);
+    mark.style.setProperty('--mark-w', `${slot.offsetWidth}px`);
     nav.setAttribute('data-has-active', '');
   };
 
@@ -99,17 +100,17 @@ function initScrollSpy(nav: HTMLElement, signal: AbortSignal): void {
       for (const [id, ratio] of visible) {
         if (ratio > bestRatio) [best, bestRatio] = [id, ratio];
       }
-      moveDot(best);
+      moveMark(best);
     },
     { rootMargin: '-35% 0px -45% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] },
   );
   sections.forEach((section) => observer.observe(section));
   signal.addEventListener('abort', () => observer.disconnect());
 
-  // Labels change width between modes, so re-place the dot.
+  // Labels change width between modes, so re-place the highlight.
   document.addEventListener(
     MODE_EVENT,
-    () => moveDot(links.find((l) => l.hasAttribute('aria-current'))?.dataset['spy'] ?? null),
+    () => moveMark(links.find((l) => l.hasAttribute('aria-current'))?.dataset['spy'] ?? null),
     { signal },
   );
 }

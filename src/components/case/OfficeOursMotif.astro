@@ -1,0 +1,84 @@
+---
+/** OfficeOurs: the product's own ticket cards, hard shadows and handwriting. */
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource/caveat/500.css';
+---
+
+<div class="oo" aria-hidden="true">
+  <p class="oo__note">no more hallway queues,</p>
+  <div class="oo__tickets">
+    <div class="oo__t oo__t--blue">
+      <strong>Slot booked</strong>
+      <span>Tue 10:00, Room C-204</span>
+    </div>
+    <div class="oo__t oo__t--paper">
+      <strong>QR ticket sent</strong>
+      <span>Check your inbox</span>
+    </div>
+    <div class="oo__t oo__t--wine">
+      <strong>You are #2</strong>
+      <span>About 15 min left</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .oo {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-s);
+  }
+
+  .oo__note {
+    font-family: 'Caveat', cursive;
+    font-size: var(--step-2);
+    color: var(--accent);
+    transform: rotate(-2deg);
+  }
+
+  .oo__tickets {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-m);
+  }
+
+  .oo__t {
+    display: grid;
+    gap: 6px;
+    min-width: 12rem;
+    padding: 14px 18px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    box-shadow: 5px 5px 0 var(--ink);
+    text-align: left;
+  }
+
+  .oo__t strong {
+    font-family: 'Caveat', cursive;
+    font-size: 1.5rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .oo__t span {
+    font-size: 0.85rem;
+    opacity: 0.85;
+  }
+
+  .oo__t--blue {
+    background: #a8d4f9;
+    transform: rotate(-3deg);
+  }
+
+  .oo__t--paper {
+    background: #fffdf6;
+    transform: rotate(2deg) translateY(-10px);
+  }
+
+  .oo__t--wine {
+    background: #590a1c;
+    color: #fcea9c;
+    transform: rotate(-1.5deg) translateY(6px);
+  }
+</style>
