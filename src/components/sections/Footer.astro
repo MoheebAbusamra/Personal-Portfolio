@@ -38,58 +38,56 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
   </div>
 
   <div class="wrap footer__main">
-    <p class="footer__label" data-reveal>
-      <Dual clean="Contact" bp="sheet 04 / contact" />
-    </p>
-    <h2 id="contact-title" class="footer__title" data-reveal>
-      <Dual clean="Building something with AI, data or the web?" bp="open a channel" />
-    </h2>
-
-    <div class="footer__mail-row" data-reveal>
-      <a class="footer__mail" href={`mailto:${profile.email}`} aria-label={`Email ${profile.email}`}>
-        <Icon name="mail" size={28} />
-        <span class="footer__mail-text" aria-hidden="true">
-          {[...profile.email].map((ch, i) => (
-            <span style={`--i: ${i}`}>{ch}</span>
-          ))}
-        </span>
-      </a>
-      <button class="footer__copy" type="button" data-copy={profile.email}>
-        <span data-copy-label>Copy</span>
-      </button>
+    <div class="footer__ask" data-reveal>
+      <p class="footer__label v-bp">sheet 04 / contact</p>
+      <h2 id="contact-title" class="footer__title">
+        <Dual clean="Building something with AI, data or the web?" bp="open a channel" />
+      </h2>
+      <div class="footer__mail-row">
+        <a class="footer__mail" href={`mailto:${profile.email}`} aria-label={`Email ${profile.email}`}>
+          <Icon name="mail" size={22} />
+          <span class="footer__mail-text" aria-hidden="true">
+            {[...profile.email].map((ch, i) => (
+              <span style={`--i: ${i}`}>{ch}</span>
+            ))}
+          </span>
+        </a>
+        <button class="footer__copy" type="button" data-copy={profile.email}>
+          <span data-copy-label>Copy</span>
+        </button>
+      </div>
     </div>
 
-    <ul class="footer__links" role="list" data-reveal>
-      {links.map((link) => (
-        <li>
-          <a href={link.href} {...(link.external ? { rel: 'me noopener', target: '_blank' } : {})}>
-            <Icon name={link.icon} size={18} />
-            {link.label}
-            <Icon name="arrow" size={14} class="footer__arrow" />
-          </a>
-        </li>
-      ))}
-    </ul>
-
-    <div class="footer__meta" data-reveal>
-      <p class="footer__where">
-        <FlagEgypt size={14} />
-        {profile.location}
-        <span class="footer__clock">
-          <span class="footer__pulse" aria-hidden="true"></span>
-          <time data-cairo-time>--:--</time>
-          <span class="footer__tz">local time</span>
-        </span>
-      </p>
+    <div class="footer__side" data-reveal>
       <svg class="footer__sig" viewBox={SIGNATURE.viewBox} aria-hidden="true">
         <path d={SIGNATURE.d} fill="currentColor"></path>
       </svg>
+      <ul class="footer__links" role="list">
+        {links.map((link) => (
+          <li>
+            <a href={link.href} {...(link.external ? { rel: 'me noopener', target: '_blank' } : {})}>
+              <Icon name={link.icon} size={18} />
+              {link.label}
+              <Icon name="arrow" size={14} class="footer__arrow" />
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   </div>
 
   <div class="wrap footer__base">
     <p>
       © {year} {profile.name}
+    </p>
+    <p class="footer__where">
+      <FlagEgypt size={14} />
+      {profile.location}
+      <span class="footer__clock">
+        <span class="footer__pulse" aria-hidden="true"></span>
+        <time data-cairo-time>--:--</time>
+        <span class="footer__tz">local time</span>
+      </span>
     </p>
     <p>
       <Dual clean="Built with Astro, GSAP and Three.js" bp="astro + gsap + three.js / hosted on cloudflare" />
@@ -109,7 +107,7 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
   .footer {
     position: relative;
     margin-top: var(--space-2xl);
-    padding-bottom: var(--space-m);
+    padding-bottom: var(--space-s);
     border-top: 1px solid var(--line-soft);
     background: var(--bg-sunk);
     overflow: hidden;
@@ -117,7 +115,7 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
 
   /* ---------- ticker ---------- */
   .footer__ticker {
-    padding-block: 14px;
+    padding-block: 9px;
     border-bottom: 1px solid var(--line-soft);
     background: var(--accent);
     color: var(--on-accent);
@@ -145,7 +143,7 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
     padding-right: 28px;
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: var(--step-1);
+    font-size: var(--step-0);
     white-space: nowrap;
   }
 
@@ -162,11 +160,24 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
 
   /* ---------- main ---------- */
   .footer__main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-l) var(--space-xl);
+    padding-block: var(--space-xl) var(--space-l);
+  }
+
+  .footer__ask {
     display: grid;
-    justify-items: center;
+    gap: var(--space-s);
+  }
+
+  .footer__side {
+    display: grid;
+    flex: 1 1 17rem;
+    justify-items: end;
     gap: var(--space-m);
-    padding-block: var(--space-2xl) var(--space-xl);
-    text-align: center;
   }
 
   .footer__label {
@@ -176,8 +187,8 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
   }
 
   .footer__title {
-    max-width: 18ch;
-    font-size: var(--step-4);
+    max-width: 22ch;
+    font-size: var(--step-3);
     font-weight: 800;
     letter-spacing: -0.03em;
     line-height: 1.05;
@@ -187,18 +198,17 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: var(--space-s);
+    gap: var(--space-2xs) var(--space-s);
   }
 
   .footer__mail {
     display: inline-flex;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
     color: var(--ink);
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: var(--step-3);
+    font-size: var(--step-2);
     text-decoration: none;
     overflow-wrap: anywhere;
   }
@@ -210,7 +220,6 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
   .footer__mail-text {
     display: inline-flex;
     flex-wrap: wrap;
-    justify-content: center;
   }
 
   .footer__mail-text span {
@@ -232,7 +241,7 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
   }
 
   .footer__copy {
-    min-height: 40px;
+    min-height: 36px;
     padding: 0 16px;
     border: 0;
     border-radius: var(--radius-pill);
@@ -252,7 +261,7 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
   .footer__links {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: end;
     gap: var(--space-2xs);
     padding: 0;
     list-style: none;
@@ -262,8 +271,8 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    min-height: 48px;
-    padding: 0 18px;
+    min-height: 44px;
+    padding: 0 16px;
     border-radius: var(--radius-pill);
     background: var(--bg-raised);
     box-shadow: inset 0 0 0 1px var(--line-soft);
@@ -292,31 +301,21 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
     transform: translate(2px, -2px);
   }
 
-  .footer__meta {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-s);
-    margin-top: var(--space-s);
-  }
-
   .footer__where {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
     gap: 10px;
-    color: var(--ink-muted);
   }
 
   .footer__clock {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 4px 12px;
+    padding: 2px 10px;
     border-radius: var(--radius-pill);
     box-shadow: inset 0 0 0 1px var(--line-soft);
     font-family: var(--font-mono);
-    font-size: var(--step--1);
   }
 
   .footer__pulse {
@@ -342,7 +341,7 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
   }
 
   .footer__sig {
-    width: 140px;
+    width: 112px;
     height: auto;
     color: var(--accent-ink);
   }
@@ -364,7 +363,7 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2xs) var(--space-m);
-    padding-top: var(--space-m);
+    padding-top: var(--space-s);
     border-top: 1px solid var(--line-soft);
     color: var(--ink-muted);
     font-size: var(--step--1);
@@ -392,15 +391,6 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
 
   .footer[data-in] [data-reveal]:nth-child(2) {
     transition-delay: 0.08s;
-  }
-  .footer[data-in] [data-reveal]:nth-child(3) {
-    transition-delay: 0.16s;
-  }
-  .footer[data-in] [data-reveal]:nth-child(4) {
-    transition-delay: 0.24s;
-  }
-  .footer[data-in] [data-reveal]:nth-child(5) {
-    transition-delay: 0.32s;
   }
 
   /* ---------- blueprint ---------- */
@@ -431,7 +421,7 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
   :root[data-mode='blueprint'] .footer__mail {
     font-family: var(--font-mono);
     font-weight: 500;
-    font-size: var(--step-2);
+    font-size: var(--step-1);
   }
 
   :root[data-mode='blueprint'] .footer__links a,
@@ -452,6 +442,37 @@ if (profile.resumeUrl) links.push({ label: 'Resume', href: profile.resumeUrl, ic
 
   :root[data-mode='blueprint'] .footer__sig {
     color: var(--cyan);
+  }
+
+  @media (max-width: 760px) {
+    .footer__main {
+      padding-block: var(--space-l) var(--space-m);
+    }
+
+    .footer__side {
+      justify-items: start;
+    }
+
+    .footer__links {
+      justify-content: start;
+    }
+
+    /* the signature is in the strap already */
+    .footer__sig {
+      display: none;
+    }
+
+    .footer__title {
+      font-size: var(--step-2);
+    }
+
+    .footer__mail {
+      font-size: 1.0625rem;
+    }
+
+    .footer__mail .icon {
+      display: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
