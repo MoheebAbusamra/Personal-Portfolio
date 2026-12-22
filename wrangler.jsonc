@@ -3,7 +3,8 @@
 // Having this file also stops `wrangler deploy` from auto-adding the Astro adapter.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "personal-portfolio",
+  // The same name as the Worker in the Cloudflare dashboard. It is the first part of the address.
+  "name": "moheeb",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",

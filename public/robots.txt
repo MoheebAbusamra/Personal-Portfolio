@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://moheebabusamra.abusamramoheeb.workers.dev/sitemap-index.xml
+Sitemap: https://moheeb.moheeb.workers.dev/sitemap-index.xml

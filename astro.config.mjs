@@ -5,7 +5,7 @@ import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 
 // The live address. Change it here and in public/robots.txt if the site moves to its own domain.
-const SITE = 'https://moheebabusamra.abusamramoheeb.workers.dev';
+const SITE = 'https://moheeb.moheeb.workers.dev';
 
 export default defineConfig({
   site: SITE,
