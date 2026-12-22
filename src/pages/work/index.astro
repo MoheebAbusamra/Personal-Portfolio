@@ -1,5 +1,6 @@
 ---
 import Base from '@/layouts/Base.astro';
+import Board from '@/components/board/Board.astro';
 import Work from '@/components/sections/Work.astro';
 ---
 
@@ -7,5 +8,8 @@ import Work from '@/components/sections/Work.astro';
   title="Work"
   description="Seven projects by Moheeb Abusamra across data science, full stack products and robots that learn."
 >
-  <Work />
+  <div class="v-clean">
+    <Work />
+  </div>
+  <Board start="done" />
 </Base>

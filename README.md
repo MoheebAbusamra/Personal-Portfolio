@@ -3,7 +3,7 @@
 One site, two modes.
 
 - **Clean** for recruiters and anyone reading. Baby blue pages, navy ink, sand highlights. Static HTML, almost no JavaScript.
-- **Blueprint** for engineers. The same pages drawn as a navy technical sheet with a cyan grid and sand highlights.
+- **Blueprint** for engineers. Home, Work and Experience become one chessboard. A knight visits all 64 squares, signs the board, and every piece on it opens into something that runs. Case studies are the same pages on a navy technical sheet.
 - **Game mode** (`/play`, in progress) is a React Three Fiber world where you drive a robot through three project zones.
 
 The switch between clean and blueprint turns the page over as an 8x8 chessboard.
@@ -39,10 +39,12 @@ src/
   data/               profile, tracks, nav, experience, project pairs
   lib/mode.ts         clean / blueprint state, stored in localStorage, set on <html data-mode>
   lib/tile-flip.ts    the 8x8 chessboard transition
+  board/              what the board does: tour, 3D stage, places, nine machines
   components/
     nav/              the strap: page links and the Simple, Technical and Play tabs
     hero/             personal card, callouts and leader lines
-    sections/         work groups, experience, chess and football, the contact footer
+    sections/         work groups, experience, the contact footer
+    board/            the technical board, its page markup and styles
     ui/Dual.astro     text that reads differently per mode
   layouts/            Base and ErrorLayout
   pages/              home, /work, /work/[slug], /experience, 404, 503
@@ -55,6 +57,16 @@ scripts/check-copy.mjs  fails the build on em dashes, and on semicolons in copy
 Every colour, font and label style is a CSS variable defined twice in `src/styles/tokens.css`, once per mode. Components read variables and never ask which mode is on. Where the words differ between modes, `<Dual clean="Work" bp="work/" />` renders both and CSS shows one.
 
 An inline script in `<head>` applies the stored mode before first paint, so there is no flash.
+
+### The board
+
+`src/board` only loads in technical mode.
+
+- `places.ts` lists what stands on the board, on which square, with its words. A new project needs an entry here, a piece in `pieces.ts` and a machine in `machines/`. Keep the middle free, because the signature appears there.
+- `tour.ts` finds the knight's path. `board.ts` holds the rules and the words, `stage.ts` draws with three.js, `paper.ts` holds the signature under the tiles.
+- Each file in `machines/` is one demo that draws on a canvas. `mount.ts` runs it and stops it off screen.
+- Without WebGL the list of places is the page. With motion turned off, the board starts finished.
+- The tour plays once per browser tab. To see it again, press Start again.
 
 ### Adding a project
 

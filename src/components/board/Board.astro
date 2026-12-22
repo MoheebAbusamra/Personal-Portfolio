@@ -1,0 +1,127 @@
+---
+/**
+ * Technical mode: the board. Home, Work and Experience all show it, and `start`
+ * says how it opens. The code is in src/board and only loads in this mode.
+ * The cards that open are templates here, so their facts come from the same
+ * data as the simple pages.
+ */
+import Icon from '@/components/ui/Icon.astro';
+import { SIGNATURE } from '@/components/ui/signature';
+import { PLACES } from '@/board/places';
+import type { Start } from '@/board/board';
+import { profile } from '@/data/site';
+import { getChessStats } from '@/lib/chess';
+import './board.css';
+
+interface Props {
+  start: Start;
+}
+const { start } = Astro.props;
+const chess = await getChessStats(profile.chessHandle);
+const stats = [
+  ['Rapid', chess?.rapid],
+  ['Blitz', chess?.blitz],
+  ['Games', chess?.gamesPlayed || null],
+].filter((row): row is [string, number] => typeof row[1] === 'number');
+---
+
+<section
+  class="board v-bp"
+  aria-labelledby="board-title"
+  data-board
+  data-start={start}
+  data-name={profile.name}
+  data-role={profile.role}
+>
+  <h1 id="board-title" class="visually-hidden">
+    {profile.name}, {profile.role}
+  </h1>
+  <div class="board__scene" aria-hidden="true" data-board-scene></div>
+  <div class="board__labels" aria-hidden="true" data-board-labels></div>
+
+  <div class="board__talk" data-board-talk>
+    <p class="board__line" aria-live="polite" data-board-line></p>
+    <div class="board__actions" data-board-actions></div>
+    <ul class="board__places" role="list" aria-label="Open a piece">
+      {PLACES.map((place) => (
+        <li>
+          <button type="button" data-place={place.id}>
+            {place.name}
+          </button>
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  {PLACES.map(
+    ({ id, name, machine, href }) =>
+      machine && (
+        <template data-place-card={id}>
+          <div class="machine">
+            <header class="machine__head">
+              <h2>{name}</h2>
+              <p>{machine.say}</p>
+            </header>
+            <div class="machine__run" data-machine />
+            <p class="machine__real">
+              {machine.real}
+              {href && <a href={href}>Read the case study</a>}
+            </p>
+          </div>
+        </template>
+      ),
+  )}
+
+  <template data-place-card="chess">
+    <div class="board__card">
+      <h2>Chess</h2>
+      {stats.length > 0 && (
+        <dl>
+          {stats.map(([label, value]) => (
+            <div>
+              <dt>{label}</dt>
+              <dd>{value.toLocaleString('en-US')}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <a class="board__action" href={profile.chessCom} rel="noopener" target="_blank">
+        Challenge {profile.chessHandle} on Chess.com
+      </a>
+    </div>
+  </template>
+
+  <template data-place-card="contact">
+    <div class="board__card">
+      <svg viewBox={SIGNATURE.viewBox} aria-hidden="true">
+        <path d={SIGNATURE.d} fill="currentColor"></path>
+      </svg>
+      <h2>Your move</h2>
+      <a class="board__mail" href={`mailto:${profile.email}`}>
+        {profile.email}
+      </a>
+      <p class="board__actions">
+        <a class="board__action" href={profile.github} rel="me noopener" target="_blank">
+          <Icon name="github" size={18} /> GitHub
+        </a>
+        {profile.resumeUrl && (
+          <a class="board__action" href={profile.resumeUrl}>
+            <Icon name="cv" size={18} /> Resume
+          </a>
+        )}
+      </p>
+    </div>
+  </template>
+
+  <dialog class="board__dialog" data-board-dialog>
+    <button class="board__shut" type="button" data-board-shut>
+      Back
+    </button>
+    <div class="board__dialog-body" data-board-dialog-body></div>
+  </dialog>
+</section>
+
+<script>
+  import { initBoard } from '@/board/start';
+  document.addEventListener('astro:page-load', initBoard);
+</script>

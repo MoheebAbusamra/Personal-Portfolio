@@ -1,0 +1,386 @@
+.board {
+  position: relative;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: var(--font-condensed);
+  font-weight: 500;
+}
+
+.board__scene,
+.board__labels {
+  position: absolute;
+  inset: 0;
+}
+
+.board__scene canvas {
+  touch-action: manipulation;
+}
+
+.board__labels {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.board__tag,
+.board__count {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.board__tag {
+  padding: 3px 10px;
+  border: 1px solid var(--sand);
+  background: var(--bg);
+  color: var(--sand);
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.board__tag.is-on {
+  opacity: 1;
+}
+
+.board__tag.is-lit {
+  background: var(--sand);
+  color: var(--bg);
+}
+
+.board__count {
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--cyan);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.board__count.is-best {
+  background: var(--sand);
+}
+
+/* ---------- words and buttons under the board ---------- */
+.board__talk {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 0 16px 16px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.board__talk > * {
+  pointer-events: auto;
+}
+
+.board__line {
+  max-width: 48ch;
+  min-height: 1.15em;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: clamp(1.1875rem, 0.9rem + 1vw, 1.75rem);
+  line-height: 1.15;
+  text-wrap: balance;
+  pointer-events: none;
+}
+
+.board__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.board__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--cyan);
+  background: var(--bg);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.board__action:hover {
+  background: var(--cyan);
+  color: var(--bg);
+}
+
+.board__places {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 0;
+  list-style: none;
+}
+
+.board__places li {
+  flex: none;
+}
+
+.board__places button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.board__places button.is-out {
+  color: var(--ink);
+}
+
+.board__places button:hover {
+  color: var(--sand);
+}
+
+@media (max-width: 1080px) {
+  .board__places {
+    flex-wrap: nowrap;
+    justify-content: start;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+/* without WebGL the list is the page */
+.board.is-flat .board__talk {
+  inset: 0;
+  align-content: center;
+}
+
+.board.is-flat .board__places {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 720px;
+}
+
+.board.is-flat .board__places button {
+  font-size: var(--step-1);
+}
+
+/* ---------- an open place ---------- */
+.board__dialog {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+html:has(.board__dialog[open]) {
+  overflow: hidden;
+}
+
+.board__dialog-body {
+  height: 100%;
+}
+
+.board__shut {
+  position: absolute;
+  top: 20px;
+  right: clamp(16px, 4vw, 56px);
+  z-index: 1;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  background: var(--sand);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.board__shut:hover {
+  background: var(--ink);
+}
+
+.board__card {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-m);
+  min-height: 100%;
+  padding: 72px 16px 24px;
+  text-align: center;
+}
+
+.board__card h2 {
+  font-size: clamp(2.5rem, 1.6rem + 4vw, 4.5rem);
+  line-height: 1;
+}
+
+.board__card > svg {
+  width: min(60vw, 260px);
+  color: var(--sand);
+}
+
+.board__card dl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-s) var(--space-2xl);
+}
+
+.board__card dt {
+  color: var(--ink-muted);
+}
+
+.board__card dd {
+  margin: 0;
+  color: var(--sand);
+  font-weight: 700;
+  font-size: var(--step-4);
+  line-height: 1.1;
+}
+
+.board__mail {
+  font-size: clamp(1.125rem, 0.9rem + 1.2vw, 1.75rem);
+  overflow-wrap: anywhere;
+}
+
+.board__mail:hover {
+  color: var(--sand);
+}
+
+/* ---------- a machine ---------- */
+.machine {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  height: 100%;
+  padding: 22px clamp(16px, 4vw, 56px);
+}
+
+.machine__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 6px 32px;
+  padding-right: 116px;
+}
+
+.machine__head h2 {
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.875rem);
+  line-height: 1.02;
+}
+
+.machine__head p {
+  max-width: 50ch;
+  line-height: 1.4;
+}
+
+.machine__run {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  min-height: 0;
+}
+
+.machine__stage {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgb(92 200 255 / 0.4);
+}
+
+.machine__stage canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.machine__status {
+  min-height: 1.45em;
+  color: var(--sand);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.machine__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.machine__buttons button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--cyan);
+  background: transparent;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.machine__buttons button:hover:not(:disabled) {
+  background: var(--cyan);
+  color: var(--bg);
+}
+
+.machine__buttons button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.machine__real {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.machine__real a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.machine__real a:hover {
+  color: var(--sand);
+}
+
+@media (max-width: 600px) {
+  .machine {
+    gap: 10px;
+    padding-top: 68px;
+  }
+
+  .machine__head {
+    padding-right: 0;
+  }
+
+  .machine__run {
+    gap: 8px;
+  }
+}
