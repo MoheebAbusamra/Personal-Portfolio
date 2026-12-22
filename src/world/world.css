@@ -256,7 +256,6 @@
   cursor: pointer;
 }
 
-/* The site turns links dark on hover, which would hide the words on a button. */
 .hud__start:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 86%, white);
   color: var(--bg);

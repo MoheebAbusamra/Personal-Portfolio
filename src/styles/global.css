@@ -90,7 +90,10 @@ a {
   text-decoration-thickness: 1px;
 }
 
-a:hover {
+/* For links in running text. It weighs as little as a plain `a`, so any class
+   that gives a link its own colour keeps it on hover. As `a:hover` it won over
+   those classes and painted button labels in the colour of the button. */
+a:where(:hover) {
   color: var(--accent-ink);
 }
 
