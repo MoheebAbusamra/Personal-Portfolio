@@ -1,49 +1,52 @@
 ---
 /**
- * One project on the Personal Card, laid out like the ID's own front: a drawing
- * where the photo is, the name and track beside it, and one line and one number
- * at the foot. The whole face links to the case study, and so does the button
- * under the card.
+ * One project on the Personal Card: its picture, one line and one number.
+ * The whole face links to the case study, and so does the button under the card.
+ * Pictures are stills of the drawings on the case study pages.
  */
 import type { CollectionEntry } from 'astro:content';
-import ProjectArt from './ProjectArt.astro';
-import { tracks } from '@/data/site';
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
 
 interface Props {
   project: CollectionEntry<'projects'>;
-  /** Its place inside its colour family, which picks the shade. */
-  shade: number;
 }
-const { project, shade } = Astro.props;
+const { project } = Astro.props;
 const { title, card, metric, track } = project.data;
-const trackTitle = tracks.find((t) => t.id === track)?.title ?? '';
+
+const pictures = import.meta.glob<{ default: ImageMetadata }>('/src/assets/projects/*.webp', { eager: true });
+const picture = pictures[`/src/assets/projects/${project.id}.webp`]?.default;
+if (!picture)
+  throw new Error(`No card picture for ${project.id}. Add src/assets/projects/${project.id}.webp`);
 ---
 
 <div
-  class={`pcard__face pcard__project fam-${track}`}
+  class="pcard__face pcard__project"
   data-face={project.id}
   data-track={track}
-  data-shade={shade}
   data-title={title}
   data-href={`/work/${project.id}`}
   inert
 >
-  <div class="pcard__photo">
-    <ProjectArt id={project.id} />
-  </div>
-  <div class="pcard__body">
+  <Image
+    class="pcard__picture"
+    src={picture}
+    alt=""
+    widths={[440, 880, 1056]}
+    sizes="(max-width: 520px) 84vw, 530px"
+    loading="eager"
+    fetchpriority="low"
+  />
+  <div class="pcard__about">
     <div>
-      <h2 class="pcard__name">
+      <h2 class="pcard__title">
         <a href={`/work/${project.id}`}>{title}</a>
       </h2>
-      <p class="pcard__role">{trackTitle}</p>
-    </div>
-    <div class="pcard__about">
       <p class="pcard__line">{card.line}</p>
-      <p class="pcard__number">
-        <strong>{metric.value}</strong>
-        <span>{card.unit}</span>
-      </p>
     </div>
+    <p class="pcard__number">
+      <strong>{metric.value}</strong>
+      <span>{card.unit}</span>
+    </p>
   </div>
 </div>

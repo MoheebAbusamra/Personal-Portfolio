@@ -82,24 +82,6 @@
   padding: 5.4cqw;
 }
 
-/* a project's face brings its own colour, under the spotlight */
-.pcard__project::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: var(--card-bg);
-}
-
-.pcard__project {
-  color: var(--card-ink);
-}
-
-/* or the navy would show through at the corners */
-.pcard:has(.pcard__project[data-shown]) {
-  background: none;
-}
-
 .pcard__face:not([data-shown]) {
   visibility: hidden;
 }
@@ -321,68 +303,95 @@
   color: var(--card-bg);
 }
 
-/* ---------- a project, on the same layout as the front ---------- */
-.pcard__name a {
+/* ---------- a project: picture on top, one line and one number under it ---------- */
+.pcard__project {
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+
+.pcard__picture {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 440 / 158;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+
+.pcard__about {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4cqw;
+  padding: 0 5cqw;
+}
+
+.pcard__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 4.9cqw;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.pcard__title a {
   color: inherit;
   text-decoration: none;
 }
 
 /* the whole face opens the case study */
-.pcard__name a::after {
+.pcard__title a::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
 }
 
-.pcard__name a:focus-visible {
+.pcard__title a:focus-visible {
   outline: none;
 }
 
-.pcard__name a:focus-visible::after {
+.pcard__title a:focus-visible::after {
   border-radius: var(--radius-l);
   outline: 2px solid var(--card-role);
   outline-offset: -5px;
 }
 
-.pcard__project:hover .pcard__name a {
+.pcard__project:hover .pcard__title a {
   text-decoration: underline;
-  text-decoration-thickness: 2px;
-}
-
-.pcard__about {
-  display: grid;
-  gap: 2.6cqw;
 }
 
 .pcard__line {
+  margin-top: 6px;
   color: var(--card-muted);
-  font-size: max(11.5px, 3.4cqw);
-  line-height: 1.4;
+  font-size: max(11.5px, 3.3cqw);
+  line-height: 1.35;
   text-wrap: balance;
 }
 
 .pcard__number {
-  display: flex;
-  align-items: baseline;
-  gap: 2cqw;
-  padding-top: 2.6cqw;
-  border-top: 1px solid color-mix(in srgb, var(--card-ink) 18%, transparent);
+  flex: none;
+  text-align: right;
 }
 
 .pcard__number strong {
+  display: block;
   color: var(--card-role);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 7.6cqw;
+  font-size: 7.1cqw;
   line-height: 1;
   white-space: nowrap;
 }
 
 .pcard__number span {
+  display: block;
+  max-width: 11ch;
+  margin: 6px 0 0 auto;
   color: var(--card-muted);
-  font-size: max(11px, 3cqw);
-  line-height: 1.2;
+  font-size: max(11px, 2.95cqw);
+  line-height: 1.25;
 }
 
 /* ---------- controls under the card ---------- */

@@ -42,7 +42,7 @@ src/
   board/              what the board does: tour, 3D stage, places, nine machines
   components/
     nav/              the strap: page links and the Simple, Technical and Play tabs
-    hero/             personal card, its project faces and their drawings, and the labels around it
+    hero/             personal card, its project faces, and the labels around it
     sections/         work groups, experience, the contact footer
     board/            the technical board, its page markup and styles
     ui/Dual.astro     text that reads differently per mode

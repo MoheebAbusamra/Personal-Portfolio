@@ -69,8 +69,6 @@ export function initPersonalCard(): void {
       set.toggleAttribute('data-shown', on);
       set.toggleAttribute('inert', !on);
     }
-    if (track) hero.dataset['track'] = track;
-    else delete hero.dataset['track'];
     const label = id === BACK ? 'me' : track;
     for (const callout of callouts)
       callout.setAttribute('aria-pressed', String(callout.dataset['callout'] === label));

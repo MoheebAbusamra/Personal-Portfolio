@@ -5,7 +5,6 @@
  * The card stays flat. A spotlight follows the pointer across it and lights
  * the nearest edge (src/lib/spotlight.ts). It turns over in place to show its
  * back, or one of the projects. The arrows under it walk through all of them.
- * Projects wear the colours of their skill (families.css).
  */
 import { Image } from 'astro:assets';
 import FlagEgypt from '@/components/ui/FlagEgypt.astro';
@@ -15,7 +14,6 @@ import { SIGNATURE } from '@/components/ui/signature';
 import portrait from '@/assets/portrait.jpg';
 import { cardProjects } from './card-projects';
 import { profile } from '@/data/site';
-import './families.css';
 import './personal-card.css';
 
 const projects = await cardProjects();
@@ -103,11 +101,8 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
       </div>
     </div>
 
-    {projects.map((project, i) => (
-      <ProjectFace
-        project={project}
-        shade={projects.slice(0, i).filter((p) => p.data.track === project.data.track).length}
-      />
+    {projects.map((project) => (
+      <ProjectFace project={project} />
     ))}
 
     <span class="spotlight__border" aria-hidden="true"></span>

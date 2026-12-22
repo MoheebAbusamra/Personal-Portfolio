@@ -34,12 +34,12 @@
   text-align: left;
 }
 
-/* the title is a tag in the family's colour */
+/* a tag in the card's navy, like its arrow and the bar under the card */
 .callout__title {
   padding: 7px 14px 8px;
   border-radius: 10px;
-  background: var(--fam);
-  color: var(--fam-ink);
+  background: var(--card-bg);
+  color: var(--card-role);
   font-family: var(--font-display);
   font-weight: 800;
   font-size: var(--step-1);
@@ -51,7 +51,7 @@
 .callout[aria-pressed='true'] .callout__title {
   box-shadow:
     0 0 0 3px var(--bg),
-    0 0 0 6px var(--fam);
+    0 0 0 6px var(--card-bg);
 }
 
 .callout__blurb {
@@ -174,7 +174,7 @@
     height: 6px;
     margin-top: -3px;
     border-radius: 3px;
-    background: var(--fam);
+    background: var(--card-bg);
   }
 
   .callout::after {
@@ -182,7 +182,7 @@
     width: 21px;
     height: 21px;
     margin-top: -10.5px;
-    border: solid var(--fam);
+    border: solid var(--card-bg);
     border-width: 6.5px 6.5px 0 0;
     border-radius: 2px;
     rotate: 45deg;
