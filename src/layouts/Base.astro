@@ -1,7 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import ModeBootstrap from '@/components/mode/ModeBootstrap.astro';
-import PillNav from '@/components/nav/PillNav.astro';
+import SiteHeader from '@/components/nav/SiteHeader.astro';
 import Footer from '@/components/sections/Footer.astro';
 import { profile } from '@/data/site';
 import '@/styles/global.css';
@@ -64,7 +64,7 @@ const previewAlt = `${profile.name}, ${profile.role}. An ID card on a baby blue 
     <a class="skip-link" href="#main">
       Skip to content
     </a>
-    {!bare && <PillNav />}
+    {!bare && <SiteHeader />}
     <main id="main">
       <slot />
     </main>

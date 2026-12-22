@@ -40,7 +40,7 @@ src/
   lib/mode.ts         clean / blueprint state, stored in localStorage, set on <html data-mode>
   lib/tile-flip.ts    the 8x8 chessboard transition
   components/
-    nav/              pill nav with the mode switch (adapted from react-bits PillNav)
+    nav/              the strap: page links and the Simple, Technical and Play tabs
     hero/             personal card, callouts and leader lines
     sections/         work groups, experience, chess and football, the contact footer
     ui/Dual.astro     text that reads differently per mode
@@ -131,4 +131,4 @@ The public resume at `public/Moheeb-Abusamra-Resume.pdf` has the phone number re
 
 ## Credits
 
-Pill nav interaction adapted from [react-bits PillNav](https://github.com/DavidHDev/react-bits).
+Menu hover adapted from [react-bits PillNav](https://github.com/DavidHDev/react-bits).

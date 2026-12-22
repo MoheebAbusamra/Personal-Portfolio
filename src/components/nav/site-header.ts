@@ -1,46 +1,49 @@
-import { getMode, MODE_EVENT, toggleMode } from '@/lib/mode';
+import { getMode, MODE_EVENT, setMode, type Mode } from '@/lib/mode';
 
 /**
- * Wires the pill nav: mode switch, small-screen menu, and the highlight under
- * the current page. Safe to call on every page load. Listeners from the
- * previous page are dropped through one AbortController.
+ * Wires the strap: the Simple and Technical tabs, the small-screen menu, and
+ * the highlight under the current page. Safe to call on every page load.
+ * Listeners from the previous page are dropped through one AbortController.
  */
 let controller: AbortController | null = null;
 
-export function initPillNav(): void {
+export function initSiteHeader(): void {
   controller?.abort();
   controller = new AbortController();
   const { signal } = controller;
 
-  const nav = document.querySelector<HTMLElement>('[data-pill-nav]');
-  if (!nav) return;
+  const strap = document.querySelector<HTMLElement>('[data-strap]');
+  if (!strap) return;
 
-  initModeSwitch(nav, signal);
-  initMenu(nav, signal);
-  initActiveMark(nav, signal);
+  initWorlds(strap, signal);
+  initMenu(strap, signal);
+  initActiveMark(strap, signal);
 }
 
-function initModeSwitch(nav: HTMLElement, signal: AbortSignal): void {
-  const button = nav.querySelector<HTMLButtonElement>('[data-mode-switch]');
-  if (!button) return;
-
-  const sync = () => button.setAttribute('aria-checked', String(getMode() === 'blueprint'));
+function initWorlds(strap: HTMLElement, signal: AbortSignal): void {
+  const tabs = [...strap.querySelectorAll<HTMLButtonElement>('[data-world]')];
+  const sync = () => {
+    for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset['world'] === getMode()));
+  };
   sync();
 
-  button.addEventListener(
-    'click',
-    () => {
-      const rect = button.getBoundingClientRect();
-      void toggleMode({ origin: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } });
-    },
-    { signal },
-  );
+  for (const tab of tabs) {
+    tab.addEventListener(
+      'click',
+      () => {
+        const rect = tab.getBoundingClientRect();
+        const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        void setMode(tab.dataset['world'] as Mode, { origin });
+      },
+      { signal },
+    );
+  }
   document.addEventListener(MODE_EVENT, sync, { signal });
 }
 
-function initMenu(nav: HTMLElement, signal: AbortSignal): void {
-  const burger = nav.querySelector<HTMLButtonElement>('[data-pill-burger]');
-  const panel = document.querySelector<HTMLElement>('[data-pill-panel]');
+function initMenu(strap: HTMLElement, signal: AbortSignal): void {
+  const burger = strap.querySelector<HTMLButtonElement>('[data-burger]');
+  const panel = document.querySelector<HTMLElement>('[data-panel]');
   if (!burger || !panel) return;
 
   const setOpen = (open: boolean) => {
@@ -74,25 +77,25 @@ function initMenu(nav: HTMLElement, signal: AbortSignal): void {
  * The highlight sits under the current page's item. While the footer, which
  * holds the contact details, is on screen it moves to Contact.
  */
-function initActiveMark(nav: HTMLElement, signal: AbortSignal): void {
-  const mark = nav.querySelector<HTMLElement>('.pill-nav__mark');
-  const links = [...nav.querySelectorAll<HTMLAnchorElement>('.pill-nav__item')];
+function initActiveMark(strap: HTMLElement, signal: AbortSignal): void {
+  const mark = strap.querySelector<HTMLElement>('.strap__mark');
+  const links = [...strap.querySelectorAll<HTMLAnchorElement>('.strap__item')];
   if (!mark) return;
   const page = links.find((l) => l.getAttribute('aria-current') === 'page') ?? null;
-  const contact = nav.querySelector<HTMLAnchorElement>('[data-footer-link]');
+  const contact = strap.querySelector<HTMLAnchorElement>('[data-footer-link]');
   let active = page;
 
   const place = (animate: boolean) => {
+    links.forEach((l) => l.toggleAttribute('data-active', l === active));
     if (!active) {
-      nav.removeAttribute('data-has-active');
+      strap.removeAttribute('data-has-active');
       return;
     }
     const slot = active.parentElement as HTMLElement;
     mark.style.transition = animate ? '' : 'none';
     mark.style.setProperty('--mark-x', `${slot.offsetLeft}px`);
     mark.style.setProperty('--mark-w', `${slot.offsetWidth}px`);
-    nav.setAttribute('data-has-active', '');
-    links.forEach((l) => l.toggleAttribute('data-active', l === active));
+    strap.setAttribute('data-has-active', '');
   };
   place(false);
 

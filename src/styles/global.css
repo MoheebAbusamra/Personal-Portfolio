@@ -176,7 +176,7 @@ a:where(:hover) {
    A card on the Work page and the top of its case study share a name, so the
    card grows into the page and takes on its colours. It works backwards too.
    The menu stays on top, in place. */
-.pill-nav {
+.strap {
   view-transition-name: menu;
 }
 
