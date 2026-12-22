@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { CuboidCollider, RigidBody } from '@react-three/rapier';
+import { CuboidCollider, interactionGroups, RigidBody } from '@react-three/rapier';
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, Vector3, type DirectionalLight } from 'three';
 import { Bay } from './bay/Bay';
 import { DISPLAYS as BAY_DISPLAYS } from './bay/layout';
 import { tickBuild } from './build';
 import { tickCombat } from './combat';
-import { COLORS, SHEET, ZONES } from './config';
+import { COLORS, FLOOR_LAYER, SHEET, ZONES } from './config';
 import { Effects } from './Effects';
 import { tickEnding } from './ending';
 import { Flat, ON_FLOOR } from './Floor';
@@ -52,13 +52,14 @@ export function Scene({ projects }: { projects: WorldProject[] }) {
     [projects],
   );
 
-  // first in the scene, so everyone after it reads the same clock
+  // Before everything else. Without the -1 it would come last, because children
+  // sign up before their parent, and all would move by the time of the frame before.
   useFrame((_, dt) => {
     tick(dt);
     tickCombat(time.dt);
     tickBuild(time.dt);
     tickEnding(time.dt);
-  });
+  }, -1);
 
   return (
     <>
@@ -194,7 +195,11 @@ function Ground() {
   return (
     <>
       <RigidBody type="fixed" colliders={false} userData={tag}>
-        <CuboidCollider args={[halfX, 0.5, halfZ]} position={[midX, -0.5, midZ]} />
+        <CuboidCollider
+          args={[halfX, 0.5, halfZ]}
+          position={[midX, -0.5, midZ]}
+          collisionGroups={interactionGroups(FLOOR_LAYER)}
+        />
         {/* invisible walls at the edge of the drawing sheet */}
         <CuboidCollider args={[halfX, 3, 0.5]} position={[midX, 3, SHEET.minZ]} />
         <CuboidCollider args={[halfX, 3, 0.5]} position={[midX, 3, SHEET.maxZ]} />

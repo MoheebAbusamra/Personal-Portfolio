@@ -95,3 +95,6 @@ export const CAMERA = {
 
 /** The edges of the drawing sheet. */
 export const SHEET = { minX: -69, maxX: 69, minZ: -61, maxZ: 19 };
+
+/** The physics layer of the floor, so the player can leave it out. */
+export const FLOOR_LAYER = 1;

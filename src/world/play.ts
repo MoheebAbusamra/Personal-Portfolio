@@ -86,26 +86,44 @@ export const mode = {
 /** Game time. Everything that moves uses `dt`, so nothing drifts apart. */
 export const time = { dt: 1 / 60, now: 0 };
 
-const pace = { usual: 1 / 60, owed: 0 };
+/** The last frame times, for the one that is usual. `owed` is what was rounded away so far. */
+const pace = { recent: [] as number[], next: 0, at: null as number | null, owed: 0 };
+const REMEMBERED = 31;
 
 /**
- * Browsers report frame times that jump by a few milliseconds even while the
- * screen refreshes evenly, and moving by those makes everything tremble. So
- * the game moves by the usual frame time and slowly makes up the difference.
- * A frame that really was late counts in full.
+ * How long the last frame was on the screen. The page's timeline ticks with the
+ * screen. The clock the scene passes along is read whenever the code gets to it,
+ * so it is off by a few milliseconds each time.
  */
-export function tick(rawDt: number) {
-  const raw = Math.min(rawDt, 1 / 20);
-  if (raw > pace.usual * 1.7 || raw < pace.usual * 0.4) {
+function shownFor(measured: number) {
+  const now = document.timeline?.currentTime;
+  if (typeof now !== 'number') return measured;
+  const before = pace.at;
+  pace.at = now;
+  return before === null || now <= before ? measured : (now - before) / 1000;
+}
+
+/**
+ * A screen shows a frame for one, two or three of its own beats, never for one
+ * and a bit. So a frame time close to that counts as exactly that, and the
+ * small rest is paid back slowly. Everything else counts as it is.
+ */
+export function tick(measured: number) {
+  const raw = Math.min(Math.max(shownFor(measured), 1 / 1000), 1 / 20);
+  pace.recent[pace.next] = raw;
+  pace.next = (pace.next + 1) % REMEMBERED;
+  const sorted = [...pace.recent].sort((a, b) => a - b);
+  const beat = sorted[sorted.length >> 1]!;
+  const whole = Math.round(raw / beat) * beat;
+  if (whole > 0 && Math.abs(raw - whole) < beat * 0.15) {
+    pace.owed += raw - whole;
+    const back = pace.owed * 0.08;
+    time.dt = whole + back;
+    pace.owed -= back;
+  } else {
     time.dt = raw;
     pace.owed = 0;
-  } else {
-    pace.owed += raw - pace.usual;
-    const back = pace.owed * 0.08;
-    time.dt = pace.usual + back;
-    pace.owed -= back;
   }
-  pace.usual += (raw - pace.usual) * 0.04;
   time.now += time.dt;
   shake.level = Math.max(0, shake.level - time.dt * 2.4);
 }
@@ -117,3 +135,13 @@ export function kick(amount: number) {
 }
 
 export const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * Follows something that moves, `rate` times a second. It knows the way from
+ * `before` to `now` was driven during the frame and not at its end, so the
+ * distance it stays behind is the same after a short and after a long frame.
+ */
+export function follow(at: number, before: number, now: number, rate: number, dt: number) {
+  const behind = (now - before) / (rate * dt);
+  return now - behind + (at - before + behind) * Math.exp(-rate * dt);
+}

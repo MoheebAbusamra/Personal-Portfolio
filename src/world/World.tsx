@@ -15,7 +15,7 @@ import { stepX, useScan } from './lab/scan';
 import { keepPlaying, skipToCard, startEnding, useEnding } from './ending';
 import { chess } from './hub/chess';
 import { ball } from './hub/football';
-import { mode, orders, player } from './play';
+import { mode, orders, player, time } from './play';
 import { pose, saveGame } from './save';
 import { Quality } from './Quality';
 import { Scene } from './Scene';
@@ -54,6 +54,7 @@ if (import.meta.env.DEV) {
       useChallenge,
       useCombat,
       player,
+      time,
       orders,
       mode,
       input,

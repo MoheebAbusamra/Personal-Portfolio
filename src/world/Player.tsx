@@ -9,7 +9,13 @@
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { CapsuleCollider, RigidBody, useRapier, type RapierRigidBody } from '@react-three/rapier';
+import {
+  CapsuleCollider,
+  interactionGroups,
+  RigidBody,
+  useRapier,
+  type RapierRigidBody,
+} from '@react-three/rapier';
 import type { Collider, KinematicCharacterController } from '@dimforge/rapier3d-compat';
 import {
   AdditiveBlending,
@@ -35,12 +41,12 @@ import {
   throwBolt,
   useCombat,
 } from './combat';
-import { CAMERA, PLAYER } from './config';
+import { CAMERA, FLOOR_LAYER, PLAYER } from './config';
 import { isTouch } from './device';
 import { overview } from './ending';
 import { PAINT, spawnBurst, spawnFlash, spawnRing, spawnScorch, spawnTracer, spawnTrack } from './fx';
 import { input } from './input';
-import { calm, kick, mode, orders, player, shake, time, wrapAngle } from './play';
+import { calm, follow, kick, mode, orders, player, shake, time, wrapAngle } from './play';
 import { Piece } from './models';
 import { pose } from './save';
 import { sound } from './sound';
@@ -81,6 +87,18 @@ const REACH = 3.4;
 const MUZZLE = new Vector3(-0.7, PLAYER.muzzleHeight, 1.1);
 /** From the feet to the middle of the capsule. */
 const CENTRE = PLAYER.halfHeight + PLAYER.radius;
+/** The gap the controller keeps to everything it touches. */
+const GAP = 0.05;
+/**
+ * The floor is flat, so its height is known. The controller would find it anew
+ * every frame, a little different each time, and the car would drive as if over
+ * bricks. It only looks at walls and ramps.
+ */
+const FLOOR = CENTRE + GAP;
+const NOT_THE_FLOOR = interactionGroups(
+  0,
+  Array.from({ length: 16 }, (_, i) => i).filter((i) => i !== FLOOR_LAYER),
+);
 const FOG = { near: 34, far: 82 };
 
 // scratch objects, reused every frame
@@ -135,6 +153,8 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     wide: 0,
     side: 0,
     camera: null as Vector3 | null,
+    /** Where the camera wanted to be a frame ago. */
+    wanted: new Vector3(),
     look: new Vector3(pose.x, 0.6, pose.z),
   });
   const respawns = useGame((s) => s.respawns);
@@ -145,7 +165,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
   const tag = useMemo<BodyTag>(() => ({ kind: 'player' }), []);
 
   useEffect(() => {
-    const c = world.createCharacterController(0.05);
+    const c = world.createCharacterController(GAP);
     c.enableSnapToGround(0.4);
     c.enableAutostep(0.35, 0.2, true);
     c.setApplyImpulsesToDynamicBodies(true);
@@ -179,7 +199,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     if (orders.place) {
       const { x, z, yaw, car } = orders.place;
       orders.place = null;
-      Object.assign(pos, { x, y: CENTRE + 0.05, z });
+      Object.assign(pos, { x, y: FLOOR, z });
       rb.setTranslation(pos, true);
       Object.assign(s, { vy: 0, yaw, v: 0, car, held: 0, knockX: 0, knockZ: 0, leaping: false });
       a.morph = car ? 1 : 0;
@@ -230,7 +250,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       const speed = Math.abs(s.v);
       // the wheels turn less the faster it goes, so it stays easy to hold
       const lock = Math.min(CAR.maxSteer, Math.atan((CAR.turn * CAR.wheelbase) / Math.max(speed, 0.1)));
-      a.steer += (steerIn * lock - a.steer) * Math.min(1, dt * 7);
+      a.steer += (steerIn * lock - a.steer) * (1 - Math.exp(-7 * dt));
       s.yaw += (s.v / CAR.wheelbase) * Math.tan(a.steer) * dt * (s.airborne ? 0.3 : 1);
       move.set(Math.sin(s.yaw), 0, Math.cos(s.yaw)).multiplyScalar(s.v * dt);
       if (boost && s.v > 10 && Math.random() < dt * 40) {
@@ -262,11 +282,14 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     }
 
     s.vy -= GRAVITY * dt;
-    move.y = s.vy * dt;
+    // on the floor it only moves along it
+    move.y = pos.y <= FLOOR + 1e-4 && s.vy < 0 ? 0 : s.vy * dt;
 
-    ctrl.computeColliderMovement(col, move, rapier.QueryFilterFlags.EXCLUDE_SENSORS);
+    ctrl.computeColliderMovement(col, move, rapier.QueryFilterFlags.EXCLUDE_SENSORS, NOT_THE_FLOOR);
     const done = ctrl.computedMovement();
-    if (ctrl.computedGrounded()) {
+    const onFloor = pos.y + done.y <= FLOOR;
+    if (onFloor) done.y = FLOOR - pos.y;
+    if (onFloor || ctrl.computedGrounded()) {
       if (s.airborne) land(pos, s.vy);
       s.airborne = false;
       s.vy = 0;
@@ -397,7 +420,7 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
     s.chase += ((s.car ? 1 : 0) - s.chase) * Math.min(1, dt * 2.5);
     s.above = damp(s.above, mode.overhead ? 1 : 0, 3.2, dt);
     const look = input.pointer.active && !touch ? input.pointer.x * CAR.look : 0;
-    s.camYaw += wrapAngle(s.yaw + Math.PI + look * (mode.cargo ? 0 : 1) - s.camYaw) * Math.min(1, dt * 4);
+    s.camYaw += wrapAngle(s.yaw + Math.PI + look * (mode.cargo ? 0 : 1) - s.camYaw) * (1 - Math.exp(-4 * dt));
     const c = ease(s.chase);
     // narrow screens stand further back, so there is something to see left and right
     const wide = size.width < size.height ? 1.6 : 1;
@@ -450,7 +473,13 @@ export function Player({ interactables }: { interactables: Interactable[] }) {
       lookAt.set(x + towardX * down, 0, z + towardZ * down);
     }
     s.camera ??= camera.position.clone();
-    s.camera.lerp(camTarget, 1 - Math.exp(-CAMERA.follow * (mode.overhead ? 0.7 : 1 + c) * dt));
+    // further than anything drives in a frame: it was put somewhere else
+    if (s.wanted.distanceToSquared(camTarget) > 9) s.wanted.copy(camTarget);
+    const rate = CAMERA.follow * (mode.overhead ? 0.7 : 1 + c);
+    for (const axis of ['x', 'y', 'z'] as const) {
+      s.camera[axis] = follow(s.camera[axis], s.wanted[axis], camTarget[axis], rate, dt);
+    }
+    s.wanted.copy(camTarget);
     s.look.lerp(
       lookAt,
       mode.overhead || s.above > 0.05 || mode.stage || s.staged > 0.02 ? 1 - Math.exp(-7 * dt) : 1,
