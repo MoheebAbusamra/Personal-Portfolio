@@ -1,5 +1,5 @@
+/* ---------- small screens: the card, then its labels as a list ---------- */
 .hero {
-  position: relative;
   display: grid;
   min-height: 100svh;
   padding: 7.5rem var(--gutter) var(--space-xl);
@@ -9,135 +9,6 @@
   gap: var(--space-l);
 }
 
-.hero__card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.hero__lines {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-  display: none;
-}
-
-.hero__lines path {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 1.25;
-  stroke-dasharray: var(--len, 0);
-  stroke-dashoffset: var(--len, 0);
-  animation: hero-draw 0.9s var(--ease-out) forwards;
-  animation-delay: var(--delay, 0s);
-}
-
-:root[data-mode='blueprint'] .hero__lines path {
-  stroke-width: 1;
-}
-
-.hero__lines circle {
-  fill: var(--accent);
-  opacity: 0;
-  animation: hero-dot 0.3s ease forwards;
-  animation-delay: calc(var(--delay, 0s) + 0.7s);
-}
-
-@keyframes hero-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes hero-dot {
-  to {
-    opacity: 1;
-  }
-}
-
-/* ---------- callouts ---------- */
-.hero__callout {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: min(100%, 280px);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  text-align: left;
-}
-
-.hero__callout-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--step-1);
-  line-height: 1.2;
-  transition: color 0.2s ease;
-}
-
-.hero__callout:is(:hover, [aria-pressed='true']) .hero__callout-title {
-  color: var(--accent-ink);
-}
-
-:root[data-mode='blueprint'] .hero__callout-title {
-  font-size: var(--step-2);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  line-height: 1.05;
-}
-
-.hero__callout-blurb {
-  color: var(--ink-muted);
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-:root[data-mode='blueprint'] .hero__callout-blurb {
-  font-size: 13px;
-}
-
-.hero__callout-more {
-  align-self: flex-start;
-  margin-top: 2px;
-  color: var(--accent-ink);
-  font-family: var(--font-label);
-  font-weight: 600;
-  font-size: 15px;
-  text-decoration: underline;
-  text-decoration-color: var(--line-soft);
-  text-underline-offset: 0.3em;
-}
-
-.hero__callout:is(:hover, [aria-pressed='true']) .hero__callout-more {
-  text-decoration-color: currentColor;
-}
-
-:root[data-mode='blueprint'] .hero__callout-more {
-  font-weight: 500;
-  font-size: 13px;
-}
-
-/* while a project shows, its track's line stands out */
-.hero__lines :is(path, circle) {
-  transition:
-    stroke-width 0.25s ease,
-    stroke 0.25s ease;
-}
-
-.hero[data-track='ai'] .hero__lines path[data-line='ai'],
-.hero[data-track='data'] .hero__lines path[data-line='data'],
-.hero[data-track='fullstack'] .hero__lines path[data-line='fullstack'] {
-  stroke: var(--accent);
-  stroke-width: 3;
-}
-
-/* ---------- tagline ---------- */
 .hero__tagline {
   max-width: 34ch;
   text-align: center;
@@ -147,86 +18,189 @@
   line-height: 1.35;
 }
 
-:root[data-mode='blueprint'] .hero__tagline {
-  max-width: 56ch;
-  font-family: var(--font-mono);
-  font-weight: 400;
-  font-size: var(--step-0);
+.callout {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  max-width: 440px;
+  padding: var(--space-s) 0 0;
+  border: 0;
+  border-top: 2px solid var(--line-soft);
+  background: none;
+  color: var(--ink);
+  text-align: left;
 }
 
-.hero__cursor {
-  color: var(--accent);
-  animation: hero-blink 1.1s steps(1) infinite;
+/* the title is a tag in the family's colour */
+.callout__title {
+  padding: 7px 14px 8px;
+  border-radius: 10px;
+  background: var(--fam);
+  color: var(--fam-ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--step-1);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  transition: box-shadow 0.25s ease;
 }
 
-@keyframes hero-blink {
-  50% {
-    opacity: 0.2;
+.callout[aria-pressed='true'] .callout__title {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 6px var(--fam);
+}
+
+.callout__blurb {
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.callout__more {
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-soft);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+.callout:hover .callout__more {
+  text-decoration-color: currentColor;
+}
+
+@media (min-width: 640px) and (max-width: 999px) {
+  .hero {
+    grid-template-columns: repeat(2, minmax(0, 340px));
+    justify-content: center;
+    align-items: start;
+  }
+
+  .hero > :not(.callout) {
+    grid-column: 1 / -1;
   }
 }
 
-/* ---------- small screens: card, then tracks as a list ---------- */
-@media (max-width: 999px) {
-  .hero__callout {
-    width: min(100%, 420px);
-    padding-top: var(--space-s);
-    border-top: 1px solid var(--line-soft);
-  }
-
-  .hero__card {
-    margin-block: var(--space-s) var(--space-m);
-  }
-}
-
-/* ---------- wide screens: the drawing layout ---------- */
+/* ---------- wide screens: two labels on each side, pointing at the card ---------- */
 @media (min-width: 1000px) {
   .hero {
+    /* the room between a label and the card, which the arrow fills */
+    --reach: clamp(4rem, 6.5vw, 6.5rem);
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto;
+    grid-template-rows: repeat(4, auto);
     grid-template-areas:
-      'ai   card .'
-      '.    card data'
-      'fs   card .'
-      'tag  tag  tag';
-    column-gap: clamp(3rem, 7vw, 7.5rem);
-    row-gap: var(--space-l);
-    padding-top: 8rem;
+      'ai   card  data'
+      'fs   card  me'
+      '.    under .'
+      'tag  tag   tag';
+    column-gap: var(--reach);
+    row-gap: 0;
+    padding-top: 6.5rem;
   }
 
-  .hero__lines {
-    display: block;
-  }
-
-  .hero__card {
+  .pcard-stage {
     grid-area: card;
-    align-self: center;
   }
 
-  .hero__callout {
-    width: min(100%, 260px);
-  }
-
-  .hero__callout--ai {
-    grid-area: ai;
-    justify-self: end;
-    align-self: start;
-  }
-
-  .hero__callout--data {
-    grid-area: data;
-    justify-self: start;
-    align-self: center;
-  }
-
-  .hero__callout--fullstack {
-    grid-area: fs;
-    justify-self: end;
-    align-self: end;
-    transform: translateX(-2.5rem);
+  .pcard-under {
+    grid-area: under;
   }
 
   .hero__tagline {
     grid-area: tag;
-    margin-top: var(--space-l);
+    max-width: none;
+    margin-top: var(--space-xl);
+  }
+
+  .callout {
+    --side: 1;
+    align-self: start;
+    max-width: 290px;
+    margin-top: 0.75rem;
+    padding: 0;
+    border: 0;
+  }
+
+  .callout--ai {
+    grid-area: ai;
+  }
+
+  .callout--fullstack {
+    grid-area: fs;
+  }
+
+  .callout:is(.callout--fullstack, .callout--me) {
+    margin-top: 1.25rem;
+  }
+
+  .callout--data {
+    grid-area: data;
+  }
+
+  .callout--me {
+    grid-area: me;
+  }
+
+  .callout:is(.callout--ai, .callout--fullstack) {
+    justify-self: end;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .callout:is(.callout--data, .callout--me) {
+    --side: -1;
+    justify-self: start;
+  }
+
+  /* the arrow: a bar and its head, level with the title */
+  .callout::before,
+  .callout::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--step-1) * 0.6 + 7px);
+    pointer-events: none;
+    transition: translate 0.3s var(--ease-out);
+  }
+
+  .callout::before {
+    left: calc(100% - 2px);
+    width: calc(var(--reach) - 12px);
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 3px;
+    background: var(--fam);
+  }
+
+  .callout::after {
+    left: calc(100% + var(--reach) - 34px);
+    width: 21px;
+    height: 21px;
+    margin-top: -10.5px;
+    border: solid var(--fam);
+    border-width: 6.5px 6.5px 0 0;
+    border-radius: 2px;
+    rotate: 45deg;
+  }
+
+  .callout:is(.callout--data, .callout--me)::before {
+    right: calc(100% - 2px);
+    left: auto;
+  }
+
+  .callout:is(.callout--data, .callout--me)::after {
+    right: calc(100% + var(--reach) - 34px);
+    left: auto;
+    rotate: -135deg;
+  }
+
+  .callout:is(:hover, [aria-pressed='true'])::before,
+  .callout:is(:hover, [aria-pressed='true'])::after {
+    translate: calc(var(--side) * 5px) 0;
   }
 }

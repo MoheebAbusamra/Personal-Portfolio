@@ -1,17 +1,30 @@
 ---
 /**
- * The hero: the Personal Card in the centre, the three tracks pointing at it on
- * leader lines like labels on a drawing. No title on the left. Each track turns
- * the card over to its projects (personal-card.ts).
+ * The hero of simple mode: the Personal Card in the centre with two labels on
+ * each side, and a solid arrow from each label to the card. The three tracks
+ * turn it to their projects, the fourth label to its back (personal-card.ts).
+ * Technical mode has the board instead.
  */
 import { cardProjects } from './card-projects';
 import PersonalCard from './PersonalCard.astro';
-import Dual from '@/components/ui/Dual.astro';
 import { profile, tracks } from '@/data/site';
 import './hero.css';
 
 const projects = await cardProjects();
-const countFor = (id: string) => projects.filter((p) => p.data.track === id).length;
+const callouts = [
+  ...tracks.map(({ id, title, blurb }) => ({
+    id: id as string,
+    title,
+    blurb,
+    more: `Show ${projects.filter((p) => p.data.track === id).length} projects`,
+  })),
+  {
+    id: 'me',
+    title: 'About me',
+    blurb: `Computer science student in Cairo, GPA\u00a0${profile.education.gpa.split(' ')[0]}, open to work`,
+    more: 'Show details and CV',
+  },
+];
 ---
 
 <section class="hero" aria-labelledby="hero-title" data-hero>
@@ -19,43 +32,21 @@ const countFor = (id: string) => projects.filter((p) => p.data.track === id).len
     {profile.name}, {profile.role}
   </h1>
 
-  <svg class="hero__lines" aria-hidden="true" data-hero-lines></svg>
+  <PersonalCard />
 
-  <div class="hero__card">
-    <PersonalCard />
-  </div>
-
-  {tracks.map((track) => (
+  {callouts.map((callout) => (
     <button
-      class={`hero__callout hero__callout--${track.id}`}
+      class={`callout callout--${callout.id} fam-${callout.id}`}
       type="button"
       aria-pressed="false"
       aria-controls="pcard"
-      data-callout={track.id}
+      data-callout={callout.id}
     >
-      <span class="hero__callout-title" data-callout-head>
-        <Dual clean={track.title} bp={track.titleBlueprint} />
-      </span>
-      <span class="hero__callout-blurb">
-        <Dual clean={track.blurb} bp={track.blurbBlueprint} />
-      </span>
-      <span class="hero__callout-more">
-        <Dual
-          clean={`Show ${countFor(track.id)} projects`}
-          bp={`ls ./${track.id}  # ${countFor(track.id)}`}
-        />
-      </span>
+      <span class="callout__title">{callout.title}</span>
+      <span class="callout__blurb">{callout.blurb}</span>
+      <span class="callout__more">{callout.more}</span>
     </button>
   ))}
 
-  <p class="hero__tagline">
-    <span class="v-clean">{profile.tagline}</span>
-    <!-- prettier-ignore -->
-    <span class="v-bp">&gt; {profile.taglineBlueprint}<span class="hero__cursor" aria-hidden="true">_</span></span>
-  </p>
+  <p class="hero__tagline">{profile.tagline}</p>
 </section>
-
-<script>
-  import { initLeaderLines } from './leader-lines';
-  document.addEventListener('astro:page-load', initLeaderLines);
-</script>

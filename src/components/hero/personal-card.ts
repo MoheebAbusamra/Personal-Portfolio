@@ -1,15 +1,13 @@
 /**
  * Personal Card behaviour.
- *  - A spotlight follows the pointer and lights the nearest edge. Its colour
- *    follows the mode: sand on the navy card, cyan on the blueprint drawing.
+ *  - A spotlight follows the pointer and lights the nearest edge in sand.
  *  - The card holds several faces: the ID's front and back, and one per project.
  *    It turns over in place, flat, and swaps faces halfway. Hidden faces are
  *    `inert`, so their links leave the tab order.
- *  - The hero's three tracks turn it to their first project. The arrows, the
- *    left and right keys and a swipe walk through the ID and every project.
+ *  - The hero's three tracks turn it to their first project, and "About me"
+ *    turns it to its back. The arrows, the left and right keys and a swipe walk through the ID and every project.
  */
-import { attachSpotlight, type Spotlight, type SpotlightOptions } from '@/lib/spotlight';
-import { getMode, MODE_EVENT } from '@/lib/mode';
+import { attachSpotlight, type Spotlight } from '@/lib/spotlight';
 
 let controller: AbortController | null = null;
 let spotlight: Spotlight | null = null;
@@ -19,10 +17,7 @@ const SWIPE = 44; // px sideways that counts as a swipe
 const FRONT = 'front';
 const BACK = 'back';
 
-const lightFor = (): SpotlightOptions =>
-  getMode() === 'blueprint'
-    ? { color: '#5cc8ff', intensity: 0.22, size: 260, borderGlow: 0.9, proximity: 90 }
-    : { color: '#e8d9b5', intensity: 0.2, size: 260, borderGlow: 0.85, proximity: 90 };
+const LIGHT = { color: '#e8d9b5', intensity: 0.2, size: 260, borderGlow: 0.85, proximity: 90 };
 
 export function initPersonalCard(): void {
   controller?.abort();
@@ -46,8 +41,7 @@ export function initPersonalCard(): void {
   const count = hero.querySelector<HTMLElement>('[data-pcard-count]');
   const status = hero.querySelector<HTMLElement>('[data-pcard-status]');
 
-  spotlight = attachSpotlight(card, lightFor());
-  document.addEventListener(MODE_EVENT, () => spotlight?.update(lightFor()), { signal });
+  spotlight = attachSpotlight(card, LIGHT);
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const faceOf = (id: string) => faces.find((f) => f.dataset['face'] === id);
@@ -75,10 +69,11 @@ export function initPersonalCard(): void {
       set.toggleAttribute('data-shown', on);
       set.toggleAttribute('inert', !on);
     }
-    for (const callout of callouts)
-      callout.setAttribute('aria-pressed', String(callout.dataset['callout'] === track));
     if (track) hero.dataset['track'] = track;
     else delete hero.dataset['track'];
+    const label = id === BACK ? 'me' : track;
+    for (const callout of callouts)
+      callout.setAttribute('aria-pressed', String(callout.dataset['callout'] === label));
     flip?.setAttribute('aria-pressed', String(id === BACK));
 
     if (project) {
@@ -147,9 +142,9 @@ export function initPersonalCard(): void {
     callout.addEventListener(
       'click',
       () => {
-        const first = projects.find((p) => p.dataset['track'] === callout.dataset['callout']);
-        if (!first) return;
-        void show(first.dataset['face'] ?? FRONT);
+        const label = callout.dataset['callout'];
+        const first = projects.find((p) => p.dataset['track'] === label);
+        void show(first?.dataset['face'] ?? BACK);
         // on phones the tracks sit under the card, so bring it back into view
         const box = stage.getBoundingClientRect();
         if (box.top < 80 || box.bottom > window.innerHeight) {

@@ -1,19 +1,13 @@
 ---
 /**
  * The Personal Card. ID-1 proportions (85.6 x 54 mm), like a real badge.
- * Clean mode: a navy ID card. Blueprint mode: the same card as a technical
- * drawing with its real measurements.
  *
  * The card stays flat. A spotlight follows the pointer across it and lights
  * the nearest edge (src/lib/spotlight.ts). It turns over in place to show its
  * back, or one of the projects. The arrows under it walk through all of them.
- *
- * Layers:
- *   .pcard-pose   holds the leader line anchors
- *   .pcard        the surface: spotlight layers around the two faces
+ * Projects wear the colours of their skill (families.css).
  */
 import { Image } from 'astro:assets';
-import Dual from '@/components/ui/Dual.astro';
 import FlagEgypt from '@/components/ui/FlagEgypt.astro';
 import Icon from '@/components/ui/Icon.astro';
 import ProjectFace from './ProjectFace.astro';
@@ -21,6 +15,7 @@ import { SIGNATURE } from '@/components/ui/signature';
 import portrait from '@/assets/portrait.jpg';
 import { cardProjects } from './card-projects';
 import { profile } from '@/data/site';
+import './families.css';
 import './personal-card.css';
 
 const projects = await cardProjects();
@@ -28,186 +23,148 @@ const githubLabel = profile.github.replace(/^https:\/\//, '');
 ---
 
 <div class="pcard-stage" data-pcard>
-  <div class="pcard-pose">
-    <span class="pcard-anchor" data-anchor="ai" style="--ax: 3%; --ay: 22%"></span>
-    <span class="pcard-anchor" data-anchor="data" style="--ax: 97%; --ay: 46%"></span>
-    <span class="pcard-anchor" data-anchor="fullstack" style="--ax: 9%; --ay: 96%"></span>
+  <div class="pcard" id="pcard" data-pcard-body>
+    <span class="spotlight__light" aria-hidden="true"></span>
+    <span class="spotlight__grain" aria-hidden="true"></span>
 
-    <div class="pcard" id="pcard" data-pcard-body>
-      <span class="spotlight__light" aria-hidden="true"></span>
-      <span class="spotlight__grain" aria-hidden="true"></span>
-
-      <!-- front -->
-      <div class="pcard__face pcard__front" data-face="front" data-shown>
-        <div class="pcard__photo">
-          <Image
-            class="pcard__img"
-            src={portrait}
-            alt={`Portrait of ${profile.name}`}
-            widths={[180, 360]}
-            sizes="(max-width: 600px) 30vw, 150px"
-            loading="eager"
-            fetchpriority="high"
-          />
-          <svg class="pcard__xbox v-bp" viewBox="0 0 100 155" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 0 L100 155 M100 0 L0 155" vector-effect="non-scaling-stroke"></path>
-          </svg>
-          <span class="pcard__file v-bp" aria-hidden="true">
-            photo.jpg
-          </span>
-        </div>
-        <div class="pcard__body">
-          <div class="pcard__id">
-            <p class="pcard__name">{profile.name}</p>
-            <p class="pcard__role">
-              <Dual clean={profile.role} bp={`role: ${profile.roleBlueprint}`} />
-            </p>
-          </div>
-          <ul class="pcard__lines" role="list">
-            <li class="v-clean">
-              <Icon name="mail" size={14} />
-              <a href={`mailto:${profile.email}`}>{profile.email}</a>
-            </li>
-            <li class="v-clean">
-              <Icon name="github" size={14} />
-              <a href={profile.github} rel="me noopener" target="_blank">
-                {githubLabel}
-              </a>
-            </li>
-            <li class="v-clean">
-              <FlagEgypt size={11} />
-              {profile.location}
-            </li>
-            <li class="v-bp">stack: python, ts, three.js</li>
-            <li class="v-bp">gpa: 4.0 / 4.0</li>
-            <li class="v-bp">status: open to work</li>
-          </ul>
-        </div>
+    <!-- front -->
+    <div class="pcard__face pcard__front" data-face="front" data-shown>
+      <div class="pcard__photo">
+        <Image
+          class="pcard__img"
+          src={portrait}
+          alt={`Portrait of ${profile.name}`}
+          widths={[180, 360]}
+          sizes="(max-width: 600px) 30vw, 150px"
+          loading="eager"
+          fetchpriority="high"
+        />
       </div>
-
-      <!-- back -->
-      <div class="pcard__face pcard__back" data-face="back" inert>
-        <div class="pcard__back-head">
-          <p class="pcard__back-title">
-            <Dual clean="Details" bp="SPEC SHEET" />
-          </p>
-          <svg class="pcard__sig" viewBox={SIGNATURE.viewBox} aria-hidden="true">
-            <path d={SIGNATURE.d} fill="currentColor"></path>
-          </svg>
+      <div class="pcard__body">
+        <div class="pcard__id">
+          <p class="pcard__name">{profile.name}</p>
+          <p class="pcard__role">{profile.role}</p>
         </div>
-        <dl class="pcard__stats">
-          <div>
-            <dt>GPA</dt>
-            <dd>4.0</dd>
-          </div>
-          <div>
-            <dt>
-              <Dual clean="Track" bp="track" />
-            </dt>
-            <dd>AI</dd>
-          </div>
-          <div class="v-clean">
-            <dt>Based in</dt>
-            <dd class="pcard__city">
-              Cairo <FlagEgypt size={13} />
-            </dd>
-          </div>
-          <div class="v-bp">
-            <dt>chess.com</dt>
-            <dd class="pcard__handle">{profile.chessHandle}</dd>
-          </div>
-          <div class="v-bp">
-            <dt>pitch</dt>
-            <dd class="pcard__handle">midfield, the 6</dd>
-          </div>
-        </dl>
-        <div class="pcard__actions">
-          <a href={`mailto:${profile.email}`}>
-            <Icon name="mail" size={16} /> Email
-          </a>
-          <a href={profile.github} rel="me noopener" target="_blank">
-            <Icon name="github" size={16} /> GitHub
-          </a>
-          {profile.resumeUrl && (
-            <a href={profile.resumeUrl}>
-              <Icon name="cv" size={16} /> CV
+        <ul class="pcard__lines" role="list">
+          <li>
+            <Icon name="mail" size={14} />
+            <a href={`mailto:${profile.email}`}>{profile.email}</a>
+          </li>
+          <li>
+            <Icon name="github" size={14} />
+            <a href={profile.github} rel="me noopener" target="_blank">
+              {githubLabel}
             </a>
-          )}
-          <a class="v-bp" href={profile.chessCom} rel="noopener" target="_blank">
-            <Icon name="chess" size={16} /> Chess
-          </a>
-        </div>
+          </li>
+          <li>
+            <FlagEgypt size={11} />
+            {profile.location}
+          </li>
+        </ul>
       </div>
-
-      {projects.map((project) => (
-        <ProjectFace project={project} />
-      ))}
-
-      <span class="spotlight__border" aria-hidden="true"></span>
-      <span class="spotlight__edge" aria-hidden="true"></span>
     </div>
-  </div>
 
-  <!-- blueprint dimensions -->
-  <div class="pcard-dim pcard-dim--w v-bp" aria-hidden="true">
-    <span>85.6 mm</span>
-  </div>
-  <div class="pcard-dim pcard-dim--h v-bp" aria-hidden="true">
-    <span>54 mm</span>
+    <!-- back -->
+    <div class="pcard__face pcard__back" data-face="back" inert>
+      <div class="pcard__back-head">
+        <p class="pcard__back-title">Details</p>
+        <svg class="pcard__sig" viewBox={SIGNATURE.viewBox} aria-hidden="true">
+          <path d={SIGNATURE.d} fill="currentColor"></path>
+        </svg>
+      </div>
+      <dl class="pcard__stats">
+        <div>
+          <dt>GPA</dt>
+          <dd>4.0</dd>
+        </div>
+        <div>
+          <dt>Track</dt>
+          <dd>AI</dd>
+        </div>
+        <div>
+          <dt>Based in</dt>
+          <dd class="pcard__city">
+            Cairo <FlagEgypt size={13} />
+          </dd>
+        </div>
+      </dl>
+      <div class="pcard__actions">
+        <a href={`mailto:${profile.email}`}>
+          <Icon name="mail" size={16} /> Email
+        </a>
+        <a href={profile.github} rel="me noopener" target="_blank">
+          <Icon name="github" size={16} /> GitHub
+        </a>
+        {profile.resumeUrl && (
+          <a href={profile.resumeUrl}>
+            <Icon name="cv" size={16} /> CV
+          </a>
+        )}
+      </div>
+    </div>
+
+    {projects.map((project, i) => (
+      <ProjectFace
+        project={project}
+        shade={projects.slice(0, i).filter((p) => p.data.track === project.data.track).length}
+      />
+    ))}
+
+    <span class="spotlight__border" aria-hidden="true"></span>
+    <span class="spotlight__edge" aria-hidden="true"></span>
   </div>
 </div>
 
-<div class="pcard-controls" role="group" aria-label="Card" data-pcard-controls>
-  <button
-    class="pcard-arrow"
-    type="button"
-    aria-label="Previous project"
-    aria-controls="pcard"
-    data-pcard-step="-1"
-  >
-    <Icon name="prev" size={20} />
-  </button>
-
-  <!-- both sets share one grid cell, so the hero never changes height -->
-  <div class="pcard-controls__main">
-    <div class="pcard-controls__set" data-pcard-set="person" data-shown>
-      <button class="pcard-main" type="button" aria-controls="pcard" data-pcard-flip>
-        <Dual clean="Flip the card" bp="flip --card" />
-      </button>
-    </div>
-    <div class="pcard-controls__set" data-pcard-set="project" inert>
-      <a class="pcard-main pcard-main--read" href="/work" data-pcard-read>
-        <Dual clean="Read the full case study" bp="open ./case-study" />
-      </a>
-    </div>
-  </div>
-
-  <button
-    class="pcard-arrow"
-    type="button"
-    aria-label="Next project"
-    aria-controls="pcard"
-    data-pcard-step="1"
-  >
-    <Icon name="next" size={20} />
-  </button>
-</div>
-
-<div class="pcard-foot">
-  <p class="pcard-foot__set" data-pcard-set="person" data-shown>
-    <Dual
-      clean={`${projects.length} projects behind it. Use the arrows.`}
-      bp={`ls ./projects | wc -l  # ${projects.length}`}
-    />
-  </p>
-  <p class="pcard-foot__set" data-pcard-set="project" inert>
-    <span data-pcard-count></span>
-    <button class="pcard-home" type="button" aria-controls="pcard" data-pcard-home>
-      <Dual clean="Back to my card" bp="cd ~" />
+<div class="pcard-under">
+  <div class="pcard-controls" role="group" aria-label="Card" data-pcard-controls>
+    <button
+      class="pcard-arrow"
+      type="button"
+      aria-label="Previous project"
+      aria-controls="pcard"
+      data-pcard-step="-1"
+    >
+      <Icon name="prev" size={26} />
     </button>
-  </p>
+
+    <!-- both sets share one grid cell, so the hero never changes height -->
+    <div class="pcard-controls__main">
+      <div class="pcard-controls__set" data-pcard-set="person" data-shown>
+        <button class="pcard-main" type="button" aria-controls="pcard" data-pcard-flip>
+          Flip the card
+        </button>
+      </div>
+      <div class="pcard-controls__set" data-pcard-set="project" inert>
+        <a class="pcard-main pcard-main--read" href="/work" data-pcard-read>
+          Read the full case study
+        </a>
+      </div>
+    </div>
+
+    <button
+      class="pcard-arrow"
+      type="button"
+      aria-label="Next project"
+      aria-controls="pcard"
+      data-pcard-step="1"
+    >
+      <Icon name="next" size={26} />
+    </button>
+  </div>
+
+  <div class="pcard-foot">
+    <p class="pcard-foot__set" data-pcard-set="person" data-shown>
+      {projects.length} projects behind it. Use the arrows.
+    </p>
+    <p class="pcard-foot__set" data-pcard-set="project" inert>
+      <span data-pcard-count></span>
+      <button class="pcard-home" type="button" aria-controls="pcard" data-pcard-home>
+        Back to my card
+      </button>
+    </p>
+  </div>
+  <p class="visually-hidden" role="status" data-pcard-status></p>
 </div>
-<p class="visually-hidden" role="status" data-pcard-status></p>
 
 <script>
   import { initPersonalCard } from './personal-card';

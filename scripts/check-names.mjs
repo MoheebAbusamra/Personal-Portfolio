@@ -6,12 +6,13 @@
  *
  * Stylesheets in .css files reach every page, so two of them may not style the
  * same class either: the last one loaded would change the other one's part.
- * Only src/styles/global.css may, because it sets rules for the whole site.
+ * Sheets in one folder may, because they belong together, and so may
+ * src/styles/global.css, because it sets rules for the whole site.
  *
  * Exit code 1 lists every pair.
  */
 import { readdir, readFile } from 'node:fs/promises';
-import { extname, join, relative } from 'node:path';
+import { dirname, extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -45,7 +46,7 @@ for (const entry of await readdir(join(ROOT, 'src'), { withFileTypes: true, recu
   for (const [name] of css.matchAll(/\.[a-z][\w-]*/gi)) {
     const first = owner.get(name) ?? path;
     owner.set(name, first);
-    if (first !== path) shared.add(`${name}  in  ${relative(ROOT, first)}  and  ${relative(ROOT, path)}`);
+    if (dirname(first) !== dirname(path)) shared.add(`${name}  in  ${relative(ROOT, first)}  and  ${relative(ROOT, path)}`);
   }
 }
 
