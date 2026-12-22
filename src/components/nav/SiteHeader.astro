@@ -58,9 +58,9 @@ const isCurrent = (href: string) => href.startsWith('/') && (path === href || pa
     </nav>
 
     <div class="strap__end">
-      <div class="worlds" role="group" aria-label="Ways to see this site">
+      <div class="strap__tabs" role="group" aria-label="Ways to see this site">
         <button
-          class="world world--simple"
+          class="strap__tab strap__tab--simple"
           type="button"
           aria-pressed="true"
           title="Simple: the short, clean version"
@@ -79,7 +79,7 @@ const isCurrent = (href: string) => href.startsWith('/') && (path === href || pa
           <span>Simple</span>
         </button>
         <button
-          class="world world--technical"
+          class="strap__tab strap__tab--technical"
           type="button"
           aria-pressed="false"
           title="Technical: a chessboard with a working demo of every project"
@@ -92,7 +92,12 @@ const isCurrent = (href: string) => href.startsWith('/') && (path === href || pa
           </svg>
           <span>Technical</span>
         </button>
-        <a class="world world--play" href="/play" title="Play: a game about the projects" data-astro-reload>
+        <a
+          class="strap__tab strap__tab--play"
+          href="/play"
+          title="Play: a game about the projects"
+          data-astro-reload
+        >
           <svg viewBox="0 0 34 22" aria-hidden="true" fill="#0f1d3a">
             <path d="M8 5.5 11 2h12l3 3.5V17l-4 4H12l-4-4z"></path>
             <path d="M4 8h2.6v7H4zM27.4 8H30v7h-2.6zM16.2 0h1.6v3h-1.6z"></path>

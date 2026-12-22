@@ -4,9 +4,13 @@
  * './Scan', so the wrong one loads there while everything works on Linux.
  * No two scripts in a folder may share a name that differs only in its case.
  *
+ * Stylesheets in .css files reach every page, so two of them may not style the
+ * same class either: the last one loaded would change the other one's part.
+ * Only src/styles/global.css may, because it sets rules for the whole site.
+ *
  * Exit code 1 lists every pair.
  */
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,3 +35,22 @@ if (pairs.length) {
   process.exit(1);
 }
 console.log('File names pass: none differ only in upper and lower case.');
+
+const owner = new Map();
+const shared = new Set();
+for (const entry of await readdir(join(ROOT, 'src'), { withFileTypes: true, recursive: true })) {
+  if (!entry.isFile() || extname(entry.name) !== '.css' || entry.name === 'global.css') continue;
+  const path = join(entry.parentPath, entry.name);
+  const css = (await readFile(path, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [name] of css.matchAll(/\.[a-z][\w-]*/gi)) {
+    const first = owner.get(name) ?? path;
+    owner.set(name, first);
+    if (first !== path) shared.add(`${name}  in  ${relative(ROOT, first)}  and  ${relative(ROOT, path)}`);
+  }
+}
+
+if (shared.size) {
+  console.error(`Classes styled by two stylesheets:\n  ${[...shared].join('\n  ')}`);
+  process.exit(1);
+}
+console.log('Class names pass: no two stylesheets style the same class.');

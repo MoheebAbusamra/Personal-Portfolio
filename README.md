@@ -125,7 +125,7 @@ No em dashes. No semicolons in written copy. No filler. `npm run check:copy` enf
 
 ## File names
 
-No two scripts in a folder may differ only in upper and lower case, like `Scan.tsx` and `scan.ts`. Windows opens the wrong one. `npm run check:names` looks for them and runs as part of `npm run build`.
+No two scripts in a folder may differ only in upper and lower case, like `Scan.tsx` and `scan.ts`. Windows opens the wrong one. No two `.css` files may style the same class, because all of them reach every page. `npm run check:names` looks for both and runs as part of `npm run build`.
 
 ## Error pages
 
