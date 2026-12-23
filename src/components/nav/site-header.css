@@ -3,9 +3,6 @@
   --strap-bg: var(--accent);
   --strap-ink: var(--on-accent);
   --strap-radius: 10px;
-  /* how far a tab hangs below the strap, and the one you are in */
-  --hang: 6px;
-  --hang-on: 18px;
 
   position: fixed;
   inset: 0 0 auto;
@@ -211,7 +208,7 @@ body[data-case] .site-header {
   background: var(--cyan);
 }
 
-/* ---------- the three worlds ---------- */
+/* ---------- the robot and the menu button ---------- */
 .strap__end {
   position: relative;
   z-index: 1;
@@ -219,109 +216,6 @@ body[data-case] .site-header {
   align-self: start;
   justify-self: end;
   gap: 8px;
-}
-
-.strap__tabs {
-  display: flex;
-  gap: 5px;
-}
-
-.strap__tab {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  width: 78px;
-  height: calc(var(--strap-h) + var(--hang));
-  padding: 10px 0 0;
-  border: 0;
-  border-radius: 0 0 10px 10px;
-  font-family: var(--font-grotesk);
-  font-weight: 600;
-  font-size: 12.5px;
-  line-height: 1.2;
-  text-decoration: none;
-  box-shadow: 0 8px 14px -8px rgb(6 14 32 / 0.55);
-  cursor: pointer;
-  transition: height 0.35s cubic-bezier(0.34, 1.5, 0.64, 1);
-}
-
-.strap__tab svg {
-  width: 34px;
-  height: 22px;
-  overflow: visible;
-}
-
-/* each tab keeps the colours of its own world, wherever it hangs */
-.strap__tab--simple {
-  background: #e6f0fa;
-  color: #0f1d3a;
-}
-
-.strap__tab--technical {
-  border-radius: 0;
-  background:
-    linear-gradient(rgb(92 200 255 / 0.16) 1px, transparent 1px) 0 0 / 8px 8px,
-    linear-gradient(90deg, rgb(92 200 255 / 0.16) 1px, transparent 1px) 0 0 / 8px 8px,
-    #0b1b36;
-  box-shadow:
-    inset 0 0 0 1px rgb(92 200 255 / 0.55),
-    0 8px 14px -8px rgb(6 14 32 / 0.55);
-  color: #dcebff;
-}
-
-.strap__tab--play {
-  background: #e8d9b5;
-  color: #0f1d3a;
-}
-
-.strap__tab:hover {
-  height: calc(var(--strap-h) + var(--hang) + 6px);
-}
-
-.strap__tab:active {
-  height: calc(var(--strap-h) + var(--hang) + 2px);
-}
-
-.strap__tab:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-/* the world you are in hangs lower and carries a mark */
-.strap__tab[aria-pressed='true'] {
-  height: calc(var(--strap-h) + var(--hang-on));
-  cursor: default;
-}
-
-.strap__tab::after {
-  content: '';
-  position: absolute;
-  bottom: 7px;
-  width: 18px;
-  height: 3px;
-  border-radius: 2px;
-  background: currentColor;
-  opacity: 0;
-  transform: scaleX(0.3);
-  transition:
-    opacity 0.2s ease,
-    transform 0.35s var(--ease-out);
-}
-
-.strap__tab[aria-pressed='true']::after {
-  opacity: 1;
-  transform: none;
-}
-
-/* the robot looks up when you are about to play */
-.strap__tab--play svg {
-  transition: transform 0.35s cubic-bezier(0.34, 1.6, 0.64, 1);
-}
-
-.strap__tab--play:hover svg {
-  transform: translateY(1px) rotate(-7deg) scale(1.08);
 }
 
 /* ---------- burger and panel (small screens) ---------- */
@@ -357,7 +251,7 @@ body[data-case] .site-header {
 }
 
 .strap__panel {
-  margin: calc(var(--hang-on) + 10px) var(--gutter) 0;
+  margin: 10px var(--gutter) 0;
   padding: 6px;
   border-radius: var(--radius-l);
   background: var(--strap-bg);
@@ -399,8 +293,6 @@ body[data-case] .site-header {
 @media (max-width: 900px) {
   .site-header {
     --strap-h: 54px;
-    --hang: 5px;
-    --hang-on: 15px;
   }
 
   .strap {
@@ -417,21 +309,6 @@ body[data-case] .site-header {
 
   .strap__burger {
     display: flex;
-  }
-
-  .strap__tabs {
-    gap: 4px;
-  }
-
-  .strap__tab {
-    width: 60px;
-    padding-top: 9px;
-    font-size: 11.5px;
-  }
-
-  .strap__tab svg {
-    width: 31px;
-    height: 20px;
   }
 }
 

@@ -1,9 +1,10 @@
-import { getMode, MODE_EVENT, setMode, type Mode } from '@/lib/mode';
+import { MODE_EVENT } from '@/lib/mode';
+import { initGuide } from './guide';
 
 /**
- * Wires the strap: the Simple and Technical tabs, the small-screen menu, and
- * the highlight under the current page. Safe to call on every page load.
- * Listeners from the previous page are dropped through one AbortController.
+ * Wires the strap: the robot, the small-screen menu, and the highlight under
+ * the current page. Safe to call on every page load. Listeners from the
+ * previous page are dropped through one AbortController.
  */
 let controller: AbortController | null = null;
 
@@ -15,30 +16,9 @@ export function initSiteHeader(): void {
   const strap = document.querySelector<HTMLElement>('[data-strap]');
   if (!strap) return;
 
-  initWorlds(strap, signal);
+  initGuide(signal);
   initMenu(strap, signal);
   initActiveMark(strap, signal);
-}
-
-function initWorlds(strap: HTMLElement, signal: AbortSignal): void {
-  const tabs = [...strap.querySelectorAll<HTMLButtonElement>('[data-world]')];
-  const sync = () => {
-    for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset['world'] === getMode()));
-  };
-  sync();
-
-  for (const tab of tabs) {
-    tab.addEventListener(
-      'click',
-      () => {
-        const rect = tab.getBoundingClientRect();
-        const origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-        void setMode(tab.dataset['world'] as Mode, { origin });
-      },
-      { signal },
-    );
-  }
-  document.addEventListener(MODE_EVENT, sync, { signal });
 }
 
 function initMenu(strap: HTMLElement, signal: AbortSignal): void {
@@ -61,6 +41,8 @@ function initMenu(strap: HTMLElement, signal: AbortSignal): void {
     },
     { signal },
   );
+  // one thing open at a time
+  strap.querySelector('[data-guide-button]')?.addEventListener('click', () => setOpen(false), { signal });
   document.addEventListener(
     'keydown',
     (event) => {

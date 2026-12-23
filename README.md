@@ -41,7 +41,7 @@ src/
   lib/tile-flip.ts    the 8x8 chessboard transition
   board/              what the board does: tour, 3D stage, places, nine machines
   components/
-    nav/              the strap: page links and the Simple, Technical and Play tabs
+    nav/              the strap: page links, and the robot that switches between Simple, Technical and Play
     hero/             personal card, its project faces, and the labels around it
     sections/         work groups, experience, the contact footer
     board/            the technical board, its page markup and styles

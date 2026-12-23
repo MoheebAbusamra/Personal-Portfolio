@@ -1,9 +1,8 @@
 ---
 /**
  * The strap across the top of every page, in the colours of the page it is on,
- * like the band above the footer. The pages sit in the middle. The three ways
- * to see the site hang from it on the right as tabs, each one painted in its
- * own world: the card, the same card as a drawing, and the robot.
+ * like the band above the footer. The pages sit in the middle. On the right
+ * stands the robot, who switches between the three ways to see the site.
  *
  * The fill that rises on hover and the rolling label are adapted from
  * react-bits PillNav (DavidHDev/react-bits), rebuilt as plain HTML and CSS with
@@ -12,6 +11,7 @@
 import Dual from '@/components/ui/Dual.astro';
 import { SIGNATURE } from '@/components/ui/signature';
 import { nav, profile } from '@/data/site';
+import Guide from './Guide.astro';
 import './site-header.css';
 
 interface Props {
@@ -58,55 +58,7 @@ const isCurrent = (href: string) => href.startsWith('/') && (path === href || pa
     </nav>
 
     <div class="strap__end">
-      <div class="strap__tabs" role="group" aria-label="Ways to see this site">
-        <button
-          class="strap__tab strap__tab--simple"
-          type="button"
-          aria-pressed="true"
-          title="Simple: the short, clean version"
-          data-world="clean"
-        >
-          <svg viewBox="0 0 34 22" aria-hidden="true">
-            <rect x="1" y="1" width="32" height="20" rx="3" fill="#0f1d3a"></rect>
-            <rect x="4.5" y="4.5" width="9" height="13" rx="1.5" fill="#e8d9b5"></rect>
-            <path
-              d="M17 7h12M17 11h8M17 15h10"
-              stroke="#a9bdd8"
-              stroke-width="1.8"
-              stroke-linecap="round"
-            ></path>
-          </svg>
-          <span>Simple</span>
-        </button>
-        <button
-          class="strap__tab strap__tab--technical"
-          type="button"
-          aria-pressed="false"
-          title="Technical: a chessboard with a working demo of every project"
-          data-world="blueprint"
-        >
-          <svg viewBox="0 0 34 22" aria-hidden="true" fill="none" stroke="#5cc8ff">
-            <rect x="1" y="1" width="32" height="20" stroke-dasharray="2.6 1.8" stroke-width="1.3"></rect>
-            <path d="M4.5 4.5h9v13h-9zm0 0 9 13m0-13-9 13" stroke-width="1"></path>
-            <path d="M17 7h12M17 11h8M17 15h10" stroke-width="1.3"></path>
-          </svg>
-          <span>Technical</span>
-        </button>
-        <a
-          class="strap__tab strap__tab--play"
-          href="/play"
-          title="Play: a game about the projects"
-          data-astro-reload
-        >
-          <svg viewBox="0 0 34 22" aria-hidden="true" fill="#0f1d3a">
-            <path d="M8 5.5 11 2h12l3 3.5V17l-4 4H12l-4-4z"></path>
-            <path d="M4 8h2.6v7H4zM27.4 8H30v7h-2.6zM16.2 0h1.6v3h-1.6z"></path>
-            <path d="M11 8h12v4.5l-2 1.5h-8l-2-1.5z" fill="#5cc8ff"></path>
-            <path d="M14 17h6" stroke="#e8d9b5" stroke-width="1.4"></path>
-          </svg>
-          <span>Play</span>
-        </a>
-      </div>
+      <Guide />
 
       <button
         class="strap__burger"

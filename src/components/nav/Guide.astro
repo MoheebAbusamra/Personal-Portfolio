@@ -1,0 +1,76 @@
+---
+/**
+ * The robot from the game, standing in the top bar. It says which view you are
+ * in, and pressing it opens a bubble with the other two: the site as an ID
+ * card, the site as a chessboard, and the game.
+ *
+ * It has a place of its own in the bar, so it never stands on the page. Only
+ * its head moves, to look at the pointer. The pictures are the game's own model
+ * with a bigger head, so it reads at this size: a still body, and the head in
+ * 13 by 5 directions on one sheet.
+ */
+import bodyPlan from '@/assets/robot/body-plan.webp';
+import bodySuit from '@/assets/robot/body-suit.webp';
+import facePlan from '@/assets/robot/face-plan.webp';
+import faceSuit from '@/assets/robot/face-suit.webp';
+import headPlan from '@/assets/robot/head-plan.webp';
+import headSuit from '@/assets/robot/head-suit.webp';
+import Dual from '@/components/ui/Dual.astro';
+import './guide.css';
+
+const looks = [
+  { name: 'suit', body: bodySuit, face: faceSuit, head: headSuit },
+  { name: 'plan', body: bodyPlan, face: facePlan, head: headPlan },
+];
+---
+
+<div class="guide" data-guide>
+  <button
+    class="guide__robot"
+    type="button"
+    aria-expanded="false"
+    aria-controls="guide-views"
+    data-guide-button
+  >
+    <span class="guide__now">
+      <span class="guide__hint">
+        View<span class="visually-hidden">:</span>
+      </span>
+      <span class="guide__view">
+        <Dual clean="Simple" bp="Technical" />
+        <svg viewBox="0 0 10 6" aria-hidden="true">
+          <path d="m1 1 4 4 4-4"></path>
+        </svg>
+      </span>
+      <span class="visually-hidden">Change the view</span>
+    </span>
+    <span class="guide__bust" aria-hidden="true" data-guide-bust>
+      {looks.map(({ name, body, face, head }) => (
+        <span class:list={['guide__look', `guide__look--${name}`]}>
+          <img src={body.src} alt="" width="128" height="58" loading="lazy" decoding="async" />
+          <span class="guide__head" data-sheet={head.src}>
+            <img src={face.src} alt="" width="50" height="42" loading="lazy" decoding="async" />
+          </span>
+        </span>
+      ))}
+    </span>
+  </button>
+
+  <div class="guide__bubble" id="guide-views" data-guide-bubble hidden>
+    <p class="guide__line">
+      <Dual clean="This is the short version. Want more?" bp="This is how it works. What next?" />
+    </p>
+    <button class="guide__option guide__option--clean" type="button" data-world="clean">
+      <strong>Simple</strong>
+      <span>The short, clean version</span>
+    </button>
+    <button class="guide__option guide__option--blueprint" type="button" data-world="blueprint">
+      <strong>Technical</strong>
+      <span>A chessboard with working demos</span>
+    </button>
+    <a class="guide__option" href="/play" data-astro-reload>
+      <strong>Play</strong>
+      <span>A game about the projects</span>
+    </a>
+  </div>
+</div>

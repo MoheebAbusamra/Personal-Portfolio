@@ -1,7 +1,7 @@
 /**
  * Loads the board in technical mode only, so the simple pages stay light. It
  * comes and goes with the mode, and starts loading when someone reaches for
- * the Technical tab.
+ * the robot in the top bar.
  */
 import { getMode, MODE_EVENT } from '@/lib/mode';
 
@@ -34,8 +34,8 @@ export function initBoard(): void {
   document.addEventListener('astro:before-swap', () => controller?.abort(), { signal });
   signal.addEventListener('abort', () => open?.close());
 
-  const tab = document.querySelector('[data-world="blueprint"]');
+  const robot = document.querySelector('[data-guide-button]');
   for (const event of ['pointerenter', 'focus']) {
-    tab?.addEventListener(event, () => void load(), { signal, once: true });
+    robot?.addEventListener(event, () => void load(), { signal, once: true });
   }
 }
